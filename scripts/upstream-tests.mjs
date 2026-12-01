@@ -1,7 +1,7 @@
 import {build} from 'esbuild';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {root} from './bundle-options.mjs';
 const output=resolve(process.env.BLOCKBENCH_TEST_DIR||resolve(root,'.test-output'),'upstream');
@@ -13,10 +13,19 @@ for(const name of ['protocol.test','smoke-contract.test','uv-mode.test']) {
   await build({entryPoints:[join(shared,`${name}.ts`)],bundle:true,platform:'node',format:'esm',outfile:file,
     define:{'import.meta.url':JSON.stringify(pathToFileURL(join(shared,`${name}.ts`)).href)}});tests.push(file);
 }
-const hostSource=resolve(root,'vendor/swag/packages/plugin/src');
 for(const name of ['bedrock-host.test','startup.test']) {
   const original=resolve(root,`vendor/swag/packages/plugin/tests/${name}.mjs`);
   let source=readFileSync(original,'utf8');
+  if(name==='bedrock-host.test'){
+    // Adapt the generated harness, not the hash-pinned vendor files. URL.pathname
+    // leaves spaces as %20 and is not a native Windows path.
+    const suffix=String.raw`.pathname.replace(/^\/(\w:)/, "$1")`;
+    for(const relative of ['../src','../src/host/node-modules.ts']){
+      const url='new URL('+JSON.stringify(relative)+', import.meta.url)';
+      if(!source.includes(url+suffix))throw Error('Pinned host test path changed: '+relative);
+      source=source.replace(url+suffix,()=>JSON.stringify(fileURLToPath(new URL(relative,pathToFileURL(original)))));
+    }
+  }
   source=source.replace('from "esbuild"',`from ${JSON.stringify(pathToFileURL(resolve(root,'node_modules/esbuild/lib/main.js')).href)}`);
   source=source.replaceAll('import.meta.url',JSON.stringify(pathToFileURL(original).href));
   source=source.replaceAll('await build({',`await build({ alias: {"@blockbench-mcp/shared":${JSON.stringify(join(shared,'index.ts'))}},`);
