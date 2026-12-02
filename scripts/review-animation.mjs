@@ -1,5 +1,5 @@
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {editorTransport} from './editor-transport.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {jsonResult} from './visual-review-lib.mjs';
@@ -11,7 +11,7 @@ const report={animation:args[0],captureComplete:false,visualVerified:false,clien
 const client=new Client({name:'animation-review',version:'1'});
 const call=(name,args={})=>client.callTool({name,arguments:args},undefined,{timeout:120000});
 try{
- await client.connect(new StreamableHTTPClientTransport(new URL(process.env.MINECRAFT_BLOCKBENCH_URL||'http://127.0.0.1:39800/mcp'),{requestInit:{headers:{Authorization:`Bearer ${process.env.MINECRAFT_BLOCKBENCH_TOKEN||''}`}}}));
+ await client.connect(editorTransport());
  const project=jsonResult(await call('mc_status')).project?.uuid;if(!project)throw Error('Open a project first');
  const guard=async()=>{if(jsonResult(await call('mc_status')).project?.uuid!==project)throw Error('Project changed; stopped without retry');};
  report.project=project;report.diagnostics=jsonResult(await call('mc_animation_diagnose',{animation:args[0]}));

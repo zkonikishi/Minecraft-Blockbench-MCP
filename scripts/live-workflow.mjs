@@ -1,5 +1,5 @@
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {editorTransport} from './editor-transport.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ if(!process.argv.includes('--confirm-disposable'))throw Error('This creates a ne
 const output=resolve(process.env.BLOCKBENCH_TEST_DIR||'.test-output','workflow-live');mkdirSync(output,{recursive:true});
 const client=new Client({name:'workflow-live',version:'1'}),evidence=[];
 try {
- await client.connect(new StreamableHTTPClientTransport(new URL(process.env.MINECRAFT_BLOCKBENCH_URL||'http://127.0.0.1:39800/mcp'),{requestInit:{headers:{Authorization:`Bearer ${process.env.MINECRAFT_BLOCKBENCH_TOKEN}`}}}));
+ await client.connect(editorTransport());
  async function call(name,args={}){const result=await client.callTool({name,arguments:args});evidence.push({name,args,result});if(result.isError)throw Error(`${name}: ${JSON.stringify(result.content)}`);console.log(`PASS ${name}`);const t=result.content.find(c=>c.type==='text')?.text;try{return JSON.parse(t);}catch{return t;}}
  const cap=await call('mc_workflow_capabilities');assert(Object.values(cap.apis).every(Boolean));
  assert((await call('mc_animation_codec')).length>0);
@@ -43,7 +43,9 @@ try {
  await call('mc_script_keyframes',{animation:'attack',operation:'upsert',time:0.5,script:'mm:creature_attack'});
  await call('studio_undo');assert.equal((await call('mc_script_keyframes',{animation:'attack'})).length,0);
  await call('studio_redo');assert.equal((await call('mc_script_keyframes',{animation:'attack'})).length,1);
- await call('mc_texture_workflow',{texture:'acceptance_texture',uv_size:[256,256],fps:12,wrap:'repeat'});
+ const resized=await call('mc_texture_workflow',{texture:'acceptance_texture',uv_size:[256,256],fps:12,wrap:'repeat'});assert.deepEqual(resized.uv_size,[256,256]);
+ // Restore project UV space with proportional remapping before handing off to BetterModel.
+ await call('mc_texture_workflow',{texture:'acceptance_texture',uv_size:[128,128],remap_uv:true});
  const c=await call('mc_collection',{operation:'create',name:'head_attachment',members:['head']});
  await call('studio_undo');assert.equal((await call('mc_collection')).length,0);await call('studio_redo');
  assert.equal((await call('mc_collection')).length,1);
@@ -54,7 +56,7 @@ try {
  const model=exported.variants[0].model;
  const groups=model.groups||[],right=groups.find(g=>g.name==='right_front_leg');assert(right);
  const rightKeys=model.animations.find(a=>a.name==='walk').animators[right.uuid].keyframes;assert.equal(rightKeys.length,3);assert.deepEqual(rightKeys.map(k=>k.time).sort(),[0,.5,1]);
- assert.equal(model.textures[0].uv_width,256);assert.equal(model.textures[0].fps,12);assert.equal(model.textures[0].wrap_mode,'repeat');
+ assert.equal(model.textures[0].uv_width,128);assert.equal(model.textures[0].fps,12);assert.equal(model.textures[0].wrap_mode,'repeat');
  const capture=await client.callTool({name:'craft_capture_views',arguments:{views:['iso'],max_edge:768,format:'png'}});evidence.push({name:'capture',result:capture});assert(!capture.isError);const image=capture.content.find(c=>c.type==='image');assert(image);writeFileSync(resolve(output,'preview.png'),Buffer.from(image.data,'base64'));
  console.log('All workflow authoring checks passed; game engine execution remains separately verifiable.');
 }finally{writeFileSync(resolve(output,'evidence.json'),JSON.stringify(evidence,null,2));await client.close();}

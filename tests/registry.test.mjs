@@ -1,3 +1,5 @@
+import {catalog,catalogTool} from '../relay/tool-catalog.mjs';
+import {ysmTools} from '../relay/ysm-tools.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runtime,content} from './helpers.mjs';
@@ -19,7 +21,9 @@ test('Zod 4 integration retains record schemas, defaults and runtime rejection',
 
 test('every integrated tool publishes a valid JSON Schema after Zod migration',()=>{
  const ajv=new Ajv({strict:false,validateFormats:false});
- for(const tool of createRuntime({desktop:true,advanced:true}).list())assert.doesNotThrow(()=>ajv.compile(tool.inputSchema),tool.name);
+ const tools=createRuntime({desktop:true,advanced:true}).list();
+ for(const tool of tools){assert.equal(tool.inputSchema.type,'object',tool.name);assert.doesNotThrow(()=>ajv.compile(tool.inputSchema),tool.name);}
+ const create=tools.find(t=>t.name==='craft_create_project').inputSchema;assert.ok(create.properties.format);
 });
 
 test('oversized invalid arrays do not accumulate an issue for every element',()=>{
@@ -128,4 +132,39 @@ test('keyframe writes preserve independent scale axes and accept zero on edit',a
  const result=await r.call('studio_manage_keyframes',args);assert(!result.isError,JSON.stringify(result));assert.deepEqual(frames[0].axes,{x:1,y:2,z:3});
  const edited=await r.call('studio_manage_keyframes',{...args,action:'edit',keyframes:[{time:0,values:0}]});assert(!edited.isError,JSON.stringify(edited));assert.deepEqual(frames[0].axes,{x:0,y:0,z:0});
  }finally{Object.assign(globalThis,saved);}
+});
+
+test('editor exposes batch tools but does not advertise Node-only image search',()=>{
+ const r=createRuntime();
+ for(const name of ['anim_add_meshes','anim_create_textures','anim_inspect_model','anim_set_camera_angle'])assert(r.definitions.has(name),name);
+ assert(!r.definitions.has('anim_find_references'));
+ const props=r.definitions.get('anim_load_reference').inputSchema.properties;
+ assert(props.data_url && props.path && !props.url && !props.result);
+});
+
+test('review CLI transport rejects non-loopback URLs before using a token',async()=>{
+ const {editorTransport}=await import('../scripts/editor-transport.mjs');
+ assert.throws(()=>editorTransport({MINECRAFT_BLOCKBENCH_URL:'https://example.com/mcp',MINECRAFT_BLOCKBENCH_TOKEN:'unused'}),/loopback/);
+ assert.throws(()=>editorTransport({}),/TOKEN/);
+ assert.ok(editorTransport({MINECRAFT_BLOCKBENCH_TOKEN:'test-only'}));
+});
+
+test('task catalog covers every supported editor tool across modes without advertising gated tools',()=>{
+  for(const options of [{},{desktop:true},{advanced:true},{desktop:true,advanced:true}]){
+    const tools=[catalogTool,...ysmTools,...runtime.createRuntime(options).list()];
+    const summary=catalog({},tools);
+    assert.equal(summary.categories.length,6);assert.equal(summary.total,tools.length);
+    const found=[];
+    for(const cat of summary.categories){
+      const page=catalog({category:cat.id,limit:100},tools);assert.equal(page.total,cat.count);
+      assert(!page.nextOffset);found.push(...page.tools.map(t=>t.name));
+      for(const name of cat.recommended)assert(page.tools.some(t=>t.name===name));
+    }
+    assert.deepEqual(found.sort(),tools.map(t=>t.name).sort());
+    const args={category:'model',query:'网格'};
+    const all=catalog({...args,limit:100},tools);
+    assert(all.tools.some(t=>t.name==='anim_add_meshes')&&all.tools.some(t=>t.name==='studio_extrude_mesh'));
+    const first=catalog({...args,limit:1},tools);
+    assert.deepEqual(catalog({...args,offset:first.nextOffset,limit:1},tools).tools,[all.tools[1]]);
+  }
 });

@@ -14,6 +14,7 @@
 //
 // The relay is started by this script and a restart is performed mid-run to exercise the
 // plugin's own reconnect backoff. Evidence is written to BLOCKBENCH_TEST_DIR/workflow-live.
+import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -52,16 +53,21 @@ try{
   document.head.append(script);
  },readFileSync(pluginFile,'utf8'));
  await page.waitForFunction(()=>!!window[`minecraft_blockbench_mcp_cleanup`],null,{timeout:15000});
- await page.evaluate(value=>{
+ await page.evaluate(({value,port})=>{
   const entry=(window.settings||{})['minecraft_blockbench_mcp_token'];
   if(!entry)throw new Error('The plugin did not register its settings; check the console output above.');
+  window.settings.minecraft_blockbench_mcp_relay.value=`ws://127.0.0.1:${port}/bridge`;
   entry.value=value;
   if(typeof entry.onChange==='function')entry.onChange();
- },token);
+ },{value:token,port});
 
  for(let i=0;i<20&&!summary.connected;i++){await sleep(1000);summary.connected=await editorAttached();}
  if(!summary.connected)throw Error(`The editor never connected to the relay at 127.0.0.1:${port}. ${problems.slice(-3).join(' | ')}`);
  summary.status=await status();
+ summary.application=await page.evaluate(()=>({version:Blockbench.version,desktop:isApp}));
+ assert.equal(summary.application.desktop,false);
+ assert.equal(summary.status.mode,'web');
+ assert.equal(summary.status.version,JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')).version);
 
  // Restarting the relay must be recovered from by the plugin alone.
  await relay.close();relay=null;
@@ -72,6 +78,31 @@ try{
  summary.reconnectSeconds=Math.round((Date.now()-started)/1000);
  if(!summary.reconnected)throw Error('The editor did not reconnect after the relay restarted');
 
+ // Use the actual editor as an independent oracle, not just the tool's reported bounds.
+ const meshClient=await mcpClient();
+ try {
+  const call=async(name,args={})=>{const res=await meshClient.callTool({name,arguments:args});assert.ok(!res.isError,name+': '+res.content[0]?.text);return res;};
+  await call('mc_create_project',{name:'web_batch_fixture'});
+  const snapshot=()=>page.evaluate(()=>Mesh.all.map(m=>({
+   name:m.name,uuid:m.uuid,origin:[...m.origin],faces:Object.keys(m.faces).length,
+   points:Object.values(m.vertices).map(v=>v.map((x,i)=>x+m.origin[i])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])
+  })).sort((a,b)=>a.name.localeCompare(b.name)));
+  const before=await snapshot();assert.deepEqual(before,[]);
+  const specs=[{name:'batch_a',shape:'plane',from:[-4,2,1],size:[2,3,0],origin:[9,7,-5]},
+               {name:'batch_b',shape:'wedge',from:[10,0,-3],size:[4,2,6],origin:[7,9,11]}];
+  await call('anim_add_meshes',{meshes:specs});
+  const after=await snapshot();assert.equal(after.length,2);
+  for(const [i,m] of after.entries()){
+   const spec=specs[i];assert.equal(m.name,spec.name);assert.deepEqual(m.origin,spec.origin);
+   assert.equal(m.points.length,[4,6][i]);assert.equal(m.faces,[1,5][i]);
+   const min=[0,1,2].map(j=>Math.min(...m.points.map(p=>p[j])));
+   const max=[0,1,2].map(j=>Math.max(...m.points.map(p=>p[j])));
+   assert.deepEqual(min,spec.from);assert.deepEqual(max,spec.from.map((v,j)=>v+spec.size[j]));
+  }
+  await call('studio_undo');assert.deepEqual(await snapshot(),before);
+  await call('studio_redo');assert.deepEqual(await snapshot(),after);
+  summary.meshBatch={boundsVerified:true,undo:true,redo:true};
+ }finally{await meshClient?.close();}
  console.log('running scripts/live-workflow.mjs against the connected editor\n'+'-'.repeat(64));
  summary.workflowExit=await new Promise(resolveClose=>{
   const child=spawn(process.execPath,['scripts/live-workflow.mjs','--confirm-disposable'],{cwd:root,stdio:['ignore','inherit','inherit'],

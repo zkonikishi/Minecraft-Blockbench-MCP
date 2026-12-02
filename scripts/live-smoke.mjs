@@ -1,15 +1,13 @@
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {editorTransport} from './editor-transport.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 if(!process.argv.includes('--confirm-disposable'))throw new Error('Live smoke creates a new test project. Pass --confirm-disposable after connecting your test editor.');
 const client=new Client({name:'minecraft-blockbench-live-smoke',version:'1'});
-const token=process.env.MINECRAFT_BLOCKBENCH_TOKEN;
-if(!token)throw new Error('Set MINECRAFT_BLOCKBENCH_TOKEN');
 const output=resolve(process.env.BLOCKBENCH_TEST_DIR||'.test-output','live');mkdirSync(output,{recursive:true});
 const evidence=[];
 try {
-  await client.connect(new StreamableHTTPClientTransport(new URL(process.env.MINECRAFT_BLOCKBENCH_URL||'http://127.0.0.1:39800/mcp'),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
+  await client.connect(editorTransport());
   async function call(name,args={}) {
     const result=await client.callTool({name,arguments:args});
     evidence.push({name,result});if(result.isError)throw new Error(`${name}: ${JSON.stringify(result.content)}`);

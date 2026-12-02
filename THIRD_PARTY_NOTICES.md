@@ -58,7 +58,7 @@ an official Blockbench, BetterModel or ModelEngine project.
 ## sosadly — blockbench-mcp
 
 - Source: https://github.com/sosadly/blockbench-mcp
-- Commit: `028cdd76589de2e2cea51bfd79495b50a3c7d1d2`
+- Commit: `b024728b396691772d273b1d6b12960ce3d30c02`
 - License: MIT, Copyright (c) 2026 sosadly. Full notice in this repository at
   `vendor/sosadly/LICENSE`; the distributed package carries it as
   `dist/licenses/sosadly-MIT.txt`.
@@ -68,9 +68,9 @@ an official Blockbench, BetterModel or ModelEngine project.
   time; replace HTTP forwarding with direct in-process calls. Do not start its
   original bridge or register its original plugin.
 
-`upstream-lock.json` records 432 selected upstream files and the pinned sources'
+`upstream-lock.json` records 437 selected upstream files and the pinned sources'
 own SHA-256 hashes across the three source trees above: jason 328, SwagRee 96 and
-sosadly 8. Vendored sources are stored with LF line endings and are byte-identical
+sosadly 13. Vendored sources are stored with LF line endings and are byte-identical
 to those commits. The fourth source, OpenYSM/YSMParser, is pinned by
 `vendor/ysmparser/provenance.json` instead of the lock. Local integration changes
 live in `src/` and `scripts/`. Build output (`dist/`) must be distributed with

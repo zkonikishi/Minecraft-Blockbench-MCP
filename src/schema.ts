@@ -7,6 +7,7 @@ function record<K extends native.core.$ZodRecordKey,V extends native.ZodType>(ke
 function record(key:native.ZodType,value?:native.ZodType){
  return value?native.record(key as native.core.$ZodRecordKey,value):native.record(native.string(),key);
 }
+export const zodToJsonSchema=(schema:native.ZodType)=>native.toJSONSchema(schema,{target:'draft-7',io:'input',unrepresentable:'any'});
 export const z={...native,record};
 export namespace z {
  export type ZodTypeAny=native.ZodType;

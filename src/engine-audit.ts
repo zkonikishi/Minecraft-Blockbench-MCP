@@ -67,6 +67,12 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
     }
   };
   visit(model.outliner);
+  const childrenByBone=new Map<string,{count:number;elements:Obj[]}>();
+  for(const [id,parent] of parents){
+    const children=childrenByBone.get(parent)??{count:0,elements:[]};
+    children.count++;const element=elementMap.get(id);if(element)children.elements.push(element);
+    childrenByBone.set(parent,children);
+  }
   const names=new Set<string>();
   const engineIds=new Set<string>();
   for(const [id,g] of groups) {
@@ -82,9 +88,8 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
       if(engineIds.has(engineId))add('error','ENGINE_BONE_ID_DUPLICATE',id,'Bone IDs collide after removing ModelEngine tags');
       engineIds.add(engineId);
       if(tag){
-        const directElements=[...elementMap.keys()].filter(key=>parents.get(key)===id).length;
-        const children=[...parents.values()].filter(parent=>parent===id).length;
-        const issue=behaviorGeometryIssue(tag.behavior,directElements,children);
+        const children=childrenByBone.get(id);
+        const issue=behaviorGeometryIssue(tag.behavior,children?.elements.length??0,children?.count??0);
         if(issue)add('warning','BONE_BEHAVIOR_GEOMETRY',id,issue);
       }
     }
@@ -92,9 +97,17 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
   if(groups.size>boneBudget)add('warning','BONE_BUDGET','groups',`${groups.size} bones exceed your advisory budget ${boneBudget}; this is not an engine hard limit.`);
   const w=model.resolution?.width,h=model.resolution?.height;
   if(!(w>0&&h>0&&Number.isFinite(w)&&Number.isFinite(h)))add('error','TEXTURE_SIZE','resolution','Texture resolution must be positive and finite');
+  // BetterModel 3.5.0 reads cube UVs against project resolution, not Blockbench per-texture UV space.
+  const mismatchedTextures=new Set<object>();
   const special=(id:string)=>{let at=parents.get(id);for(let n=0;at&&n<129;n++,at=parents.get(at)){const name=groups.get(at)?.name;if(name==='hitbox'||name==='shadow'||(target==='bettermodel'&&/^(b_|ob_)/.test(name||'')))return true;}return false;};
   for(const e of elements.filter(object)) {
     const id=e.uuid||e.name;const type=e.type||'cube';
+    if(type==='mesh'&&object(e.faces)&&object(e.vertices)){
+      for(const [faceId,face] of Object.entries(e.faces)){
+        if(!object(face)||!Array.isArray(face.vertices)||face.vertices.some(v=>typeof v!=='string'||!Object.hasOwn(e.vertices,v)))
+          add('error','MESH_FACE_VERTEX',id+'.'+faceId,'Mesh face references a missing or invalid vertex');
+      }
+    }
     if(type==='mesh')add('warning','MESH_PORTABILITY',id,'Use cubes for the shared baseline; mesh import/UV behavior must be checked in the exact engine version.');
     else if(type==='bounding_box')add('warning','AUTHORING_BOUNDING_BOX',id,'Convert this authoring box into an engine hitbox before variant export.');
     else if(type!=='cube'&&!(target==='bettermodel'&&['locator','null_object'].includes(type)))add(target==='modelengine'?'warning':['armature','spline','billboard'].includes(type)?'error':'warning','ELEMENT_PORTABILITY',id,`Verify ${type} support in the target engine; this baseline uses cubes.`);
@@ -113,10 +126,17 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
     }
     if(special(e.uuid))continue;
     for(const [dir,face] of Object.entries(e.faces||{}) as [string,Obj][]) {
+      if(!object(face)){add('error','UV_FACE_INVALID',id+'.'+dir,'Expected a cube face object');continue;}
       if(face.texture===null)continue;
+      if(face.rotation!==undefined&&(!Number.isInteger(face.rotation)||face.rotation%90!==0))
+        add('warning','UV_ROTATION',id+'.'+dir,'Check non-quarter-turn cube face rotation before Minecraft export');
       const tex=textures.find(t=>t.uuid===face.texture||String(t.id)===String(face.texture))??textures[Number(face.texture)];
       if(face.texture===false||face.texture===undefined||!tex)add('warning','FACE_TEXTURE',`${id}.${dir}`,'Visible face has no resolvable texture');
       const tw=tex?.uv_width||w,th=tex?.uv_height||h;
+      if(target!=='modelengine' && tex && face.texture!==false && face.texture!==undefined && (tw!==w||th!==h) && !mismatchedTextures.has(tex)){
+        mismatchedTextures.add(tex);
+        add('error','BETTERMODEL_UV_SPACE',`textures.${textures.indexOf(tex)}`,'BetterModel cube export requires matching project and texture UV dimensions. Remap UVs proportionally to the project size before export; do not resize the PNG.');
+      }
       if(!Array.isArray(face.uv)||face.uv.length!==4||!face.uv.every(Number.isFinite))add('error','UV_INVALID',`${id}.${dir}`,'Face UV must contain four finite numbers');
       else if(face.uv.some((v:number,i:number)=>v<0||v>(i%2?th:tw)))add('warning','UV_BOUNDS',`${id}.${dir}`,'UV extends outside the texture; inspect atlas before export');
     }
@@ -154,7 +174,7 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
   for(const state of ['idle','walk'])if(!animationNames.has(state))add('warning','STATE_MISSING',state,`No ${state} animation; add it or configure the engine state mapping`);
   for(const [id,g] of groups)if((g.name==='hitbox'||parseBehavior(g.name||'')?.behavior==='aabb')&&target!=='bettermodel') {
     if(g.name==='hitbox'&&(!vector(g.origin)||g.origin[1]<=0))add('warning','EYE_HEIGHT_NONPOSITIVE',id,'The primary hitbox pivot Y sets ModelEngine eye height; use a positive value above the ground to avoid suffocation.');
-    const cubes=elements.filter(e=>parents.get(e.uuid)===id&&(e.type||'cube')==='cube');
+    const cubes=(childrenByBone.get(id)?.elements??[]).filter(e=>(e.type||'cube')==='cube');
     if(cubes.length!==1)add('warning','HITBOX_COUNT',id,'Use one defining cube in the primary hitbox bone');
     for(const c of cubes)if(vector(c.from)&&vector(c.to)) {
       const size=c.to.map((v:number,i:number)=>v-c.from[i]);

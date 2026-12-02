@@ -1,0 +1,16 @@
+# MCP 任务目录 / Task catalog
+
+先调用只读工具 `mc_tool_catalog`，参数 `{}`。它返回六个任务组、每组当前数量和推荐入口。工具前缀说明来源，不是任务分类；例如同一组可同时包含 `studio_*` 和 `anim_*`。原有工具名、参数和 `tools/list` 均保留。
+
+| category | 适用场景 | 首选入口（编辑器连接时） |
+|---|---|---|
+| project | 工程、状态、管理、撤销 | `mc_status` 查环境，`mc_get_workflow` 看制作流程 |
+| model | 建模、几何与层级 | `craft_apply_geometry_batch` 批改几何，`anim_add_meshes` 批量建网格，`studio_extrude_mesh` 挤出 |
+| animation | 骨骼、蒙皮、关键帧 | `mc_scaffold_creature` 搭骨架，`mc_transform_keyframes` 调整已有关键帧 |
+| texture | 贴图、材质、绘制与 UV | `craft_get_uv_layout` 读布局，`craft_set_face_uv` 修改单面 |
+| review | 预览、截图与诊断 | `mc_audit_model` 查兼容性，`mc_visual_capture` 看画面，`mc_animation_diagnose` 查动画 |
+| engine | 目标引擎、格式导入导出与恢复 | `mc_engine_profile` 查目标能力，`mc_export_engine_variants` 导出，`mc_ysm_inspect` 可离线检查 |
+
+示例：`{"category":"model","query":"网格","limit":10}` 返回前十个匹配项。若 `nextOffset` 不是 null，把它作为下一次调用的 `offset`。只传分类可列出整组；只传关键词可跨组搜索。支持工具名、描述和部分常用中文词，不是语义搜索。
+
+The read-only `mc_tool_catalog` is served by the relay. Call it with no arguments for counts and suggested entry points, or filter using a category ID and/or query. Results are paginated (default 25; max 100). Disconnected editors contribute no tools; the catalog and two offline YSM tools remain available. An unknown extension tool appears under `other` until classified. Discovery does not enable Advanced tools or call an editor action.

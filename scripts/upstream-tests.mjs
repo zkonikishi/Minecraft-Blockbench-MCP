@@ -31,6 +31,15 @@ for(const name of ['bedrock-host.test','startup.test']) {
   source=source.replaceAll('await build({',`await build({ alias: {"@blockbench-mcp/shared":${JSON.stringify(join(shared,'index.ts'))}},`);
   const file=join(output,`${name}.mjs`);writeFileSync(file,source);tests.push(file);
 }
-tests.push(resolve(root,'vendor/sosadly/test/plugin-generators.test.js'),resolve(root,'vendor/sosadly/test/plugin-bridge.test.js'));
+const sosadly=resolve(root,'vendor/sosadly');
+for(const name of ['plugin-generators','plugin-bridge','plugin-commands','plugin-shapes'])
+  tests.push(join(sosadly,'test',name+'.test.js'));
+// Catalogue tests expect a Node dist/ build, not our editor adapter.
+for(const name of ['tools','references']){
+  const file=join(output,'sosadly-'+name+'.test.mjs');
+  await build({entryPoints:[join(sosadly,'test',name+'.test.js')],bundle:true,platform:'node',format:'esm',outfile:file,
+    plugins:[{name:'upstream-test-dist',setup(b){b.onResolve({filter:/^\.\.\/dist\/(tools|references)\.js$/},a=>({path:join(sosadly,'src',a.path.split('/').pop().replace('.js','.ts'))}));}}]});
+  tests.push(file);
+}
 const run=spawnSync(process.execPath,['--test',...tests],{cwd:root,stdio:'inherit',env:process.env});
 process.exitCode=run.status??1;

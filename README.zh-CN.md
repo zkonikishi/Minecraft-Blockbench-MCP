@@ -5,32 +5,28 @@
 
 [English](README.md) | **简体中文**
 
-**最近发布：`1.1.0`；开发候选：`1.1.1`。**
-候选版修复 YSM WASM 初始化和箭矢绑定，增加实际恢复的发布检查，同步 Jason v1.10.1，
-并把发布运行时迁移到修复后的 Zod 4。本次 Windows / Node 24 验证通过：类型检查、构建、
-91 项项目回归、117 项适配测试、1057 项原样上游测试、生产依赖审计和安装包实际恢复。
-详见 [1.1.1 修复与验证范围](docs/FIX-1.1.1.md)。
-下方旧编辑器／引擎验收属于 1.1.0，不能作为候选版的新证据。本次 Web 实机检查因编辑器
-站点连接被关闭而未完成；Minecraft 图形客户端效果仍未验证。
+**已发布 v1.1.1；当前开发版 1.2.0-dev.0。** 见[升级内容、参考来源和验证范围](docs/UPGRADE-1.2.md)。
+
+开发版 relay 的 `ws` 已固定为 8.23.1，修复 GHSA-37g9-w4hg-h9qr。源码升级后请运行 `npm ci` 并重启 relay。
+
+开发版新增任务分类目录，并打通 Blockbench → Minecraft Server MCP。升级旧脚本时请删除为 `add_mesh` 重复偏移做的手动补偿：`from` 决定起点，`origin` 是枢轴。双引擎已在服务端播放全部六段测试动作，Minecraft 26.3 客户端发现 BetterModel 的下颌和左前腿缺面。导出方块模型前，请将贴图 UV 按比例映射回项目分辨率，不要缩放 PNG。独立 Minecraft 26.3 图形客户端已加载修正包；在行走和攻击取帧中，下颌、左前腿不再出现紫黑占位块。
 
 让 AI 在 **Blockbench 桌面版与 Web 版**中制作 Minecraft 模型、贴图和骨骼动画，
 并对接 **BetterModel、ModelEngine、CraftEngine**。
 
-一个 Blockbench 插件、一个本地 MCP 服务，共用串行执行队列。当前 `Alpha` 分支提供
-**264 个默认 Web 编辑器工具**（启用 Advanced 后 **271 个**），另有 **2 个离线 YSM
-工具**，因此默认 Web 客户端 `tools/list` 看到 **266 个**；桌面版为 **277 个**
-（启用 Advanced 后 **284 个**，`tools/list` 分别为 279 / 286），并另有文件相关能力。
-其中 10 个是 1.1.0 新增的 GeckoLib 工具族。实际可用工具以连接后的
-`tools/list` 为准。
+一个 Blockbench 插件、一个本地 MCP 服务，共用串行执行队列。可用工具取决于编辑器和本地设置，以连接后的 `tools/list` 为准。
+
+按任务找工具：先用 `mc_tool_catalog`（参数 `{}`）查看六类功能和首选入口，见[任务目录及用例](docs/TOOL-CATALOG.md)。
+
+[Minecraft Server MCP 联动](docs/SERVER-MCP.md)：按导出文件哈希交接，用普通机器人验收实体，不依赖桌面点击。
 
 ## 当前实现
 
-- **上游同步。** Jason `blockbench-mcp-plugin` v1.10.1、sosadly `blockbench-mcp` 与
-  OpenYSM/YSMParser v0.3.6 均固定在当前提交；SwagRee 已是最新。vendored 源码与这些
+- **上游同步。** Jason `blockbench-mcp-plugin` v1.10.1、sosadly v0.4.0、SwagRee 与 OpenYSM/YSMParser v0.3.6 均按提交固定。vendored 源码与这些
   提交逐字节一致。
 - **可校验的发布包。** 暂存包包含生成的依赖许可证清单、`SHA256SUMS`、GPL 正文与
   第三方通知；缺失任何一项，校验门禁都会失败。
-- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 432 个
+- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 437 个
   文件，快照可随时与上游重新比对。
 - **1.1.0 历史编辑器与引擎验收。** 连接、自动重连、视觉截图、撤销恢复与完整编辑流程，在
   Blockbench 5.2.1 Web 与已安装的 Blockbench 5.1.6 Desktop 上均通过；导出的模型在
@@ -192,8 +188,8 @@ MCP 服务启动、客户端发现工具、Blockbench 编辑器连接是三个�
 
 ## 验证情况
 
-以下保留 **1.1.0 历史验收**。候选版的新验证见
-[1.1.1 验证记录](docs/FIX-1.1.1.md)，不能沿用旧实机记录。
+以下保留 **1.1.0 历史验收**。开发版的新验证见
+[1.2 开发记录](docs/UPGRADE-1.2.md)，不能沿用旧实机记录。
 
 | 范围 | 通过内容 |
 | --- | --- |

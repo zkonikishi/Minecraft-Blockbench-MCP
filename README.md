@@ -5,35 +5,30 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Latest published release: `1.1.0`; development candidate: `1.1.1`.**
-The candidate fixes offline YSM initialization and direct arrow bindings, adds a real
-parser recovery gate, updates Jason to v1.10.1 and migrates the shipped validators to
-patched Zod 4. Windows / Node 24 checks pass: type checking, build, 91 integration tests,
-117 adaptation tests, 1057 unmodified upstream tests, production dependency audit and
-packaged recovery. See [1.1.1 validation and limits](docs/FIX-1.1.1.md).
-The older editor/engine acceptance below belongs to 1.1.0. It is not fresh evidence for
-this candidate. Current graphical Web acceptance was blocked by the editor site's
-connection closing; Minecraft client rendering remains unverified.
+**Latest release: v1.1.1. Local development: 1.2.0-dev.0.** See [changes and validation boundaries](docs/UPGRADE-1.2.md).
+
+The development relay pins `ws` 8.23.1 to address GHSA-37g9-w4hg-h9qr. When upgrading a source checkout, run `npm ci` and restart the relay.
+
+The development build adds task-based tool discovery and a Blockbench → Minecraft Server MCP workflow. Remove manual double-offset compensation from old `add_mesh` scripts: `from` sets the position and `origin` the pivot. All six test clips played on both engines server-side; the Minecraft 26.3 client exposed missing BetterModel faces on the jaw and left front leg. For cube exports, proportionally remap per-texture UV dimensions to the project resolution before export; do not resize the PNG. A local Minecraft 26.3 graphics client loaded the corrected packs; the jaw and left front leg no longer showed the magenta placeholder in the walk and attack captures.
 
 Let AI author Minecraft models, textures and skeletal animation in **Blockbench
 Desktop and Web**, and export to **BetterModel, ModelEngine and CraftEngine**.
 
 One Blockbench plugin, one local MCP service, one shared serial execution queue. The
-current `Alpha` branch exposes **264 default Web editor tools** (**271** with Advanced
-enabled) plus **2 offline YSM tools**, so a default Web client's `tools/list` sees
-**266**. Desktop exposes **277** (**284** with Advanced, 279/286 via `tools/list`) and adds
-file-related capabilities. Ten of these are the GeckoLib family added in 1.1.0. Actual availability is whatever `tools/list` returns after connecting.
+available tools depend on editor and local settings; consult `tools/list` after connecting.
+
+Find tools by task: call `mc_tool_catalog` with `{}` for six groups and suggested starting points. See the [task catalog](docs/TOOL-CATALOG.md).
+
+[Minecraft Server MCP integration](docs/SERVER-MCP.md): export, verify hashes and observe entities using a normal test player over MCP.
 
 ## Current implementation
 
-- **Upstream sync.** Jason `blockbench-mcp-plugin` v1.10.1, sosadly `blockbench-mcp`
-  and OpenYSM/YSMParser v0.3.6 are pinned at their current commits; SwagRee is
-  already at its latest. The vendored trees are byte-identical to those commits.
+- **Upstream sync.** Jason `blockbench-mcp-plugin` v1.10.1, sosadly v0.4.0, SwagRee and OpenYSM/YSMParser v0.3.6 are pinned by commit. The vendored trees are byte-identical to those commits.
 - **Verifiable packaging.** A staged release now carries a generated dependency
   license inventory, `SHA256SUMS`, the GPL text and the third-party notices, and the
   verification gate fails if any of them is missing.
 - **Reproducible upstream pin.** `upstream-lock.json` records the upstream sources'
-  own SHA-256 over 432 files, so the snapshot can be re-checked against upstream.
+  own SHA-256 over 437 files, so the snapshot can be re-checked against upstream.
 - **Historical 1.1.0 editor, engine, upgrade and stability acceptance.** Connection, automatic reconnect,
   visual capture, undo recovery and the full authoring workflow pass against Blockbench
   5.2.1 Web and the installed Blockbench 5.1.6 Desktop; the exported models load and
@@ -220,8 +215,8 @@ before deciding whether to retry.
 
 ## Verification status
 
-Historical **1.1.0** acceptance follows. For current candidate checks, use
-[1.1.1 validation](docs/FIX-1.1.1.md); do not carry these runtime receipts forward.
+Historical **1.1.0** acceptance follows. For the development branch, see
+[1.2 development checks](docs/UPGRADE-1.2.md); do not carry these runtime receipts forward.
 
 | Scope | What passes |
 | --- | --- |
