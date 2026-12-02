@@ -5,6 +5,7 @@ import {request} from 'node:http';
 import {WebSocket} from 'ws';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {catalogTool} from '../relay/tool-catalog.mjs';
 import {startRelay} from '../relay/server.mjs';
 const token='test-only-token-not-a-deployed-secret';
 const catalogue=[{name:'test_tool',description:'mock host probe',inputSchema:{type:'object'}}];
@@ -84,5 +85,19 @@ test('disconnect while command pending resolves as error',async()=>{
     ws=await editor(relay.port);ws.on('message',raw=>{if(JSON.parse(raw).type==='call')ws.close();});
     client=new Client({name:'test',version:'1'});await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
     assert.equal((await client.callTool({name:'test_tool'})).isError,true);
+  }finally{await client?.close();ws?.terminate();await relay.close();}
+});
+
+test('SDK catalog works offline, discovers newly connected tools, and rejects invalid filters',async()=>{
+  const relay=await startRelay({token,port:0});let ws,client;
+  try{
+    client=new Client({name:'catalog-test',version:'1'});
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
+    const call=args=>client.callTool({name:catalogTool.name,arguments:args});
+    assert.equal(JSON.parse((await call({})).content[0].text).total,3);
+    assert.deepEqual(JSON.parse((await call({query:'ysm'})).content[0].text).tools.map(t=>t.name),['mc_ysm_inspect','mc_ysm_recover']);
+    ws=await editor(relay.port);
+    assert.equal(JSON.parse((await call({category:'other'})).content[0].text).tools[0].name,'test_tool');
+    for(const args of [{category:'constructor'},{limit:0},{offset:-1},{query:' '},{unknown:true}])assert((await call(args)).isError);
   }finally{await client?.close();ws?.terminate();await relay.close();}
 });

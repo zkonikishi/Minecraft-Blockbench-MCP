@@ -1,3 +1,4 @@
+import {catalog,catalogTool} from './tool-catalog.mjs';
 import {ysmTools,callYsm} from './ysm-tools.mjs';
 import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -25,7 +26,13 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
   const transports=new Set();
   const wsServer=new WebSocketServer({noServer:true,maxPayload});
   const rejectPending=message=>{for(const {resolve,timer} of pending.values()){clearTimeout(timer);resolve(fail(message));}pending.clear();};
+  const localTools=[catalogTool,...ysmTools];
+  const activeTools=()=>[...localTools,...tools];
   const invoke=(name,args)=>{
+    if(name===catalogTool.name){
+      try{return Promise.resolve({content:[{type:"text",text:JSON.stringify(catalog(args,activeTools()))}]});}
+      catch(e){return Promise.resolve(fail(e.message));}
+    }
     if(ysmTools.some(t=>t.name===name))return callYsm(name,args);
     if(!bridge||bridge.readyState!==WebSocket.OPEN)return Promise.resolve(fail('Blockbench disconnected. Load the plugin, then Tools → Connect Minecraft MCP.'));
     if(!tools.some(t=>t.name===name))return Promise.resolve(fail(`Unknown tool: ${name}`));
@@ -50,7 +57,7 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
     if(!equal(req.headers.authorization,`Bearer ${token}`)){res.writeHead(401).end();return;}
     if(req.method!=='POST'){res.writeHead(405,{Allow:'POST'}).end();return;}
     const server=new Server({name:'minecraft-blockbench-mcp',version:VERSION},{capabilities:{tools:{}}});
-    server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:[...ysmTools,...tools]}));
+    server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:activeTools()}));
     server.setRequestHandler(CallToolRequestSchema,async request=>invoke(request.params.name,request.params.arguments));
     // SDK defaults to 4 MiB. A supported 32 MiB YSM input needs ~43 MiB of
     // base64 JSON; retain that contract while keeping the HTTP request bounded.
@@ -74,7 +81,7 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
           if(data.type!=='hello'||!equal(data.token,token)){ws.close(1008,'Authentication failed');return;}
           if(bridge){ws.close(1008,'Another Blockbench window is connected');return;}
           const catalogue=ListToolsResultSchema.safeParse({tools:data.tools});
-          if(!catalogue.success||catalogue.data.tools.length>512||new Set(catalogue.data.tools.map(t=>t.name)).size!==catalogue.data.tools.length){ws.close(1008,'Invalid tool catalogue');return;}
+          if(!catalogue.success||catalogue.data.tools.length>512||catalogue.data.tools.some(t=>localTools.some(local=>local.name===t.name))||new Set(catalogue.data.tools.map(t=>t.name)).size!==catalogue.data.tools.length){ws.close(1008,'Invalid tool catalogue');return;}
           clearTimeout(timer);authenticated=true;bridge=ws;tools=catalogue.data.tools;ws.send(JSON.stringify({type:'ready'}));return;
         }
         if(data.type!=='result'||typeof data.id!=='string')return;

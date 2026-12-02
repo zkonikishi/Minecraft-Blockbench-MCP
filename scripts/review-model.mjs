@@ -1,5 +1,5 @@
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {editorTransport} from './editor-transport.mjs';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -14,7 +14,7 @@ await mkdir(output); // Exclusive: never overwrite an existing evidence director
 const report={createdAt:new Date().toISOString(),sha256:createHash('sha256').update(source).digest('hex'),captureComplete:false,visualVerified:false,clientVerified:false,images:[]};
 const client=new Client({name:'model-visual-review',version:'1'});
 try {
-  await client.connect(new StreamableHTTPClientTransport(new URL(process.env.MINECRAFT_BLOCKBENCH_URL||'http://127.0.0.1:39800/mcp'),{requestInit:{headers:{Authorization:`Bearer ${process.env.MINECRAFT_BLOCKBENCH_TOKEN||''}`}}}));
+  await client.connect(editorTransport());
   await collectReview({model,report,call:(name,args)=>client.callTool({name,arguments:args},undefined,{timeout:120000}),saveImage:(name,bytes)=>writeFile(join(output,name),bytes,{flag:'wx'})});
 }catch(error){report.error=error.message;}
 finally {

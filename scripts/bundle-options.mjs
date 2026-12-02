@@ -10,6 +10,8 @@ export function bundleOptions() {
     alias:{'@/lib/factories':resolve(root,'src/jason-factory.ts'),'@':resolve(root,'vendor/jason'),
       '@blockbench-mcp/shared':resolve(root,'vendor/swag/packages/shared/src/index.ts')},
     plugins:[{name:'upstream-adapters',setup(build){
+      // Swag's RPC still imports the Zod 3 schema converter; its live validators are Zod 4.
+      build.onResolve({filter:/^zod-to-json-schema$/},args=>args.importer.replaceAll('\\','/').endsWith('/swag/packages/plugin/src/mcp/rpc.ts')?{path:resolve(root,'src/schema.ts')}:undefined);
       build.onResolve({filter:/^zod$/},()=>({path:resolve(root,'src/schema.ts')}));
       build.onLoad({filter:/vendor[\\/]swag[\\/]packages[\\/]plugin[\\/]src[\\/]host[\\/]preview-port\.ts$/},args=>{
         const original=readFileSync(args.path,'utf8');
@@ -18,13 +20,26 @@ export function bundleOptions() {
       });
       build.onLoad({filter:/vendor[\\/]jason[\\/]lib[\\/]constants\.ts$/},args=>({contents:readFileSync(args.path,'utf8').replace(' assert { type: "json" }',''),loader:'ts'}));
       build.onResolve({filter:/^\.\/client\.js$/},args=>args.importer.replaceAll('\\','/').includes('/vendor/sosadly/')?{path:resolve(root,'src/sosadly-client.mjs')}:undefined);
+      // The upstream catalogue also serves a Node image-search server. Keep its
+      // network handlers out of the editor; retain local reference image loading.
+      build.onLoad({filter:/vendor[\\/]sosadly[\\/]src[\\/]tools\.ts$/},args=>{
+        const source=readFileSync(args.path,'utf8');
+        const start=source.indexOf('  {\n    name: "find_references"');
+        const end=source.indexOf('  forwardWithImages(\n    "zoom_reference"',start);
+        if(start<0||end<start)throw Error('Pinned reference tool boundary changed');
+        const local='  forward("load_reference","Load a local reference image from data_url or a desktop path.",obj({data_url:{type:"string"},path:{type:"string"},name:{type:"string"},overlay:{type:"boolean"},opacity:{type:"number"}})),\n';
+        const contents=(source.slice(0,start)+local+source.slice(end))
+          .replace(/import \{\s*searchReferences,[^}]*\} from "\.\/references\.js";/,'')
+          .replace(/async function loadSearchResults\([\s\S]*?(?=function shotsResult\()/,'');
+        return {contents,loader:'ts',resolveDir:resolve(args.path,'..')};
+      });
       build.onResolve({filter:/^sosadly-commands$/},()=>({path:'commands',namespace:'sosadly'}));
       build.onLoad({filter:/.*/,namespace:'sosadly'},()=>{
         const original = readFileSync(resolve(root,'vendor/sosadly/plugin/blockbench_mcp.js'),'utf8');
         const stateStart = original.indexOf('const G =');
         const stateEnd = original.indexOf('// Blockbench gives plugins');
         if(stateStart<0||stateEnd<stateStart)throw new Error('Pinned state boundary changed');
-        const state=original.slice(stateStart,stateEnd).replace('globalThis.__BLOCKBENCH_MCP__','globalThis.__MINECRAFT_BLOCKBENCH_ANIM__');
+        const state=original.slice(stateStart,stateEnd).replaceAll('globalThis.__BLOCKBENCH_MCP__','globalThis.__MINECRAFT_BLOCKBENCH_ANIM__');
         const start = original.indexOf('function requireProject()');
         const end = original.indexOf('// HTTP server');
         if(start<0||end<start)throw new Error('Pinned sosadly extraction boundary changed');

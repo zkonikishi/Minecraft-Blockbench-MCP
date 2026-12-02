@@ -10,7 +10,7 @@ const manifest=JSON.parse(await readFile(join(root,'manifest.json'),'utf8'));
 // build.mjs emits into dist/, and the third-party notices the bundle relies on.
 const required=[
  'package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
- 'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs',
+ 'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
  'dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
  'dist/licenses/sosadly-MIT.txt','dist/licenses/dependency-inventory.json',
  'vendor/ysmparser/LICENSE.txt','vendor/ysmparser/provenance.json',
@@ -42,6 +42,8 @@ const token=randomBytes(32).toString('hex'),relay=await startRelay({token,port:0
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
  const list=await client.listTools();assert.ok(list.tools.some(t=>t.name==='mc_ysm_inspect'));
+ const directory=await client.callTool({name:'mc_tool_catalog',arguments:{category:'engine',query:'ysm'}});
+ assert(!directory.isError);assert.equal(JSON.parse(directory.content[0].text).total,2);
  const header=Buffer.from([89,83,71,80,0,0,0,2]);const result=await client.callTool({name:'mc_ysm_inspect',arguments:{data:header.toString('base64')}});assert.ok(!result.isError);
  // Header inspection cannot detect an unusable WASM loader. Recover original test
  // content through the packaged relay and parser before accepting a release.

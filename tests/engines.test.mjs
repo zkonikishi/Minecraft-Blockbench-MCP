@@ -27,6 +27,13 @@ test('engine differences: ModelEngine animated hitbox rejected and Bezier flagge
   const c=codes(m);assert(c.has('ANIMATED_HITBOX'));assert(c.has('BEZIER_FALLBACK'));
   const b=codes(m,'bettermodel');assert(!b.has('ANIMATED_HITBOX'));assert(!b.has('BEZIER_FALLBACK'));
 });
+test('BetterModel cube UV space gate is target-specific and independent of PNG pixel size',()=>{
+ const m=modelFixture(),t=m.textures[0];Object.assign(t,{width:128,height:128,uv_width:32,uv_height:16});
+ for(const target of ['bettermodel','both'])assert(auditModel(m,target).findings.some(f=>f.code==='BETTERMODEL_UV_SPACE'&&f.severity==='error'));
+ assert(!codes(m,'modelengine').has('BETTERMODEL_UV_SPACE'));t.uv_width=16;
+ assert(!codes(m).has('BETTERMODEL_UV_SPACE'));t.uv_width=32;m.elements[0].faces.north.texture=null;
+ assert(!codes(m).has('BETTERMODEL_UV_SPACE'));
+});
 test('UV boundaries, invalid coordinates and keyframe time detected',()=>{
   const m=modelFixture();m.elements[0].faces.north.uv=[0,0,99,2];m.animations[0].animators['bone-id'].keyframes[0].time=2;
   assert(codes(m).has('UV_BOUNDS'));assert(codes(m).has('KEYFRAME_TIME'));m.elements[0].to=[NaN,1,1];assert(codes(m).has('CUBE_COORDINATES'));
@@ -69,4 +76,18 @@ test('AABB has square/size checks while rectangular OBB is allowed',()=>{
   const m=modelFixture();m.elements[0].to=[2,2,1];m.outliner[0].name='b_body';
   assert(codes(m,'modelengine').has('HITBOX_SQUARE'));
   m.outliner[0].name='ob_body';assert(!codes(m,'modelengine').has('HITBOX_SQUARE'));
+});
+
+test('mesh audit distinguishes dangling face vertices from a valid mesh',()=>{
+ const m=modelFixture(),mesh={type:'mesh',uuid:'m',vertices:{a:[0,0,0],b:[1,0,0],c:[0,1,0]},faces:{front:{vertices:['a','b','c']}}};
+ m.elements.push(mesh);m.outliner[0].children.push('m');
+ assert(!codes(m).has('MESH_FACE_VERTEX')); delete mesh.vertices.c;
+ assert(codes(m).has('MESH_FACE_VERTEX'));
+});
+
+test('per-face UV review accepts quarter turns and ignores disabled faces',()=>{
+ const m=modelFixture(),face=m.elements[0].faces.north;
+ face.rotation=90;assert(!codes(m).has('UV_ROTATION'));
+ face.rotation=45;assert(codes(m).has('UV_ROTATION'));
+ face.texture=null;assert(!codes(m).has('UV_ROTATION'));
 });
