@@ -1,3 +1,6 @@
+import {fxTool} from './ysm-fx.js';
+import {director} from './ysm-director.js';
+import {blockbench52} from './blockbench-52.js';
 import {studioTools} from './studio.js';
 import {makeTool} from './make-creature.js';
 import {designTool} from './design.js';
@@ -36,6 +39,9 @@ export function createRuntime(options:{desktop?:boolean;advanced?:boolean}={}) {
   registry.add(designTool(scaffoldPlan));
   registry.add(makeTool(scaffoldPlan));
   for(const tool of studioTools(scaffoldPlan,registry.definitions))registry.add(tool);
+  registry.add(blockbench52());
+  registry.add(director());
+  registry.add(fxTool());
   registry.add(contextTool());
   registry.add(buildBatchTool());
   for(const tool of visualTools(registry.definitions))registry.add(tool);

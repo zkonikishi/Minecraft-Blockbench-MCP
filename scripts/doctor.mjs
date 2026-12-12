@@ -1,6 +1,7 @@
+import {readFileSync} from 'node:fs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-const report={relay:null,initialized:false,editorHost:null,editorConnected:false,ready:false};
+const report={installedVersion:JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version,relay:null,initialized:false,editorHost:null,editorConnected:false,ready:false};
 const client=new Client({name:'minecraft-blockbench-doctor',version:'1'});
 // Three independent services: the relay, the editor host, and the editor that connects
 // to the relay. Reporting them separately keeps "nothing is serving an editor" distinct
@@ -27,7 +28,7 @@ try{
   report.editorHost={url:editorHost,status:null,error:error instanceof Error?error.message:String(error)};
  }
 
- await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));report.initialized=true;
+ await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));report.initialized=true;report.relayVersion=client.getServerVersion()?.version;
  const list=await client.listTools();report.toolCount=list.tools.length;
  const required=['mc_status','mc_visual_capture','mc_visual_animation','mc_animation_diagnose','mc_animation_chain'];
  report.missingTools=required.filter(name=>!list.tools.some(t=>t.name===name));
@@ -40,6 +41,8 @@ try{
  const result=await client.callTool({name:'mc_status',arguments:{}},undefined,{timeout:15000});
  if(result.isError)throw Error('Editor status call failed; inspect the editor bridge');
  const status=JSON.parse(result.content.find(c=>c.type==='text')?.text);report.editorConnected=true;report.version=status.version;report.mode=status.mode;report.projectOpen=!!status.project;
+ report.versionsMatch=report.installedVersion===report.relayVersion&&report.version===report.relayVersion;
+ if(!report.versionsMatch)throw Error('Version mismatch: reload the plugin from the same build as the running relay, then restart the relay.');
  report.ready=report.missingTools.length===0;
  if(!report.ready)report.error='Editor plugin is outdated or required tools are missing';
 }catch(error){report.error=error.message;}

@@ -15,8 +15,13 @@ export function bundleOptions() {
       build.onResolve({filter:/^zod$/},()=>({path:resolve(root,'src/schema.ts')}));
       build.onLoad({filter:/vendor[\\/]swag[\\/]packages[\\/]plugin[\\/]src[\\/]host[\\/]preview-port\.ts$/},args=>{
         const original=readFileSync(args.path,'utf8');
-        if(!original.includes('visible.flatMap(cubeWorldCorners)'))throw Error('Pinned screenshot framing boundary changed');
-        return {contents:`import {posedCubeCorners} from ${JSON.stringify(resolve(root,'src/posed-bounds.ts').replaceAll('\\','/'))};\n`+original.replace('visible.flatMap(cubeWorldCorners)','visible.flatMap(posedCubeCorners)'),loader:'ts'};
+        const start=original.indexOf('  const corners = visible.flatMap(cubeWorldCorners);');
+        const end=original.indexOf('  const directions:',start);
+        if(start<0||end<0||!original.slice(start,end).includes('const radius = Math.max('))
+          throw Error('Pinned screenshot framing boundary changed');
+        const adapter=JSON.stringify(resolve(root,'src/posed-bounds.ts').replaceAll('\\','/'));
+        const fit='  const {center,radius}=posedExtent(visible)??{center:[0,0,0],radius:1};\n';
+        return {contents:'import {posedExtent} from '+adapter+';\n'+original.slice(0,start)+fit+original.slice(end),loader:'ts'};
       });
       build.onLoad({filter:/vendor[\\/]jason[\\/]lib[\\/]constants\.ts$/},args=>({contents:readFileSync(args.path,'utf8').replace(' assert { type: "json" }',''),loader:'ts'}));
       build.onResolve({filter:/^\.\/client\.js$/},args=>args.importer.replaceAll('\\','/').includes('/vendor/sosadly/')?{path:resolve(root,'src/sosadly-client.mjs')}:undefined);

@@ -23,7 +23,7 @@ export function auditBrief(report:Audit,limit=3){
 export function qualityBrief(q:ReturnType<typeof qualityPass>){
   const summary=(s:typeof q.before)=>({errors:s.engine.errors.counts,warnings:s.engine.warnings.counts,motion:s.motion.counts});
   const before=summary(q.before),after=summary(q.after);
-  return {target:q.target,before,after:JSON.stringify(before)===JSON.stringify(after)?'unchanged':after,
+  return {...(q.character?{character:q.character}:{}),target:q.target,before,after:JSON.stringify(before)===JSON.stringify(after)?'unchanged':after,
     shape:q.geometry.shape.counts,uv:q.geometry.uv.counts,skippedRotated:q.geometry.skippedRotated,
     tracks:q.changes.tracks.counts,remappedFaces:q.changes.uvRemaps.reduce((n,t)=>n+t.faces,0),
     geometry:q.changes.geometry&&{removed:q.changes.geometry.removed,

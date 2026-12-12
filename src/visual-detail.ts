@@ -1,4 +1,4 @@
-import {visitPosedVertices} from './posed-bounds.js';
+import {posedExtent} from './posed-bounds.js';
 import {z} from './schema.js';
 import {zodTool} from './registry.js';
 const vector=z.tuple([z.number().finite(),z.number().finite(),z.number().finite()]);
@@ -7,22 +7,9 @@ export function visualFrame(elements:any[],focus:string[]=[]){
   const all=[...(globalThis as any).Group?.all||[],...elements];
   const selected=focus.map(id=>{const matches=all.filter(n=>n.uuid===id||n.name===id);if(matches.length!==1)throw Error(`Missing or ambiguous focus node: ${id}`);return matches[0];});
   const included=(n:any)=>{if(!selected.length)return true;for(let p=n;p&&typeof p==='object';p=p.parent)if(selected.includes(p))return true;return false;};
-  // Stream world-space vertices into one bounding box. Its half diagonal
-  // encloses the entire model in any orthographic view without a point cloud.
-  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-  const extend=(x:number,y:number,z:number)=>{
-    min[0]=Math.min(min[0],x);max[0]=Math.max(max[0],x);
-    min[1]=Math.min(min[1],y);max[1]=Math.max(max[1],y);
-    min[2]=Math.min(min[2],z);max[2]=Math.max(max[2],z);
-  };
-  for(const element of elements){
-    if(included(element)&&element.visibility!==false&&element.mesh?.geometry?.attributes?.position)
-      visitPosedVertices(element,extend);
-  }
-  if(!min.every(Number.isFinite)||!max.every(Number.isFinite))throw Error('No visible geometry available for framing');
-  const center=min.map((v,i)=>(v+max[i])/2);
-  const radius=Math.max(1,Math.hypot(...max.map((v,i)=>v-center[i])));
-  return {center,span:radius*2.3};
+  const bounds=posedExtent(elements,element=>included(element)&&element.visibility!==false&&!!element.mesh?.geometry?.attributes?.position);
+  if(!bounds)throw Error('No visible geometry available for framing');
+  return {center:bounds.center,span:bounds.radius*2.3};
 }
 export function visualDetailTool(){return zodTool('mc_visual_detail','Native offscreen close-up or skeleton overlay. Accepts focus node names/UUIDs, or an explicit reusable center/span frame for fixed-camera before/after captures. Returns frame and PNG images; no geometry edits.',z.object({
   focus:z.array(z.string().min(1).max(256)).max(64).default([]),

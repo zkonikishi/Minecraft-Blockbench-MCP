@@ -1,11 +1,20 @@
 # Minecraft Blockbench MCP
 
+**1.56.0 stable** · [1.51–1.56 guide and limits](docs/1.51-1.56.md) · [YSM / Blockbench 5.2](docs/YSM-51.md)
+
+**Not tested in Minecraft.** Selected poses were checked in Blockbench 5.2.4 desktop. Byte-exact source recovery does not guarantee in-game physics, sound, particles or shading. End-to-end testing in the public Web editor is still pending.
+
+- Windows x64: fully extract `Windows-x64-Portable.zip` for bundled Node.js 24.24.0 and runtime dependencies. With Node.js 22+ already installed, use `Windows-offline.zip`. The smaller `Windows.zip` requires local Node.js and, for MCP installation, npm. Do not run `npm ci` inside either bundled package.
+- Drop a YSM file on `YSM-Export.cmd` or a folder on `YSM-Batch.cmd`. No relay or token required. **Open `EDIT.bbmodel` if present, otherwise `OPEN.bbmodel`.** Open one volume at a time and save edits separately. The full project keeps the original and cross-clip controllers; keep private assets local.
+- `FX.html` shows the character, emitter estimates, reference frame differences and clip volumes. Place measured `*.reference.json` files next to the original project and drop them on `YSM-Compare.cmd` for hash-bound comparison. This does not record gameplay.
+- For MCP run `Blockbench-Manager.cmd`: 1 install/upgrade, 2 verify and locate the plugin, 3 roll back, 4 start the relay, 5 check the connection. Keep your private `.env` next to `active.json`. Reload the matching plugin and restart the relay after switching. This release adds native mesh edits, stance correction, UV checks, compact replies and resumable batches.
+
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
 
-**1.50.0 stable** · [Studio workflow, API and verification scope](docs/STUDIO-150.md)
+**1.50.0 stable archive** · [Studio workflow, API and verification scope](docs/STUDIO-150.md)
 
 Update both the plugin and the relay, restart and reconnect. Keep /mcp for the full catalog, or use /mcp/compact/quick for prompts and /mcp/compact/studio for all Studio tools. Call `mc_studio` with `{"design":{"prompt":"forest dragon"}}`, then reuse the revision to open, review or export. Includes cuboid rigs, silhouette hulls, 3D IK, clip transitions and saved recipes. Armourer’s Workshop is excluded.
 
@@ -112,7 +121,7 @@ Pathfinding, combat AI and skill logic remain the job of the game or server plug
 | YSM | Offline container parsing, bbmodel recovery, difference reports | Verified on one representative sample per container family; runtime semantics are bounded |
 | Armourer's Workshop | Offline recovery route is registered | No converter or usable import interface yet |
 
-## Quick start
+## Quick start from source
 
 Requires **Node.js 22+**, **Blockbench 5.1+**, and an AI client that supports
 **Streamable HTTP MCP with Bearer headers**. The Web editor also needs this MCP
@@ -135,15 +144,12 @@ Put the generated value into `MINECRAFT_BLOCKBENCH_TOKEN` in `.env`, then start:
 npm.cmd start
 ```
 
-You can also use the run ZIP from the releases page: unpack it, install dependencies,
-configure `.env` and start — it already contains a compiled
-`dist/minecraft_blockbench_mcp.js`. Downloading the plugin JS alone does not replace
-the local service.
+The instructions above are for a source checkout. For release ZIPs, follow the manager instructions at the top instead. Load the plugin from the active installation. The plugin JS alone does not replace the local service.
 
 The release page lists a SHA-256 digest for every uploaded asset, so a download can be
 checked without a separate checksum file. Inside the ZIP, `manifest.json` records a
 SHA-256 for all packaged files and `dist/SHA256SUMS` covers the plugin bundle;
-after installing dependencies, `node scripts/verify-release.mjs <unpacked-directory>`
+with dependencies present, `node scripts/verify-release.mjs <unpacked-directory>`
 re-checks the whole manifest.
 
 ### 2. Connect Blockbench

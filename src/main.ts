@@ -47,13 +47,15 @@ async function connect(){
   try {
     const current=createRuntime({desktop:G.isApp===true,advanced:setting('advanced')===true});runtime=current;
     const ws=new WebSocket(url);socket=ws;
-    ws.onopen=()=>ws.send(JSON.stringify({type:'hello',token,tools:current.list(),mode:G.isApp?'desktop':'web'}));
+    ws.onopen=()=>ws.send(JSON.stringify({type:'hello',version:VERSION,token,tools:current.list(),mode:G.isApp?'desktop':'web'}));
     ws.onmessage=async event=>{
       if(ticket!==generation)return;
       let data:any;
       try{data=JSON.parse(String(event.data));}catch{return;}
       if(!data||typeof data!=='object'||Array.isArray(data))return;
-      if(data.type==='ready'){retryDelay=1000;message('Minecraft Blockbench MCP connected');return;}
+      if(data.type==='ready'){
+        if(data.version&&data.version!==VERSION){message('MCP versions differ. Reload the matching plugin and relay.');disconnect();return;}
+        retryDelay=1000;message('Minecraft Blockbench MCP connected');return;}
       if(data.type!=='call'||typeof data.id!=='string'||typeof data.name!=='string')return;
       const result=await current.call(data.name,data.arguments).catch(errorResult);
       if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'result',id:data.id,result}));
@@ -62,7 +64,7 @@ async function connect(){
     ws.onclose=event=>{
       current.stop();
       if(socket!==ws||ticket!==generation)return;
-      socket=null;message(event.code===1008?'MCP connection rejected. Check the token or another connected editor; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
+      socket=null;message(event.code===1008&&event.reason?.startsWith('Version mismatch')?'MCP versions differ. Reload the matching plugin and relay.':event.code===1008?'MCP connection rejected. Check the token or another connected editor; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
       // Policy/authentication rejection includes another editor owning the relay.
       // Do not compete with it or retry an invalid credential indefinitely.
       if(loaded&&setting('autoconnect')&&event.code!==1008){

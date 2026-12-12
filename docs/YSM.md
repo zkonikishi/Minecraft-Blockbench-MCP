@@ -1,5 +1,7 @@
 # YSM 离线恢复
 
+[1.51.0 新操作与限制](YSM-51.md) · 下方是早期版本的实现与验收记录。
+
 将 `.ysm` 恢复为可编辑 `.bbmodel`，同时保留解析得到的 JSON、PNG、控制器等原始资源及恢复报告。无需启动 Minecraft、YSM Mod 或 Blockbench。只在可选导入编辑器时需要 Blockbench。
 
 ## 1.1.1 修复候选

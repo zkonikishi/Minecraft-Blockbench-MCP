@@ -7,7 +7,7 @@ const sections = {
     craft_create_project craft_get_guide craft_get_project_summary craft_health
     craft_list_formats craft_propose_scoped_directory craft_save_project craft_set_project_meta
     mc_collection mc_context mc_create_project mc_get_workflow mc_status
-    mc_tool_catalog mc_workflow_capabilities studio_create_project studio_emulate_clicks
+    mc_tool_catalog mc_blockbench_52 mc_workflow_capabilities studio_create_project studio_emulate_clicks
     studio_fill_dialog studio_get_project_info studio_get_undo_stack studio_redo
     studio_risky_eval studio_save_checkpoint studio_trigger_action studio_undo
   `},
@@ -84,7 +84,7 @@ const sections = {
     anim_export_model anim_export_project craft_export_model mc_craftengine_export
     mc_craftengine_pack_plan mc_craftengine_profile mc_engine_profile mc_export_bbmodel
     mc_export_collection mc_prepare_variants mc_export_engine_variants mc_import_bbmodel mc_import_cem
-    mc_modelengine_features mc_ysm_inspect mc_ysm_recover studio_export_model
+    mc_modelengine_features mc_ysm_inspect mc_ysm_recover mc_ysm_export mc_ysm_director mc_ysm_fx studio_export_model
     studio_from_geo_json studio_geckolib_export_animations studio_geckolib_export_display studio_geckolib_export_model
     studio_geckolib_get_format_info studio_geckolib_set_project_settings studio_geckolib_validate_model studio_list_export_formats
   `},

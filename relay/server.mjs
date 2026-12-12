@@ -1,5 +1,5 @@
 import {buildProfile,profileForPath,catalogTool} from './tool-catalog.mjs';
-import {ysmTools,callYsm} from './ysm-tools.mjs';
+import {ysmTools,callYsm,inboxTool} from './ysm-tools.mjs';
 import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -25,7 +25,8 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
   const transports=new Set();
   const wsServer=new WebSocketServer({noServer:true,maxPayload});
   const rejectPending=message=>{for(const {resolve,timer} of pending.values()){clearTimeout(timer);resolve(fail(message));}pending.clear();};
-  const localTools=[catalogTool,...ysmTools];
+  const inbox=process.env.BLOCKBENCH_YSM_INBOX;
+  const localTools=[catalogTool,...ysmTools,...(inbox?[inboxTool]:[])];
   let activeTools=localTools;
   // At most eleven projections per bridge. No per-request or model data is cached.
   const profiles=new Map();
@@ -45,7 +46,7 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
       try{return Promise.resolve({content:[{type:"text",text:JSON.stringify(lookup(args))}]});}
       catch(e){return Promise.resolve(fail(e.message));}
     }
-    if(ysmTools.some(t=>t.name===name))return callYsm(name,args);
+    if(ysmTools.some(t=>t.name===name)||(inbox&&name===inboxTool.name))return callYsm(name,args,inbox);
     if(!bridge||bridge.readyState!==WebSocket.OPEN)return Promise.resolve(fail('Blockbench disconnected. Load the plugin, then Tools → Connect Minecraft MCP.'));
     if(!names.has(name))return Promise.resolve(fail(`Unknown tool: ${name}`));
     if(pending.size>=64)return Promise.resolve(fail('Too many outstanding requests'));
@@ -93,9 +94,12 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
         if(!authenticated){
           if(data.type!=='hello'||!equal(data.token,token)){ws.close(1008,'Authentication failed');return;}
           if(bridge){ws.close(1008,'Another Blockbench window is connected');return;}
+          // Legacy plugins did not advertise a version. The doctor checks
+          // those via mc_status. Reject explicit mixed versions before edits.
+          if(data.version!==undefined&&data.version!==VERSION){ws.close(1008,'Version mismatch; install relay and plugin '+VERSION);return;}
           const catalogue=ListToolsResultSchema.safeParse({tools:data.tools});
           if(!catalogue.success||catalogue.data.tools.length>512||catalogue.data.tools.some(t=>localTools.some(local=>local.name===t.name))||new Set(catalogue.data.tools.map(t=>t.name)).size!==catalogue.data.tools.length){ws.close(1008,'Invalid tool catalogue');return;}
-          clearTimeout(timer);authenticated=true;bridge=ws;setEditorTools(catalogue.data.tools);ws.send(JSON.stringify({type:'ready'}));return;
+          clearTimeout(timer);authenticated=true;bridge=ws;setEditorTools(catalogue.data.tools);ws.send(JSON.stringify({type:'ready',version:VERSION}));return;
         }
         if(data.type!=='result'||typeof data.id!=='string')return;
         const waiter=pending.get(data.id);if(!waiter)return;

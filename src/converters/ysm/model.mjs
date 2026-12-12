@@ -1,14 +1,20 @@
+import {inventory} from './metrics.mjs';
+import {surveyBindings} from './diagnostics.mjs';
+import {assetJson} from './json.mjs';
+import {planPlayerSplit} from './split.mjs';
+import {controllers,controllerKeys} from './controllers.mjs';
 import {modelBinding,pngDimensions,effectKeyframes} from './bindings.mjs';
 import {createHash} from 'node:crypto';
 const uuid=key=>{const h=createHash('sha256').update(key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};
 const vec=(a,d=[0,0,0])=>{const v=a??d;if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw Error('Invalid geometry vector');return [...v];};
 const pos=a=>{const v=vec(a);v[0]=-v[0];return v;};
 const rot=a=>{const v=vec(a);return [-v[0],-v[1],v[2]];};
-const negate=v=>typeof v==='number'?-v:`-(${v})`;
 const faces=['north','east','south','west','up','down'];
-export function convertAssets(files,{texture}={}){
+export function convertAssets(files,{texture,measure=false}={}){
  const issues=[];const models=[];const bindings=[];
- const jsons=files.filter(f=>f.path.endsWith('.json')).map(f=>({path:f.path,json:JSON.parse(Buffer.from(f.data,'base64').toString('utf8').replace(/^\uFEFF/,''))}));
+ const jsons=files.filter(f=>f.path.endsWith('.json')).map(f=>({path:f.path,json:assetJson(f.data)}));
+ const split=planPlayerSplit(jsons);
+ const repair={movedTracks:0,movedKeys:0,supplementalClips:[],emptyClips:[],remainingByFile:[]};
  const pngs=files.filter(f=>f.path.endsWith('.png')&&!/avatar/i.test(f.path));
  const fallbackTexture=texture?pngs.find(f=>f.path===texture):pngs.find(f=>/(^|\/)normal\.png$/.test(f.path))??pngs[0];
  if(texture&&!fallbackTexture)throw Error('Selected texture not found in extracted assets');
@@ -37,36 +43,78 @@ export function convertAssets(files,{texture}={}){
     for(const [name,raw] of Object.entries(b.locators??{})){const value=Array.isArray(raw)?{offset:raw}:raw;const id=uuid(prefix+':locator:'+b.name+':'+name);elements.push({uuid:id,type:'locator',name,position:pos(value.offset),rotation:rot(value.rotation),ignore_inherited_scale:value.ignore_inherited_scale===true});group.children.push(id);}
     for(const key of ['poly_mesh','binding','texture_meshes'])if(b[key])issues.push(`${entry.path}/${b.name}: ${key} retained only in source assets.`);
    }
-   const animations=[];
-   for(const af of jsons.filter(f=>!binding||binding.animationFiles.includes(f.path)))for(const [name,a] of Object.entries(af.json.animations??{})){
+   const animations=[],referenced=controllerKeys(jsons,entry.path,binding);
+   const sources=jsons.filter(f=>!binding||binding.animationFiles.includes(f.path));
+   if(split?.main===entry.path&&split.clips.size)sources.push(jsons.find(f=>f.path===split.file));
+   const unresolved=new Map();
+   for(const af of sources)for(const [name,a] of Object.entries(af.json.animations??{})){
+    const supplemental=split?.main===entry.path&&af.path===split.file;
+    const moved=af.path===split?.file?split.clips.get(name):undefined;
+    if(supplemental&&!moved)continue;
     if(!a||typeof a!=='object')continue;
     const animation={uuid:uuid(prefix+':animation:'+af.path+':'+name),name,loop:a.loop===true?'loop':a.loop==='hold_on_last_frame'?'hold':'once',override:a.override_previous_animation===true,length:Number(a.animation_length)||0,animators:{},snapping:20};
-    for(const [boneName,tracks] of Object.entries(a.bones??{})){
-     const group=names.get(boneName);if(!group){issues.push(`${af.path}/${name}: animation bone ${boneName} not present in ${entry.path}.`);continue;}
+    let movedKeys=0;
+    for(const [boneName,tracks] of supplemental?moved:Object.entries(a.bones??{})){
+     if(split?.arm===entry.path&&moved?.has(boneName))continue;
+     const group=names.get(boneName);if(!group){
+      if(!unresolved.has(af.path))unresolved.set(af.path,new Map());
+      const missing=unresolved.get(af.path);
+      missing.set(boneName,(missing.get(boneName)??0)+1);
+      issues.push(`${af.path}/${name}: animation bone ${boneName} not present in ${entry.path}.`);continue;}
      const animator={name:boneName,type:'bone',keyframes:[],rotation_global:tracks.relative_to?.rotation==='entity'};
      for(const channel of ['position','rotation','scale']){const track=tracks[channel];if(track===undefined)continue;
       const entries=Array.isArray(track)||typeof track!=='object'||'pre' in track||'post' in track?[[0,track]]:Object.entries(track);
       for(const [time,source] of entries){const t=Number(time);if(!Number.isFinite(t)||t<0)throw Error('Invalid keyframe time');
-       function point(value){const isArray=Array.isArray(value);const v=isArray?value:[value,value,value];if(v.length!==3||!v.every(x=>typeof x==='string'||Number.isFinite(x)))throw Error('Unsupported animation data point');const p={x:v[0],y:v[1],z:v[2]};if(isArray&&channel==='position')p.x=negate(p.x);if(isArray&&channel==='rotation'){p.x=negate(p.x);p.y=negate(p.y);}return p;}
+       // This writer targets legacy bbmodel 4.10. Blockbench 5 migrates
+       // rotation X/Y and position X itself. Reflect only static geometry.
+       function point(value){
+         const v=Array.isArray(value)?value:[value,value,value];
+         if(v.length!==3||!v.every(x=>typeof x==='string'||Number.isFinite(x)))throw Error('Unsupported animation data point');
+         return {x:v[0],y:v[1],z:v[2]};
+       }
        const object=source&&typeof source==='object'&&!Array.isArray(source);const values=object?[...(source.pre!==undefined?[source.pre]:[]),...(source.post!==undefined?[source.post]:[])]:[source];if(!values.length)throw Error('Unsupported keyframe object');
        animator.keyframes.push({uuid:uuid(prefix+':kf:'+af.path+':'+name+':'+boneName+':'+channel+':'+time),channel,time:t,interpolation:source?.lerp_mode??'linear',data_points:values.map(point),uniform:!Array.isArray(object?(source.post??source.pre):source)});animation.length=Math.max(animation.length,t);
       }
      }
+     if(supplemental)movedKeys+=animator.keyframes.length;
      animation.animators[group.uuid]=animator;
     }
-    const effects=effectKeyframes(a,key=>uuid(prefix+':effect:'+af.path+':'+name+':'+key));
+    // Leave sound, particle and timeline cues on their original rig exactly once.
+    const effects=supplemental?[]:effectKeyframes(a,key=>uuid(prefix+':effect:'+af.path+':'+name+':'+key));
     if(effects.length){animation.animators.effects={type:'effect',keyframes:effects};animation.length=Math.max(animation.length,...effects.map(k=>k.time));}
+    if(supplemental){
+     repair.movedTracks+=moved.size;
+     repair.movedKeys+=movedKeys;
+     repair.supplementalClips.push({file:af.path,name,uuid:animation.uuid,tracks:moved.size,keys:movedKeys,controller:referenced.has(name)});
+    }
+    for(const key of ['anim_time_update','blend_weight','start_delay','loop_delay']){
+     const value=a[key];
+     if(value===undefined)continue;
+     if(Number.isFinite(value)||typeof value==='string')animation[key]=String(value);
+     else issues.push(`${af.path}/${name}: ${key} retained in source assets; runtime semantics not converted.`);
+    }
     if(Object.keys(animation.animators).length)animations.push(animation);
-    for(const key of ['anim_time_update','blend_weight','start_delay','loop_delay'])if(a[key]!==undefined)issues.push(`${af.path}/${name}: ${key} retained in source assets; runtime semantics not converted.`);
+    else if(referenced.has(name)&&!Object.keys(a.bones??{}).length&&
+      Object.keys(a).every(k=>['animation_length','loop','bones','override_previous_animation','anim_time_update','blend_weight','start_delay','loop_delay'].includes(k))){
+     // A declared no-op can be a valid controller destination. Never invent a missing clip.
+     animations.push(animation);
+     repair.emptyClips.push({file:af.path,name,uuid:animation.uuid});
+    }
    }
+   for(const [file,bones] of unresolved){
+    repair.remainingByFile.push({file,model:entry.path,geometry:gi,references:[...bones.values()].reduce((a,b)=>a+b,0),
+     bones:[...bones].map(([name,count])=>({name,count}))});
+   }
+   const controls=controllers(jsons,entry.path,binding,animations,k=>uuid(prefix+':controller:'+k),issues);
    const d=geometry.description??{};const width=d.texture_width??64,height=d.texture_height??64;
    const pixels=chosen?pngDimensions(chosen,{width,height}):{width,height};
    const textures=chosen?[{uuid:uuid(prefix+':texture'),id:'0',name:chosen.path.split('/').at(-1),source:'data:image/png;base64,'+chosen.data,mode:'bitmap',namespace:'',folder:'',file_format:'png',width:pixels.width,height:pixels.height,uv_width:width,uv_height:height}]:[];
    const filename=entry.path.replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/\.json$/,`_${gi}.bbmodel`);
    if(models.some(m=>m.filename===filename))throw Error('Conflicting recovered model filenames');
-   models.push({filename,model:{meta:{format_version:'4.10',model_format:'bedrock',box_uv:false},name:d.identifier??filename,model_identifier:d.identifier??filename,resolution:{width,height},elements,outliner,textures,animations,ysm_recovery:{source:entry.path,description:d}}});
+   models.push({filename,model:{meta:{format_version:'4.10',model_format:'bedrock',box_uv:false},name:d.identifier??filename,model_identifier:d.identifier??filename,resolution:{width,height},elements,outliner,textures,animations,...(controls.length?{animation_controllers:controls}:{}),ysm_recovery:{source:entry.path,description:d}}});
   }
  }
  if(!models.length)throw Error('No supported Bedrock 1.12+ geometry recovered');
- return {models,report:{models:models.map(m=>({filename:m.filename,elements:m.model.elements.length,animations:m.model.animations.length})),texture:fallbackTexture?.path??null,bindings,effectEventsRecovered:true,issues:[...new Set(issues)],sourceAssetsPreserved:true,controllersConverted:false,molangEvaluated:false}};
+ repair.diagnostics=surveyBindings(models,repair);
+ return {models,...(measure?{inventory:inventory(jsons)}:{}),report:{repair,models:models.map(m=>({filename:m.filename,elements:m.model.elements.length,animations:m.model.animations.length})),texture:fallbackTexture?.path??null,bindings,effectEventsRecovered:true,issues:[...new Set(issues)],sourceAssetsPreserved:true,controllersConverted:models.some(m=>m.model.animation_controllers?.length),controllerRuntimeVerified:false,molangEvaluated:false}};
 }

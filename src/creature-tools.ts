@@ -1,3 +1,4 @@
+import {character} from './character.js';
 import {auditBrief,qualityBrief,reviewBatch} from './brief-review.js';
 import {qualityPass} from './quality-pass.js';
 import { z } from './schema.js';
@@ -101,12 +102,12 @@ export function creatureTools():ToolDefinition[] {
     zodTool('mc_review_batch','Check current project quality and BOTH export variants in one read-only call. target selects quality checks. Counts and limited examples only; no bitmaps or models.',z.object({
       target:targetSchema,remap_uv:z.boolean().default(true),limit:z.number().int().min(0).max(10).default(2)
     }).strict(),a=>reviewBatch(compileProject(false),a.target as EngineTarget,a.remap_uv as boolean,a.limit as number),{annotations:{readOnlyHint:true}}),
-    zodTool('mc_quality_pass','Review current or supplied .bbmodel: paired bone proportions, pivots, UV scale, engine errors and clip diagnostics. Preview repairs on a separate copy. optimize_geometry checks UV coverage and removes exact unreferenced sibling duplicates. include_model returns the copy; never writes the editor.',z.object({
+    zodTool('mc_quality_pass','Review current or supplied .bbmodel: paired bone proportions, pivots, UV scale, engine errors and clip diagnostics. character:{} checks UV overlap and collisions; character.contact measures stance slip and optional plant. Preview repairs on a separate copy. optimize_geometry checks UV coverage and removes exact unreferenced sibling duplicates. include_model returns the copy; never writes the editor.',z.object({
       model:z.record(z.unknown()).optional(),target:targetSchema,
       mirror_x:z.number().finite().default(0),tolerance:z.number().finite().nonnegative().default(.25),
       limit:z.number().int().min(1).max(100).default(12),
       remap_uv:z.boolean().default(true),deduplicate:z.boolean().default(true),
-      brief:z.boolean().default(false),optimize_geometry:z.boolean().default(false),
+      character:character.optional(),brief:z.boolean().default(false),optimize_geometry:z.boolean().default(false),
       close_small_loops:z.boolean().default(false),include_model:z.boolean().default(false)
     }).strict(),({model,brief,...options})=>{
       if(brief&&options.include_model)throw Error('Choose brief or include_model, not both');

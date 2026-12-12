@@ -1,6 +1,6 @@
 {
   "name": "minecraft-blockbench-mcp",
-  "version": "1.50.0",
+  "version": "1.56.0",
   "private": true,
   "description": "Unified desktop and Web Blockbench MCP for BetterModel, ModelEngine and CraftEngine authoring",
   "license": "GPL-3.0-only",
@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "manage": "node scripts/manage.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "check": "npm run typecheck && npm test && npm run build",

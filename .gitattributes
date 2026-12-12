@@ -4,6 +4,7 @@
 *.js text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+*.cmd text eol=crlf
 # Vendor snapshots are stored as LF so the committed bytes stay byte-identical to
 # the pinned upstream sources recorded in upstream-lock.json on every OS.
 vendor/** text eol=lf

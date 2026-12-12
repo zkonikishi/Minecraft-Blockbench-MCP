@@ -179,3 +179,19 @@ test('compact tool list and brief search keep pagination and avoid schema mutati
  assert.throws(()=>core.lookup({brief:0}),/Invalid/);
  assert.equal(JSON.stringify(all),before);
 });
+
+test('1.56 version mismatch never registers the wrong catalogue; a matching plugin can connect next',async()=>{
+ const relay=await startRelay({token,port:0});
+ const open=async version=>{
+  const ws=new WebSocket('ws://127.0.0.1:'+relay.port+'/bridge');
+  await once(ws,'open');
+  const response=Promise.race([once(ws,'message'),once(ws,'close')]);
+  ws.send(JSON.stringify({type:'hello',token,tools:catalogue,version}));
+  return [ws,await response];
+ };
+ try{
+  const [,bad]=await open('0.0.1');assert.equal(bad[0],1008);assert.match(String(bad[1]),/Version mismatch/);assert(!relay.connected());
+  const version=JSON.parse((await import('node:fs')).readFileSync('package.json','utf8')).version;
+  const [ws,ok]=await open(version);assert.equal(JSON.parse(String(ok[0])).version,version);assert(relay.connected());ws.terminate();
+ }finally{await relay.close();}
+});

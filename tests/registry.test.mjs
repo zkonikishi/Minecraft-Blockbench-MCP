@@ -235,3 +235,90 @@ test('reconnect reuses validation without sharing mode, queue or visual baseline
  assert(!(await b.call('mc_visual_compare',save)).isError);
  assert(!(await b.call('mc_status')).isError);
 });
+
+test('Blockbench 5.2 surface rejects arbitrary actions, unavailable controls and invalid ranges',async()=>{
+ const r=createRuntime();
+ const list=await r.call('mc_blockbench_52',{op:'list'});
+ assert(!list.isError);assert(JSON.parse(list.content[0].text).controls.every(c=>!c.ready));
+ for(const args of [{op:'action',control:'close_project'},{op:'brush',aspect:88},
+    {op:'toggle',control:'screen_space_brush_projection',enabled:true},{op:'mesh',shape:'unknown'}])
+  assert((await r.call('mc_blockbench_52',args)).isError);
+});
+test('YSM director queries bounded live event windows and controller states without playing them',async t=>{
+ const g={Project:{},Animation:{all:[{uuid:'a',name:'walk',animators:{effects:{keyframes:[
+   {time:0,channel:'timeline',data_points:[{script:'v.a=2'}]},
+   {time:.25,channel:'particle',data_points:[{effect:'a'}]}
+ ]}}}]},AnimationController:{all:[{name:'demo',states:[{name:'default',animations:[],particles:[],sounds:[],transitions:[]}]}]}};
+ const saved=Object.getOwnPropertyDescriptors(globalThis);
+ for(const [name,value] of Object.entries(g))globalThis[name]=value;
+ t.after(()=>{for(const name of Object.keys(g)){if(saved[name])Object.defineProperty(globalThis,name,saved[name]);else delete globalThis[name];}});
+ const r=createRuntime(),get=async args=>JSON.parse((await r.call('mc_ysm_director',args)).content[0].text);
+ assert.equal((await get({clip:'walk',from:.25})).rows[0].points[0].effect,'a');
+ assert.equal((await get({controller:'demo'})).rows[0].name,'default');
+ assert.equal((await get({})).rows[0].cues,2);
+});
+
+test('YSM static event preview counts literals and flags dynamic expressions without running any code',async t=>{
+ const saved=Object.getOwnPropertyDescriptors(globalThis);
+ globalThis.Project={};
+ const script="ysm.particle('smoke',-1, 2.2, .4,0); ysm.particle('steam',v.x,0,3);";
+ globalThis.Animation={all:[{uuid:'c',name:'loop',length:2,animators:{effects:{keyframes:[
+  {channel:'timeline',time:.1,data_points:[{script}]},
+  {channel:'timeline',time:1,data_points:[{script}]}
+ ]}}}]};
+ t.after(()=>{for(const k of ['Project','Animation']){if(saved[k])Object.defineProperty(globalThis,k,saved[k]);else delete globalThis[k];}});
+ const r=createRuntime(),a=await r.call('mc_ysm_fx',{clip:'c',time:1,capture:false});
+ const res=content(a);
+ assert.equal(res.markers,1);assert.equal(res.unresolved,1);
+ const resolved=content(await r.call('mc_ysm_fx',{clip:'c',time:1,capture:false,variables:[{name:'v.x',value:2}]}));
+ assert.equal(resolved.markers,2);assert.equal(resolved.sources.context,1);
+ assert.deepEqual(res.types,['smoke']);assert(res.approximate);
+ assert((await r.call('mc_ysm_fx',{clip:'c',time:4})).isError);
+});
+
+test('5.2 operations reject out-of-scope input before native invocation',async t=>{
+ const saved=Object.getOwnPropertyDescriptors(globalThis);
+ let invoked=0;
+ globalThis.Project={reference_images:[]};
+ globalThis.BarItems={create_variable_placeholder:{trigger(){invoked++;}}};
+ globalThis.Panels={variable_placeholders:{inside_vue:{text:'variable.x = 1'}}};
+ t.after(()=>{for(const k of ['Project','BarItems','Panels']){if(saved[k])Object.defineProperty(globalThis,k,saved[k]);else delete globalThis[k];}});
+ const r=createRuntime();
+ for(const args of [{op:'placeholder',variable:'v.x'},{op:'placeholder',variable:'v.speed',type:'slider',name:"bad')"},
+  {op:'weights',weight:1.5,bone:'foo',mesh:'bar'},{op:'video',uuid:'video',volume:2},{op:'pbr',texture:'tex',channel:'invalid'}]){
+   assert((await r.call('mc_blockbench_52',args)).isError);
+ }
+ assert.equal(invoked,0);
+});
+
+test('MCP director samples a transition and FX accepts per-event time without touching the host timeline',async t=>{
+ const saved=Object.getOwnPropertyDescriptors(globalThis);
+ const rows=[{uuid:'start',name:'a',blend_transition:.5,transitions:[{condition:'v.go',target:'end'}],
+  animations:[{animation:'clip',key:'idle',blend_value:''}]},{uuid:'end',name:'b',animations:[]}];
+ const globals={Project:{},AnimationController:{all:[{name:'demo',initial_state:'start',states:rows}]},
+  Animation:{all:[{name:'idle',uuid:'clip',length:2,animators:{effects:{keyframes:[{time:1,channel:'timeline',
+    data_points:[{script:"ysm.particle('f',q.anim_time,0,0);"}]}]}}}]}};
+ Object.assign(globalThis,globals);
+ t.after(()=>{for(const k of Object.keys(globals)){if(saved[k])Object.defineProperty(globalThis,k,saved[k]);else delete globalThis[k];}});
+ const r=createRuntime();
+ const a=content(await r.call('mc_ysm_director',{controller:'demo',sample:{variables:[{name:'v.go',value:1}],elapsed:.125}}));
+ assert.equal(a.target,'b');assert.equal(a.rows[0].weight,.75);assert.equal(a.runtimeVerified,false);
+ assert((await r.call('mc_ysm_director',{sample:{}})).isError);
+ const args={clip:'idle',time:1,capture:false,eventTime:true};
+ assert.equal(content(await r.call('mc_ysm_fx',args)).markers,1);
+ assert((await r.call('mc_ysm_fx',{...args,variables:[{name:'q.anim_time',value:0}]})).isError);
+});
+
+test('live motion projection handles absolute space, lifetime and physics ramp inputs',async t=>{
+ const saved=Object.getOwnPropertyDescriptors(globalThis);
+ const script="ysm.abs_particle('smoke',0,0,0,1,0,0,1,0,2);ysm.particle('x',0,0,0,1,0,0,0.1,20,40);";
+ globalThis.Project={};
+ globalThis.Animation={all:[{name:'fx',length:1,animators:{effects:{keyframes:[{time:0,channel:'timeline',data_points:[{script}]}]},
+  bone:{type:'bone',name:'head',keyframes:[{time:0,channel:'position',data_points:[{x:"ysm.first_order('head',ysm.head_yaw,.2)",y:0,z:0}]}]}}}]};
+ t.after(()=>{for(const k of ['Project','Animation']){if(saved[k])Object.defineProperty(globalThis,k,saved[k]);else delete globalThis[k];}});
+ const r=createRuntime(),args={clip:'fx',time:.3,motion:true,capture:false};
+ const a=content(await r.call('mc_ysm_fx',args));assert.equal(a.markers,8);assert.equal(a.otherSpace,1);
+ const b=content(await r.call('mc_ysm_fx',{...args,space:'absolute'}));assert.equal(b.expired,1);assert.equal(b.markers,0);
+ const c=content(await r.call('mc_ysm_director',{clip:'fx',physics:{variables:[{name:'ysm.head_yaw',value:0,end:10}]}}));
+ assert.equal(c.stats.baked,1);assert(c.rows[0].last.xyz[0]>0);assert.equal(c.runtimeVerified,false);
+});

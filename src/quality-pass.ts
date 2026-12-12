@@ -1,10 +1,11 @@
+import {reviewCharacter} from './character.js';
 import {compactSiblings,atlasUsage} from './geometry-optimization.js';
 import {auditModel,textureLookup,remapCubeUvs,type EngineTarget} from './engine-audit.js';
 import {diagnoseAnimation,keyValues} from './animation-quality.js';
 
 type Obj=Record<string,any>;
 type Pair={bone:Obj;min:number[];max:number[]};
-type Options={target:EngineTarget;mirror_x:number;tolerance:number;limit:number;
+type Options={character?:Parameters<typeof reviewCharacter>[1];target:EngineTarget;mirror_x:number;tolerance:number;limit:number;
   remap_uv:boolean;deduplicate:boolean;close_small_loops:boolean;optimize_geometry:boolean;include_model:boolean};
 const vec=(v:unknown):v is number[]=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const diff=(a:number[],b:number[])=>a.map((n,i)=>n-b[i]);
@@ -198,16 +199,18 @@ export function qualityPass(source:Obj,o:Options){
   const fixTracks=(o.deduplicate||o.close_small_loops)&&source.animations?.length;
   // In report-only mode keep untouched geometry and embedded bitmaps by reference.
   // No mutating step may receive shared data.
-  const model=o.include_model||remap||canCompact?structuredClone(source)
+  const model=o.include_model||o.character?.contact?.plant||o.character?.fit_uv.length||remap||canCompact?structuredClone(source)
     :fixTracks?{...source,animations:structuredClone(source.animations)}:source;
   const compact=canCompact?compactSiblings(model,o.limit):undefined;
   const uvRemaps=remap?remapCubeUvs(model):[];
   const edits=bucket(o.limit);
   if(fixTracks)repairTracks(model,o,edits);
   const tracks=edits.report();
+  const character=o.character?reviewCharacter(model,o.character,o.limit):undefined;
+  const changed=character?.contact?.planted||character?.uv.moved.length;
   const after={
-    engine:tracks.total||uvRemaps.length||compact?.removed?engine(auditModel(model,o.target)):before.engine,
-    motion:tracks.total?inspectMotion(model,o.limit):before.motion
+    engine:changed||tracks.total||uvRemaps.length||compact?.removed?engine(auditModel(model,o.target)):before.engine,
+    motion:changed||tracks.total?inspectMotion(model,o.limit):before.motion
   };
   const geometry=inspectShape(model,o);
   const next=[];
@@ -219,6 +222,6 @@ export function qualityPass(source:Obj,o:Options){
   if(after.motion.total)next.push('Sample flagged clips: mc_visual_animation; check specified pairs and planted feet: mc_visual_motion_review');
   if(!next.length)next.push('Inspect the model and playback in the target engine');
   return {target:o.target,sourceUnchanged:true,visualVerified:false,runtimeVerified:false,
-    before,after,geometry,changes:{tracks,uvRemaps,...(o.optimize_geometry?{geometry:compact??{removed:0,skipped:'Resolve engine errors first'}}:{})},next,
+    ...(character?{character}:{}),before,after,geometry,changes:{tracks,uvRemaps,...(o.optimize_geometry?{geometry:compact??{removed:0,skipped:'Resolve engine errors first'}}:{})},next,
     ...(o.include_model?{model}:{})};
 }

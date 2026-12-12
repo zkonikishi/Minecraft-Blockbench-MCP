@@ -3,13 +3,15 @@ import {resolve,join,relative,isAbsolute,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {checkDeps} from './manage.mjs';
 if(!process.argv[2])throw Error('Pass a staged release directory with npm ci --omit=dev completed');
 const root=resolve(process.argv[2]);
 const manifest=JSON.parse(await readFile(join(root,'manifest.json'),'utf8'));
 // Files a release must carry: the bundle, the distributed licenses/checksums that
 // build.mjs emits into dist/, and the third-party notices the bundle relies on.
 const required=[
- 'package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
+ 'Blockbench-Manager.cmd','scripts/manage.mjs','docs/1.51-1.56.md',
+ 'YSM-Compare.cmd','scripts/ysm-game-check.mjs','YSM-Batch.cmd','scripts/ysm-compare.mjs','src/converters/ysm/compare.mjs','src/converters/ysm/scene.mjs','src/converters/ysm/batch.mjs','src/converters/ysm/batch-job.mjs','YSM-Export.cmd','scripts/ysm-export.mjs','src/converters/ysm/export.mjs','package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
  'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
  'dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
  'dist/licenses/sosadly-MIT.txt','dist/licenses/dependency-inventory.json',
@@ -34,6 +36,13 @@ const sums=(await readFile(join(root,'dist/SHA256SUMS'),'utf8')).trim();
 assert.equal(sums,`${createHash('sha256').update(bundle).digest('hex')}  minecraft_blockbench_mcp.js`);
 const staged=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
 assert.equal(staged.version,manifest.version);
+const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
+assert.equal(lock.version,staged.version);assert.equal(lock.packages[''].version,staged.version);
+assert.deepEqual(lock.packages[''].dependencies,staged.dependencies);
+if(staged.scripts?.manage){
+ for(const p of ['scripts/manage.mjs','Blockbench-Manager.cmd','src/converters/ysm/edit-volumes.mjs'])assert(manifest.files.some(f=>f.path===p),'Missing manager file: '+p);
+}
+const dependenciesVerified=await checkDeps(root,lock);
 const load=p=>import(pathToFileURL(join(root,p)).href);
 const {startRelay}=await load('relay/server.mjs');
 const {Client}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
@@ -43,7 +52,7 @@ try{
  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
  const list=await client.listTools();assert.ok(list.tools.some(t=>t.name==='mc_ysm_inspect'));
  const directory=await client.callTool({name:'mc_tool_catalog',arguments:{category:'engine',query:'ysm'}});
- assert(!directory.isError);assert.equal(JSON.parse(directory.content[0].text).total,2);
+ assert(!directory.isError);assert.equal(JSON.parse(directory.content[0].text).total,process.env.BLOCKBENCH_YSM_INBOX?3:2);
  const header=Buffer.from([89,83,71,80,0,0,0,2]);const result=await client.callTool({name:'mc_ysm_inspect',arguments:{data:header.toString('base64')}});assert.ok(!result.isError);
  // Header inspection cannot detect an unusable WASM loader. Recover original test
  // content through the packaged relay and parser before accepting a release.
@@ -55,5 +64,5 @@ try{
  assert.equal(recovery.report.parser,'OpenYSM/YSMParser '+parser.tag);
  assert.equal(recovery.models.length,1);assert.equal(recovery.models[0].model.elements.length,1);
  assert.equal(recovery.models[0].model.animations.length,1);assert.equal(recovery.assets.length,3);
- console.log(JSON.stringify({filesVerified:manifest.files.length,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,parser:parser.tag,editorVerified:false}));
+ console.log(JSON.stringify({filesVerified:manifest.files.length,dependenciesVerified,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,parser:parser.tag,editorVerified:false}));
 }finally{await client.close();await relay.close();}

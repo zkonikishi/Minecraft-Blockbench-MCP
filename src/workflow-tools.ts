@@ -185,10 +185,10 @@ export function workflowTools():ToolDefinition[]{return [
     const id=name??source.model_identifier??source.name;
     if(typeof id!=='string'||!/^[a-z][a-z0-9_]{0,63}$/.test(id))throw Error('Supply a lowercase export name');
     // Recovery already mapped Bedrock positions to Blockbench coordinates.
-    // Do not apply a second axis conversion or claim controller support.
+    // Do not apply a second axis conversion or claim engine runtime parity.
     const base={...source,meta:{...source.meta,model_format:'free'},name:id,model_identifier:id};
     const result=engineVariants(base,remap_uv===true,brief===true,3,undefined,target as 'both'|'bettermodel'|'modelengine');
-    return {...result,...(recovered?{handoff:{source:'ysm',lossless:false,controllersConverted:false,
+    return {...result,...(recovered?{handoff:{source:'ysm',lossless:false,controllersConverted:!!source.animation_controllers?.length,controllerRuntimeVerified:false,
       review:'Check box UV, pivots, effects and expressions in the editor.'}}:{})};
   },readonly),
   zodTool('mc_export_engine_variants','Preview with brief:true. BetterModel (UV remap default) + ModelEngine copies, no native boxes. auto_rig adds missing clips and defaults auto_hitbox on. planted walk; recovery: death → recover → attack or continuous fall_rise. recovery_offset_ticks: + delays BetterModel, − ModelEngine.',z.object({

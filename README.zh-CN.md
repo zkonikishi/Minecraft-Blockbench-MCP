@@ -1,11 +1,20 @@
 # Minecraft Blockbench MCP
 
+**1.56.0 正式版** · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md) · [YSM 导出与 Blockbench 5.2](docs/YSM-51.md)
+
+**未做 Minecraft 游戏内实测。** 已在 Blockbench 5.2.4 桌面版核对部分动作。原件可逐字节恢复不等于游戏内物理、音效、粒子或着色完全一致。公开 Web 编辑器尚未完成端到端验收。
+
+- Windows x64 推荐完整解压 `Windows-x64-Portable.zip`，内含 Node.js 24.24.0 和生产依赖。已有 Node.js 22+ 可用 `Windows-offline.zip`；精简 `Windows.zip` 需要本机 Node.js，安装 MCP 还需 npm。不要在前两种包内运行 `npm ci`。
+- 单个 YSM 拖到 `YSM-Export.cmd`，文件夹拖到 `YSM-Batch.cmd`。无需中继或令牌。**优先打开 `EDIT.bbmodel`，没有则打开 `OPEN.bbmodel`。** 大工程一次开一卷，修改另存。完整工程保留原件和跨动作控制器，请勿公开私有资源。
+- `FX.html` 可预览人物、发射点、参考帧差异及动作分卷。将实测的 `*.reference.json` 放在完整工程旁，拖到 `YSM-Compare.cmd` 按文件哈希核对。不会自动采集游戏数据。
+- MCP 安装、升级、校验、回滚用 `Blockbench-Manager.cmd`。将私有 `.env` 放在安装目录的 `active.json` 旁。切换版本后，重新载入管理器显示的插件并重启中继。本版还包含原生网格编辑、足部接触校正、UV 检查、精简响应和批量续跑。
+
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 [English](README.md) | **简体中文**
 
-**1.50.0 正式版** · [制作工作台、参数和验收范围](docs/STUDIO-150.md)
+**1.50.0 历史正式版** · [制作工作台、参数和验收范围](docs/STUDIO-150.md)
 
 同时升级插件和中继，重启后重新连接。保留原有 /mcp；快捷建模用 /mcp/compact/quick，完整工作台用 /mcp/compact/studio。先调用 `mc_studio`，参数 `{"design":{"prompt":"森林龙"}}`，再用返回的 revision 打开、复查或导出。支持自由骨架、轮廓体素化、三维 IK、动作过渡和配方库。时装工坊不在本版范围内。
 
@@ -105,7 +114,7 @@
 | YSM | 离线容器解析、bbmodel 恢复与差异报告 | 已验证三个容器族代表样本，运行时语义有边界 |
 | 时装工坊 | 已登记离线恢复路线 | 当前没有转换器或可用导入接口 |
 
-## 快速开始
+## 从源码快速开始
 
 需要 **Node.js 22+**、**Blockbench 5.1+**，以及支持 **Streamable HTTP MCP +
 Bearer 请求头**的 AI 客户端。Web 编辑器同样需要本机运行 MCP 服务。
@@ -127,12 +136,11 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 npm.cmd start
 ```
 
-也可使用发布页的运行 ZIP：解压、安装依赖并配置 `.env` 后启动，包内已有编译好的
-`dist/minecraft_blockbench_mcp.js`。单独下载插件 JS 不能代替本地服务。
+以上命令用于源码构建。使用发布 ZIP 时，按页首说明运行管理器，从当前安装目录加载插件。单独下载插件 JS 不能代替本地服务。
 
 发布页会为每个产物列出 SHA-256 摘要，因此无需额外的校验文件即可核对下载。ZIP 包内的
 `manifest.json` 记录了全部文件的 SHA-256，`dist/SHA256SUMS` 覆盖插件 bundle；
-安装依赖后可执行 `node scripts/verify-release.mjs <解压目录>` 重新校验整份清单。
+具备依赖后可执行 `node scripts/verify-release.mjs <解压目录>` 重新校验整份清单。
 
 ### 2. 连接 Blockbench
 
