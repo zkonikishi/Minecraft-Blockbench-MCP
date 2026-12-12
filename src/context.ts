@@ -65,16 +65,23 @@ async function snapshot(model:Obj,pixels:boolean,previous?:Snapshot):Promise<Sna
   // Freeze records synchronously above. Never compare half of one pose with half
   // of another while waiting for Web Crypto. Blocks include identities and order.
   const blocks:string[]=[];
-  for(let i=0;i<jobs.length;i+=32){
+  async function block(i:number){
     const batch=jobs.slice(i,i+32);
     const digest=batch.reduce((n,j)=>n+j.text.length,0)<=262144
       ?await fingerprint(batch.map(j=>j.text).join('\n')):'';
-    blocks.push(digest);
+    blocks[i/32]=digest;
     if(digest&&digest===previous?.blocks[i/32]){
       for(const job of batch)rows.set(job.key,previous.rows.get(job.key)!);
     }else{
       await Promise.all(batch.map(async job=>{job.row.hash=await fingerprint(job.text);}));
     }
+  }
+  // Limit concurrency, keep the block order stable and drop processed text.
+  for(let start=0;start<jobs.length;start+=128){
+    const pending=[];
+    for(let i=start;i<Math.min(start+128,jobs.length);i+=32)pending.push(block(i));
+    await Promise.all(pending);
+    for(let i=start;i<Math.min(start+128,jobs.length);i++)jobs[i].text='';
   }
   return {pixels,rows,counts,blocks};
 }

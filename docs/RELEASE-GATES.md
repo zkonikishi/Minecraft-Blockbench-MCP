@@ -1,6 +1,8 @@
 # 发布收尾与验收门槛
 
-**当前版本：[v1.20.0](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)。** 参见[实测范围和限制](STUDIO.md)；下方历史记录不替代当前版本验证。
+[1.50.0 正式版与逐项范围](STUDIO-150.md)；1.20.0 的历史验收不适用于新增功能。
+
+**历史版本：[v1.20.0](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)。** 参见[实测范围和限制](STUDIO.md)；下方历史记录不替代当前版本验证。
 
 ## 版本与 README 门禁
 

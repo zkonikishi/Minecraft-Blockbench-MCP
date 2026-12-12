@@ -5,7 +5,11 @@
 
 [English](README.md) | **简体中文**
 
-**[v1.20.0 正式版](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [升级与验证记录](docs/STUDIO.md)
+**1.50.0 正式版** · [制作工作台、参数和验收范围](docs/STUDIO-150.md)
+
+同时升级插件和中继，重启后重新连接。保留原有 /mcp；快捷建模用 /mcp/compact/quick，完整工作台用 /mcp/compact/studio。先调用 `mc_studio`，参数 `{"design":{"prompt":"森林龙"}}`，再用返回的 revision 打开、复查或导出。支持自由骨架、轮廓体素化、三维 IK、动作过渡和配方库。时装工坊不在本版范围内。
+
+**[v1.20.0 历史版](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [升级与验证记录](docs/STUDIO.md)
 
 **1.20.0：** 一句话原型工作流
 

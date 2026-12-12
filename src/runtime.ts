@@ -1,3 +1,4 @@
+import {studioTools} from './studio.js';
 import {makeTool} from './make-creature.js';
 import {designTool} from './design.js';
 import {buildBatchTool} from './build-batch.js';
@@ -34,6 +35,7 @@ export function createRuntime(options:{desktop?:boolean;advanced?:boolean}={}) {
   for(const tool of authoring)registry.add(tool);
   registry.add(designTool(scaffoldPlan));
   registry.add(makeTool(scaffoldPlan));
+  for(const tool of studioTools(scaffoldPlan,registry.definitions))registry.add(tool);
   registry.add(contextTool());
   registry.add(buildBatchTool());
   for(const tool of visualTools(registry.definitions))registry.add(tool);

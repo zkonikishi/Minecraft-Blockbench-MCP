@@ -34,7 +34,7 @@ const sections = {
     anim_remove_animation craft_create_limb craft_delete_animation craft_list_animations
     craft_scaffold_biped craft_transform_animation_keys craft_upsert_animation mc_animation_chain
     mc_animation_codec mc_control_node mc_create_animation_set mc_mirror_animating
-    mc_mirror_animation mc_reparent_bone mc_make_creature mc_design_creature mc_scaffold_creature mc_script_keyframes
+    mc_mirror_animation mc_reparent_bone mc_studio mc_studio_reference mc_studio_pack mc_studio_edit mc_make_creature mc_design_creature mc_scaffold_creature mc_script_keyframes
     mc_set_bone_behavior mc_transform_keyframes studio_add_armature studio_add_armature_bone
     studio_animation_copy_paste studio_animation_graph_editor studio_animation_timeline studio_batch_keyframe_operations
     studio_bone_rigging studio_clear_vertex_weights studio_create_animation studio_geckolib_get_keyframe_easing
@@ -153,10 +153,11 @@ export function createCatalog(tools){
 export function catalog(args,tools){return createCatalog(tools)(args);}
 
 // A profile is a fixed, bounded projection of the authenticated editor inventory.
-// Keep the original tool identity and schema (including permission annotations).
+// Keep the original tool identity (including permission annotations).
 const common=new Set(['mc_tool_catalog','mc_status','mc_review_batch']);
 const context=new Set([...common,'mc_context','mc_inspect_nodes','mc_visual_capture']);
 const build=new Set([...context,'mc_build_batch','mc_create_project']);
+const studio=new Set(['mc_status','mc_studio','mc_studio_reference','mc_studio_pack','mc_studio_edit','mc_visual_capture']);
 const design=new Set(['mc_status','mc_make_creature','mc_design_creature','mc_import_bbmodel']);
 const core=new Set([...build,'mc_scaffold_creature',
   'craft_apply_geometry_batch','craft_ensure_texture','craft_pack_box_uv','craft_set_face_uv',
@@ -168,17 +169,33 @@ const briefs=new Set(['mc_tool_catalog','mc_status','mc_visual_motion_review','m
 export function profileForPath(url){
   if(url==='/mcp')return 'full';
   if(url==='/mcp/compact')return 'compact';
-  const category=/^\/mcp\/compact\/(check|context|design|build|project|model|animation|texture|review|engine)$/.exec(url)?.[1];
+  const category=/^\/mcp\/compact\/(check|context|quick|studio|design|build|project|model|animation|texture|review|engine)$/.exec(url)?.[1];
   return category??null;
+}
+
+// Keep the editor's validation and permission hints. This is a smaller
+// advertised schema for prompt workflows, not a new permission boundary.
+function quickTool(t){
+  const p=t.inputSchema.properties,d=p?.design?.properties;
+  if(!d?.prompt||!p.action?.enum)return t;
+  const {prompt,name,palette}=d;
+  const design={...p.design,properties:{prompt,name,palette}};
+  const action={...p.action,enum:p.action.enum.filter(v=>
+    ['preview','open','review','restore','diff','export'].includes(v))};
+  return {...t,description:'Design a creature by prompt. Preview first, then reuse revision. Open/review create a tab. Export returns models.',
+    inputSchema:{...t.inputSchema,properties:{action,design,revision:p.revision,since:p.since,target:p.target}}};
 }
 
 export function buildProfile(active,profile){
   const enabled=new Set();
   const tools=profile==='full'?active:active.filter(t=>profile==='compact'?core.has(t.name)
     :profile==='context'?context.has(t.name)
+    :profile==='quick'?t.name==='mc_status'||t.name==='mc_studio'
+    :profile==='studio'?studio.has(t.name)
     :profile==='design'?design.has(t.name)
     :profile==='build'?build.has(t.name)
     :common.has(t.name)||(profile!=='check'&&byName.get(t.name)===profile)).map(t=>{
+    if(profile==='quick'&&t.name==='mc_studio')return quickTool(t);
     const p=t.inputSchema.properties;
     // Older editor builds may not understand the new brief flag.
     if(!briefs.has(t.name)||p?.brief?.type!=='boolean')return t;

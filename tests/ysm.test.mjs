@@ -114,3 +114,22 @@ test('offline YSM summary and indexed handoff avoid returning unrelated asset da
  }
  assert.equal(model.meta.model_format,'bedrock');
 });
+
+test('1.35: offline folder recovery with SHA-256 asset manifest',async t=>{
+  const fs=await import('node:fs/promises');
+  const {join}=await import('node:path');
+  const {tmpdir}=await import('node:os');
+  const {fromFolder}=await import('../src/converters/ysm/folder.mjs');
+  const dir=await fs.mkdtemp(join(process.env.BLOCKBENCH_TEST_DIR??tmpdir(),'assets-'));
+  const original=assets();
+  for(const f of original){
+    const path=join(dir,f.path);
+    await fs.mkdir(join(path,'..'),{recursive:true});
+    await fs.writeFile(path,Buffer.from(f.data,'base64'),{flag:'wx'});
+  }
+  const result=await fromFolder(dir);
+  assert.equal(result.models.length,convertAssets(original).models.length);
+  assert.equal(result.report.input.manifest.length,original.length);
+  assert(result.report.input.manifest.every(f=>/^[a-f0-9]{64}$/.test(f.sha256)));
+  assert(!result.report.lossless);
+});

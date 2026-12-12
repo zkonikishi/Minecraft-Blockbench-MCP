@@ -96,6 +96,50 @@ G.Plugin.register(ID,{
     };
     add(`${ID}_connect`,'Connect Minecraft MCP',()=>{void connect();});
     add(`${ID}_disconnect`,'Disconnect Minecraft MCP',()=>{disconnect();message('Minecraft MCP stopped');});
+    if(G.Dialog)add(ID+'_studio_log','Minecraft MCP · 制作记录',()=>{
+      if(!runtime){message('请先连接 Minecraft MCP');return;}
+      void runtime.call('mc_studio',{action:'history'}).then(result=>{
+        const text=result.content.find(c=>c.type==='text');
+        if(!text||result.isError)return;
+        const steps:Record<string,string>={start:'开始',generated:'生成完成',opened:'已打开',failed:'失败',end:'结束'};
+        const lines=JSON.parse(text.text).events.map((e:any)=>e.action+' · '+steps[e.step]+' · '+e.elapsed+' ms');
+        G.Blockbench.showMessageBox({title:'最近 24 条制作记录',message:lines.join('\n\n')||'尚无记录'});
+      });
+    });
+    if(G.Dialog)add(ID+'_studio','Minecraft MCP · 制作工作台',()=>{
+      const current=runtime;
+      if(!current){message('请先连接 Minecraft MCP');return;}
+      const dialog=new G.Dialog({
+        id:ID+'_studio_dialog',title:'模型制作工作台',
+        form:{
+          prompt:{label:'描述',type:'text',value:'铜色双足机器人，背包，皇冠'},
+          name:{label:'英文标识',type:'text',value:'walker'},
+          action:{label:'操作',type:'select',options:{preview:'预检（不修改项目）',open:'新标签打开',review:'新标签打开并检查四视图'},value:'preview'}
+        },
+        onConfirm(form:{prompt:string;name:string;action:string}){
+          dialog.hide();
+          if(runtime!==current){message('连接已改变，请重新打开工作台');return;}
+          message('正在建模、绘制贴图并检查导出…');
+          G.Blockbench.setProgress?.(.15);
+          void current.call('mc_studio',{design:{prompt:form.prompt,name:form.name},action:form.action}).then(result=>{
+            G.Blockbench.setProgress?.(0);
+            if(runtime!==current)return;
+            if(result.isError){message('未完成，请检查模型名称与描述，或查看 MCP 诊断。');return;}
+            const text=result.content.find(c=>c.type==='text');
+            if(!text)return;
+            const info=JSON.parse(text.text);
+            const status=info.check?.needsReview?'四视图需复查':info.check?.refit?'已重新取景并检查四视图':info.check?'已检查四视图':'未检查视图';
+            G.Blockbench.showMessageBox({title:'制作结果',message:[
+              '静态检查：'+(info.ok?'通过':'未通过')+'，评分 '+info.score+'/100',
+              '方块 '+info.cubes+'，骨骼 '+info.bones+'，动作 '+info.clips,
+              '贴图 '+info.atlas.size+' px，复用面 '+info.atlas.shared,
+              status+'，未验证游戏运行效果。','修订号：'+info.revision
+            ].join('\n\n')});
+          });
+        }
+      });
+      dialog.show();
+    });
     message('Minecraft MCP loaded. Configure token in Settings, then Tools → Connect Minecraft MCP.');
     if(setting('autoconnect')&&String(setting('token')||'').length>=16)void connect();
   },

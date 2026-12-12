@@ -110,3 +110,23 @@ test('change in a later block cannot be hidden by unchanged preceding blocks',as
   assert.equal(b.changes,1);assert.equal(b.items[0].id,'part-90');
   assert.deepEqual(b.items[0].rotation,[0,30,0]);
 });
+
+test('1.29/48: 10k elements, changed boundary blocks and stable page reuse',async t=>{
+  const {read,model,calls}=fixture(t);
+  model.elements=Array.from({length:10000},(_,i)=>({uuid:'part-'+i,type:'cube',name:'cube_'+i,from:[0,i,0],to:[1,i+1,1]}));
+  model.outliner[0].children=model.elements.map(e=>e.uuid);
+  const start=performance.now();
+  const initial=await read({limit:2});
+  const after=performance.now();
+  assert.equal(initial.counts.element,10000);
+  const unchanged=await read({since:initial.revision});
+  assert.equal(unchanged.changes,0);
+  const end=performance.now();
+  for(const i of [30,31,126,127,128,9999])model.elements[i].from[0]=.5;
+  const changed=await read({since:initial.revision,limit:3});
+  assert.equal(changed.changes,6);
+  const page=await read({at:changed.revision,since:initial.revision,offset:3,limit:3});
+  assert.deepEqual(page.items.map(i=>i.id),['part-127','part-128','part-9999']);
+  assert.equal(calls.length,3);
+  console.log('10k context ms (initial, repeat)',Math.round(after-start),Math.round(end-after));
+});

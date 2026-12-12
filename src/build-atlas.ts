@@ -1,7 +1,7 @@
 import {textureLookup} from './engine-audit.js';
 
 type Obj=Record<string,any>;
-type Step={kind:string;existing?:Obj;fields:Record<string,number[]>;map?:boolean};
+type Step={kind:string;reuseGroup?:string;existing?:Obj;fields:Record<string,number[]>;map?:boolean};
 type Options={density?:number;padding?:number;reuse?:boolean};
 export type AtlasSlot={dir:string;x:number;y:number;w:number;h:number};
 type Tile={step:Step;dir:string;w:number;h:number;flipU:boolean;flipV:boolean;rotation:number};
@@ -85,7 +85,7 @@ export function planAtlas(model:Obj,steps:Step[],id:string,{density=1,padding=0,
   const regions:AtlasSlot[]=[];
   tiles.sort((a,b)=>b.h-a.h||b.w-a.w);
   for(const tile of tiles){
-    const {step,dir,w,h,flipU,flipV,rotation}=tile,key=dir+':'+w+':'+h;
+    const {step,dir,w,h,flipU,flipV,rotation}=tile,key=(step.reuseGroup??'')+':'+dir+':'+w+':'+h;
     let slot=slots.get(key);
     if(!slot){
       slot=space.place(w+2*padding,h+2*padding);

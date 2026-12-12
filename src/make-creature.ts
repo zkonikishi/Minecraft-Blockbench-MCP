@@ -14,7 +14,7 @@ const input=z.object({
 }).strict();
 
 // Explicit, finite vocabulary. No external requests or script evaluation.
-function recipe(prompt:string){
+export function recipe(prompt:string){
   function pick<T extends string>(rules:Record<T,RegExp>,fallback?:NoInfer<T>){
     const hits=(Object.keys(rules) as T[]).filter(k=>rules[k].test(prompt));
     if(hits.length>1)throw Error('Conflicting design cues: '+hits.join(', '));

@@ -12,7 +12,7 @@ export function referenceImage(value:string,size:number):ToolResult{
   return {content:[{type:'image',mimeType:'image/png',data}]};
 }
 
-async function pixels(data:string,size:number){
+export async function pixels(data:string,size:number){
   const image=new Image();
   image.src=prefix+data;
   await image.decode();

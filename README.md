@@ -5,7 +5,11 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**[v1.20.0 release](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [Upgrade and verification notes](docs/STUDIO.md)
+**1.50.0 stable** · [Studio workflow, API and verification scope](docs/STUDIO-150.md)
+
+Update both the plugin and the relay, restart and reconnect. Keep /mcp for the full catalog, or use /mcp/compact/quick for prompts and /mcp/compact/studio for all Studio tools. Call `mc_studio` with `{"design":{"prompt":"forest dragon"}}`, then reuse the revision to open, review or export. Includes cuboid rigs, silhouette hulls, 3D IK, clip transitions and saved recipes. Armourer’s Workshop is excluded.
+
+**[v1.20.0 archive](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [Upgrade and verification notes](docs/STUDIO.md)
 
 **1.20.0:** mc_make_creature runs preset design, texture, rig, quality repair and engine checks. Start with preview.
 

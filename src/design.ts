@@ -18,7 +18,7 @@ const options=z.object({
 type Options=z.infer<typeof options>;
 
 // Author a new, deterministic model, never touch the user's current project.
-export async function design(a:Options,scaffold:Scaffold){
+export async function design(a:Options,scaffold:Scaffold,paint?:Parameters<typeof mapDesign>[4],stretch:number[]=[1,1,1]){
   const {name,archetype,scale,build,detail}=a;
   const seed=await fingerprint('design:'+name+':'+archetype);
   let index=0;
@@ -27,7 +27,7 @@ export async function design(a:Options,scaffold:Scaffold){
   // Keep gait bones direct children of the motion root, with unchanged world pivots.
   for(const b of bones)if(b.name.endsWith('_leg'))b.parent='body_root';
   const width=build==='stocky'?1.25:build==='slim'?.8:1;
-  const vec=(v:number[])=>v.map((n,i)=>+(n*scale*(i===0?width:1)).toFixed(5));
+  const vec=(v:number[])=>v.map((n,i)=>+(n*scale*stretch[i]*(i===0?width:1)).toFixed(5));
   const upright=archetype==='biped';
   if(detail){
     const front=upright?-4:-17,eye=upright?28:19,top=upright?32:23;
@@ -57,7 +57,7 @@ export async function design(a:Options,scaffold:Scaffold){
   });
   const model:Obj={name,model_identifier:name,meta:{format_version:'5.0',model_format:'free',box_uv:false},
     resolution:{width:128,height:128},groups,elements,outliner:roots,textures:[],animations:[]};
-  const atlas=a.palette?await mapDesign(model,uid(),a.palette,a.brief):undefined;
+  const atlas=a.palette?await mapDesign(model,uid(),a.palette,a.brief,paint):undefined;
   const summary={...(atlas?{atlas}:{}),name,archetype,scale,build,detail,bones:groups.length,cubes:elements.length};
   return a.brief?{summary}:{summary,model};
 }

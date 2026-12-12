@@ -33,9 +33,14 @@ async function png(size:number,rows:Uint8Array<ArrayBuffer>){
   return 'data:image/png;base64,'+btoa(binary);
 }
 
-export async function mapDesign(model:Obj,id:string,palette:keyof typeof palettes,preview:boolean){
-  const steps=model.elements.map((c:Obj)=>({kind:'cube',map:true,fields:{from:c.from,to:c.to}}));
-  const colors=palettes[palette];
+type Paint={colors?:number[];gradient:boolean;share:boolean};
+function roleOf(name:string){
+  if(/^pixel[0-3]_/.test(name))return +name[5];
+  return /_eye$|crest|gem/.test(name)?2:/leg|jaw/.test(name)?3:/brow|cuff|ear|wing|snout|crown/.test(name)?1:0;
+}
+export async function mapDesign(model:Obj,id:string,palette:keyof typeof palettes,preview:boolean,paint?:Paint){
+  const steps=model.elements.map((c:Obj)=>({kind:'cube',reuseGroup:String(roleOf(c.name)),map:true,fields:{from:c.from,to:c.to}}));
+  const colors=paint?.colors??palettes[palette];
   for(const size of [64,128,256,512]){
     const sheet:Obj={uuid:id,id:'0',name:model.name+'.png',width:size,height:size,uv_width:size,uv_height:size,
       namespace:'',folder:'',group:'',render_mode:'default',render_sides:'auto',wrap_mode:'limited',
@@ -43,26 +48,34 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
       mode:'bitmap',internal:true,visible:true,saved:false};
     model.textures=[sheet];model.resolution={width:size,height:size};
     let layout;
-    try{layout=planAtlas(model,steps,id,{padding:1});}
+    try{layout=planAtlas(model,steps,id,{padding:1,reuse:paint?.share});}
     catch(e){
       if(e instanceof Error&&e.message.startsWith('Atlas has no fitting space')&&size<512)continue;
       throw e;
     }
-    const summary={palette,size,faces:layout.summary.faces,padding:1};
+    const summary={palette,size,faces:layout.summary.faces,padding:1,...(paint?{colors,shared:layout.summary.reused,coverage:+(layout.regions.reduce((n,r)=>n+r.w*r.h,0)/(size*size)).toFixed(4)}:{})};
     if(preview)return summary;
     const stride=4*size+1,pixels=new Uint8ClampedArray(size*stride);
+    const painted=new Set<number>();
     for(const [i,c] of model.elements.entries()){
       layout.apply(steps[i],c);
-      const role=/_eye$|crest/.test(c.name)?2:/leg|jaw/.test(c.name)?3:/brow|cuff|ear|wing|snout/.test(c.name)?1:0;
+      const role=roleOf(c.name);
       const material=role===3?'stone':palette==='moss'?'wood':role===0?'cloth':'metal';
       const color=colors[role];
       for(const [dir,face] of Object.entries(c.faces) as [string,Obj][]){
         face.texture=0;
         const [u,v,right,bottom]=face.uv,w=right-u,h=bottom-v;
+        if(paint?.share){
+          if(/^right_|_mirror$/.test(c.name))face.uv=[right,v,u,bottom];
+          const key=v*size+u;
+          if(painted.has(key))continue;
+          painted.add(key);
+        }
         // Extrude the closest texel into the reserved border, including corners.
         for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){
           const px=Math.max(0,Math.min(w-1,x)),py=Math.max(0,Math.min(h-1,y));
-          const delta=light[dir]+shade(material,role*29+13,px,py,w,h);
+          const gradient=paint?.gradient?Math.round(28*(.5-py/Math.max(1,h-1)))+(py===0&&role===1?14:0):0;
+          const delta=gradient+light[dir]+shade(material,role*29+13,px,py,w,h);
           const k=(v+y)*stride+1+4*(u+x);
           pixels[k]=(color>>16)+delta;pixels[k+1]=((color>>8)&255)+delta;
           pixels[k+2]=(color&255)+delta;pixels[k+3]=255;
@@ -73,4 +86,18 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
     return summary;
   }
   throw Error('Design exceeds atlas limit');
+}
+
+// A solid tile, not the partly transparent UV atlas of the animated model.
+export async function blockTile(colors:number[]){
+  const bytes=new Uint8ClampedArray(16*65);
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    const rim=Math.min(x,y,15-x,15-y);
+    const color=colors[rim===0?3:rim===1?1:Math.abs(x-7)+Math.abs(y-7)<3?2:0];
+    const delta=shade('stone',17,x,y,16,16)+(7-y)*2;
+    const i=y*65+x*4+1;
+    bytes[i]=(color>>16)+delta;bytes[i+1]=((color>>8)&255)+delta;
+    bytes[i+2]=(color&255)+delta;bytes[i+3]=255;
+  }
+  return (await png(16,new Uint8Array(bytes.buffer))).split(',')[1];
 }
