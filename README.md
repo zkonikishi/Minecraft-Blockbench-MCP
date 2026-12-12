@@ -130,7 +130,7 @@ service running locally.
 ### 1. Install and start the service
 
 ```powershell
-git clone --branch Alpha https://github.com/zkonikishi/Minecraft-Blockbench-MCP.git
+git clone https://github.com/zkonikishi/Minecraft-Blockbench-MCP.git
 cd Minecraft-Blockbench-MCP
 npm.cmd ci --ignore-scripts
 npm.cmd run build

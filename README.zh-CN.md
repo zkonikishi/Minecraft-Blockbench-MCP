@@ -122,7 +122,7 @@ Bearer 请求头**的 AI 客户端。Web 编辑器同样需要本机运行 MCP �
 ### 1. 安装并启动服务
 
 ```powershell
-git clone --branch Alpha https://github.com/zkonikishi/Minecraft-Blockbench-MCP.git
+git clone https://github.com/zkonikishi/Minecraft-Blockbench-MCP.git
 cd Minecraft-Blockbench-MCP
 npm.cmd ci --ignore-scripts
 npm.cmd run build

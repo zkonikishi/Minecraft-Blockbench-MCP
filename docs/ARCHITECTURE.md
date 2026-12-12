@@ -22,7 +22,7 @@ Disconnect cancels queued operations but cannot undo or cancel arbitrary already
 
 The project checks detect manual switching before and after execution. They cannot prevent a user switching tabs midway through an upstream asynchronous handler. Avoid interacting with project tabs while a mutation is running. Uninstall the old plugin before upgrading; re-importing the same file without unloading can create duplicate actions in Blockbench.
 
-Tools are listed from the currently connected editor. Connect Blockbench first, then discover tools. This Alpha does not push tool-list change notifications; clients must refresh after reconnect or capability changes. MCP cancellation cannot abort arbitrary editor JavaScript. The relay is local-only and not designed as a multi-user remote gateway.
+Tools are listed from the currently connected editor. Connect Blockbench first, then discover tools. The relay does not push tool-list change notifications; clients must refresh after reconnect or capability changes. MCP cancellation cannot abort arbitrary editor JavaScript. The relay is local-only and not designed as a multi-user remote gateway.
 
 The ordinary tools edit models and can replace or remove content. The advanced toggle only gates general script/UI/plugin administration, not all destructive editing. Save your working project and review AI edits through the editor's normal workflow.
 
