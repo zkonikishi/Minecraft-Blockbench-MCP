@@ -5,7 +5,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Latest published version: v1.1.1. Local build: 1.20.0 (not published).** See [upgrade and verification notes](docs/STUDIO.md).
+**[v1.20.0 release](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [Upgrade and verification notes](docs/STUDIO.md)
 
 **1.20.0:** mc_make_creature runs preset design, texture, rig, quality repair and engine checks. Start with preview.
 
@@ -253,8 +253,7 @@ before deciding whether to retry.
 
 ## Verification status
 
-Historical **1.1.0** acceptance follows. For the local build, see
-[1.2.0 checks](docs/UPGRADE-1.2.md); do not carry these runtime receipts forward.
+For **1.20.0**, see [verification and limitations](docs/STUDIO.md). The table below records **1.1.0** only.
 
 | Scope | What passes |
 | --- | --- |

@@ -1,6 +1,6 @@
 # 发布收尾与验收门槛
 
-**当前状态：`v1.1.1` 已发布；`1.20.0` 为本地构建，未发布。** 参见[本地构建的实测范围](STUDIO.md)；下方历史记录不替代当前版本验证。
+**当前版本：[v1.20.0](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)。** 参见[实测范围和限制](STUDIO.md)；下方历史记录不替代当前版本验证。
 
 ## 版本与 README 门禁
 

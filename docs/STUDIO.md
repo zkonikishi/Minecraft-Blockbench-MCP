@@ -1,6 +1,18 @@
 # Blockbench MCP · Studio / 使用说明
 
-Local builds, not published. [Earlier gait options](GAIT-1.14.md).
+**v1.20.0** · [Earlier gait options](GAIT-1.14.md)
+
+## Upgrade / 升级
+
+Extract the runtime ZIP into a fresh folder. With Node.js 22+, run `npm ci --omit=dev --ignore-scripts`, configure your local token, restart the relay and reload `dist/minecraft_blockbench_mcp.js` in Blockbench. Upgrade the relay and plugin together. Keep your previous installation and models for rollback.
+
+将运行包解压到新目录，使用 Node.js 22 或更高版本运行上面的安装命令，配置本地令牌，重启 relay 并重新加载同一版本的插件。保留旧目录与模型备份，无需逐版安装。
+
+## Verification / 验证
+
+- 195 project tests, 228 upstream checks and 1,057 Jason tests passed. Blockbench Desktop 5.2.4 opened the biped, quadruped and dragon presets; 45 desktop workflow checks passed.
+- One biped fixture was tested in Minecraft Java 26.3 on Paper with BetterModel 3.5.0 and ModelEngine R4.2.0. Both packs loaded and all eight clips played. Playback is not guaranteed to be frame-synchronous. Ground contact and long appendages may need manual adjustment.
+- 已在桌面端打开三种预设。游戏端仅实测双足样件，不代表所有模型、服务器或客户端。YSM 验证仅覆盖离线样件恢复与交接，不包含控制器转换或客户端运行。生成器只匹配下方列出的预设关键词。
 
 ## 1.15.0 — 连续过渡和步频
 

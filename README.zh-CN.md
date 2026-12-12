@@ -5,7 +5,7 @@
 
 [English](README.md) | **简体中文**
 
-**已发布 v1.1.1；本地构建 1.20.0，尚未发布。** 见[升级与验证记录](docs/STUDIO.md)。
+**[v1.20.0 正式版](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [升级与验证记录](docs/STUDIO.md)
 
 **1.20.0：** 一句话原型工作流
 
@@ -226,8 +226,7 @@ MCP 服务启动、客户端发现工具、Blockbench 编辑器连接是三个�
 
 ## 验证情况
 
-以下保留 **1.1.0 历史验收**。1.2.0 的验证见
-[1.2 开发记录](docs/UPGRADE-1.2.md)，不能沿用旧实机记录。
+**1.20.0** 的[实测范围和限制](docs/STUDIO.md)单独记录。下表仅为 **1.1.0 历史验收**。
 
 | 范围 | 通过内容 |
 | --- | --- |
