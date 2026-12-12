@@ -83,3 +83,122 @@ test('keyframe conflict, invalid duration and IK mismatch do not start Undo',asy
  globalThis.Animation={all:[{name:'walk',uuid:'clip',length:1,animators:{bone:{keyframes:[{time:0,channel:'rotation'}]}}}]};
  try{const r=createRuntime();for(const time of [0,2])assert((await r.call('mc_transform_keyframes',{animation:'walk',node:'head',keys:[{time,channel:'rotation',value:[1,0,0]}]})).isError);assert.equal(edits,0);}finally{Object.assign(globalThis,saved);}
 });
+
+test('export rescales each used texture independently, keeping native slot order, rotation and flipped coordinates',()=>{
+ const m=modelFixture(),faces=m.elements[0].faces;
+ m.resolution={width:128,height:64};
+ Object.assign(m.textures[0],{id:'1',width:512,height:256,uv_width:256,uv_height:16});
+ m.textures.push({uuid:'second',id:'0',uv_width:32,uv_height:64},{id:'unused',uv_width:512});
+ faces.north={texture:0,rotation:90,uv:[158,12,138,2]};
+ faces.east={texture:'texture-id',uv:[-2,0,260,16]};
+ faces.west={texture:1,uv:[1,2,3,4]};
+ faces.up={texture:'second',uv:[0,10,6,0]};
+ faces.down={texture:null,uv:[5,6,7,8]};
+ faces.south={texture:false,uv:[5,6,7,8]};
+ const before=structuredClone(m);
+ const {model,report}=runtime.prepareEngineExport(m,'bettermodel');
+ const out=model.elements[0].faces;
+ assert.deepEqual(report.uvRemaps,[{texture:0,from:[256,16],to:[128,64],faces:2},{texture:1,from:[32,64],to:[128,64],faces:2}]);
+ assert.deepEqual(out.north,{texture:0,rotation:90,uv:[79,48,69,8]});
+ assert.deepEqual(out.east.uv,[-1,0,130,64]);
+ assert.deepEqual(out.west.uv,[4,2,12,4]);
+ assert.deepEqual(out.up.uv,[0,10,24,0]);
+ assert.deepEqual(out.down,faces.down);assert.deepEqual(out.south,faces.south);
+ assert.deepEqual(model.textures[0],{...m.textures[0],uv_width:128,uv_height:64});
+ assert.deepEqual(model.textures[2],m.textures[2]);
+ assert(report.findings.some(f=>f.code==='UV_BOUNDS'));
+ assert(report.ok);assert.deepEqual(m,before);
+ const again=runtime.prepareEngineExport(model,'both');
+ assert.deepEqual(again.model,model);assert.deepEqual(again.report.uvRemaps,[]);
+});
+
+test('unsafe UV conversions leave the entire shared texture untouched and still fail audit',()=>{
+ for(const kind of ['mesh','box','invalid','zero','overflow']){
+  const m=modelFixture(),cube=m.elements[0];
+  m.textures[0].uv_width=32;
+  if(kind==='mesh')m.elements.push({uuid:'mesh',type:'mesh',faces:{one:{texture:0,uv:{a:[0,1]}}}});
+  if(kind==='box')cube.box_uv=true;
+  if(kind==='invalid')cube.faces.south={texture:0,uv:[1,2]};
+  if(kind==='zero')m.textures[0].uv_width=0;
+  if(kind==='overflow')m.textures[0].uv_width=Number.MIN_VALUE;
+  const before=structuredClone(m);
+  const {model,report}=runtime.prepareEngineExport(m,'bettermodel');
+  assert.deepEqual(model,before,kind);assert.deepEqual(report.uvRemaps,[],kind);
+  assert(!report.ok,kind);assert(report.findings.some(f=>f.code==='BETTERMODEL_UV_SPACE'),kind);
+ }
+});
+
+test('single, collection and dual MCP exports share UV handling; raw audit and ModelEngine keep original coordinates',async()=>{
+ const m=modelFixture();m.textures[0].uv_width=32;
+ const before=structuredClone(m);
+ const keys=['Project','Codecs','Collection'],saved=keys.map(k=>globalThis[k]);
+ try{
+  globalThis.Project={uuid:'open'};
+  globalThis.Codecs={project:{compile:()=>m}};
+  globalThis.Collection={all:[{uuid:'part',name:'head',getChildren:()=>[{uuid:'bone-id'}]}]};
+  const editor=createRuntime();
+  const call=async(name,args={})=>{
+   const result=await editor.call(name,args);
+   assert(!result.isError,JSON.stringify(result));return JSON.parse(result.content[0].text);
+  };
+  assert(!(await call('mc_audit_model')).ok);
+  const {variants:[bm,me]}=await call('mc_export_engine_variants');
+  assert(bm.report.ok);assert(me.report.ok);
+  assert.deepEqual(bm.model.elements[0].faces.north.uv,[0,0,1,2]);
+  assert.deepEqual(me.model.elements,m.elements);assert.deepEqual(me.model.textures,m.textures);
+  assert.deepEqual(me.report.uvRemaps,[]);
+  for(const result of [await call('mc_export_bbmodel'),await call('mc_export_bbmodel',{target:'bettermodel'}),await call('mc_export_collection',{collection:'part'})]){
+   assert.deepEqual(result.model.elements,bm.model.elements);
+   assert.deepEqual(result.report.uvRemaps,bm.report.uvRemaps);
+  }
+  assert.deepEqual((await call('mc_export_bbmodel',{target:'modelengine'})).model,m);
+  assert((await editor.call('mc_export_bbmodel',{remap_uv:false})).isError);
+  const raw=await call('mc_export_engine_variants',{remap_uv:false});
+  assert(!raw.variants[0].report.ok);assert.deepEqual(raw.variants[0].model.textures,m.textures);
+  assert.deepEqual(m,before);
+ }finally{keys.forEach((k,i)=>{if(saved[i]===undefined)delete globalThis[k];else globalThis[k]=saved[i];});}
+});
+
+test('batch review compiles once without bitmaps and never includes raw model data',async t=>{
+ const m=modelFixture(),options=[];
+ m.textures[0].source='data:image/png;base64,'+'A'.repeat(262144);
+ m.textures[0].uv_width=32;m.textures[0].uv_height=32;
+ const before=structuredClone(m);
+ const old={Project:globalThis.Project,Codecs:globalThis.Codecs};
+ t.after(()=>Object.assign(globalThis,old));
+ globalThis.Project={name:'sample'};globalThis.Codecs={project:{compile(o){options.push(o);return m;}}};
+ const r=createRuntime();
+ const call=async(name,args={})=>{const res=await r.call(name,args);assert(!res.isError,res.content[0].text.slice(0,120));return JSON.parse(res.content[0].text);};
+ const batch=await call('mc_review_batch');
+ assert.equal(options.length,1);assert.equal(options[0].bitmaps,false);
+ assert(!JSON.stringify(batch).includes('data:image'));assert(batch.exports.previewOnly);
+ assert.equal(batch.quality.before.errors.BETTERMODEL_UV_SPACE,1);
+ assert.deepEqual(batch.exports.variants.map(v=>v.report.remappedFaces),[1,0]);
+ assert.deepEqual(await call('mc_quality_pass',{brief:true}),batch.quality);
+ assert.deepEqual(await call('mc_export_engine_variants',{brief:true}),batch.exports);
+ assert(!(await call('mc_export_bbmodel',{brief:true})).model);
+ assert((await call('mc_export_bbmodel')).model.textures[0].source===m.textures[0].source);
+ assert.equal(options.at(-1).bitmaps,true);
+ assert((await r.call('mc_export_bbmodel',{brief:true,download:true})).isError);
+ assert((await r.call('mc_quality_pass',{brief:true,include_model:true})).isError);
+ assert.deepEqual(m,before);
+});
+test('brief audit keeps all counts and bounds examples, prioritizing errors',async()=>{
+ const model=modelFixture();model.name='Upper Case';
+ for(let i=0;i<10;i++)model.elements.push({...model.elements[0],uuid:'unbound-'+i});
+ const r=createRuntime();
+ const read=async args=>JSON.parse((await r.call('mc_audit_model',{model,...args})).content[0].text);
+ const full=await read({}),short=await read({brief:true});
+ assert(!short.ok&&short.errors.UNGROUPED_CUBE===10);
+ assert.equal(short.warnings.MODEL_ID,1);
+ assert.equal(short.examples.length,3);assert.equal(short.examples[0].code,'UNGROUPED_CUBE');
+ assert.equal(short.omitted,full.findings.length-3);
+ assert(!short.sources&&!short.findings);
+});
+test('status summaries count exclusions and omit the full list',async()=>{
+ const r=createRuntime();
+ const read=async args=>JSON.parse((await r.call('mc_status',args)).content[0].text);
+ const full=await read({}),short=await read({brief:true});
+ assert.equal(short.unavailableCount,full.unavailable.length);
+ assert(!short.unavailable);assert.equal(short.toolCount,full.toolCount);
+});

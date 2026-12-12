@@ -61,7 +61,7 @@ export function convertAssets(files,{texture}={}){
    }
    const d=geometry.description??{};const width=d.texture_width??64,height=d.texture_height??64;
    const pixels=chosen?pngDimensions(chosen,{width,height}):{width,height};
-   const textures=chosen?[{uuid:uuid(prefix+':texture'),id:'0',name:chosen.path.split('/').at(-1),source:'data:image/png;base64,'+chosen.data,mode:'bitmap',width:pixels.width,height:pixels.height,uv_width:width,uv_height:height}]:[];
+   const textures=chosen?[{uuid:uuid(prefix+':texture'),id:'0',name:chosen.path.split('/').at(-1),source:'data:image/png;base64,'+chosen.data,mode:'bitmap',namespace:'',folder:'',file_format:'png',width:pixels.width,height:pixels.height,uv_width:width,uv_height:height}]:[];
    const filename=entry.path.replace(/[^a-zA-Z0-9_.-]/g,'_').replace(/\.json$/,`_${gi}.bbmodel`);
    if(models.some(m=>m.filename===filename))throw Error('Conflicting recovered model filenames');
    models.push({filename,model:{meta:{format_version:'4.10',model_format:'bedrock',box_uv:false},name:d.identifier??filename,model_identifier:d.identifier??filename,resolution:{width,height},elements,outliner,textures,animations,ysm_recovery:{source:entry.path,description:d}}});

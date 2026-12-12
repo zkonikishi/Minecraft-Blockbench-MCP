@@ -30,8 +30,13 @@ export function bundleOptions() {
         const local='  forward("load_reference","Load a local reference image from data_url or a desktop path.",obj({data_url:{type:"string"},path:{type:"string"},name:{type:"string"},overlay:{type:"boolean"},opacity:{type:"number"}})),\n';
         const contents=(source.slice(0,start)+local+source.slice(end))
           .replace(/import \{\s*searchReferences,[^}]*\} from "\.\/references\.js";/,'')
-          .replace(/async function loadSearchResults\([\s\S]*?(?=function shotsResult\()/,'');
-        return {contents,loader:'ts',resolveDir:resolve(args.path,'..')};
+          .replace(/async function loadSearchResults\([\s\S]*?(?=function coachLines\()/,'');
+        // Keep ordinary command responses valid JSON for existing MCP clients.
+        // Detailed guides and plans still use the upstream human-readable formatter.
+        const jsonForward='coachText(await callBlockbench(action, args))';
+        if(!contents.includes('function coachLines(')||!contents.includes(jsonForward)||contents.includes('downloadResult('))
+          throw Error('Pinned coach / reference adapter boundary changed');
+        return {contents:contents.replace(jsonForward,'text(await callBlockbench(action, args))'),loader:'ts',resolveDir:resolve(args.path,'..')};
       });
       build.onResolve({filter:/^sosadly-commands$/},()=>({path:'commands',namespace:'sosadly'}));
       build.onLoad({filter:/.*/,namespace:'sosadly'},()=>{
@@ -43,11 +48,19 @@ export function bundleOptions() {
         const start = original.indexOf('function requireProject()');
         const end = original.indexOf('// HTTP server');
         if(start<0||end<start)throw new Error('Pinned sosadly extraction boundary changed');
+        // Workflow gates and coaching wrap the command table in 0.5.0. Keep dispatch,
+        // not the server, panel or argument trace that surrounds it.
+        const dispatchStart=original.indexOf('async function dispatch(action, params) {',end);
+        const dispatchEnd=original.indexOf('const MAX_BODY =',dispatchStart);
+        if(dispatchStart<0||dispatchEnd<dispatchStart)throw Error('Pinned dispatch boundary changed');
+        const dispatch=original.slice(dispatchStart,dispatchEnd).replace(/^\s*log(?:Activity|Trace)\(.*$/gm,'');
+        if(!dispatch.includes('buildGate(action,')||!dispatch.includes('coachAfter(action,'))
+          throw Error('Missing upstream workflow hooks');
         const faceLookup='const tex = findTexture(fd.texture);';
         const extracted=original.slice(start,end);
         if(extracted.split(faceLookup).length!==3)throw new Error('Pinned face texture adapter boundary changed');
         const adapted=extracted.replaceAll(faceLookup,'if (fd.texture === null) { face.texture = null; continue; }\n\t\t\t'+faceLookup);
-        return {contents:`const PROTOCOL_VERSION=1;\n${state}\nfunction scriptsAllowed(){return globalThis.settings?.minecraft_blockbench_mcp_advanced?.value === true;}\n${adapted}\nexport { commands, applyFaces };`,loader:'js',resolveDir:root};
+        return {contents:`const PROTOCOL_VERSION=1;\n${state}\nfunction scriptsAllowed(){return globalThis.settings?.minecraft_blockbench_mcp_advanced?.value === true;}\n${adapted}\n${dispatch}\nexport { commands, applyFaces, dispatch };`,loader:'js',resolveDir:root};
       });
       build.onLoad({filter:/vendor[\\/]swag[\\/]packages[\\/]plugin[\\/]src[\\/]mcp[\\/]rpc\.ts$/},args=>({
         contents:readFileSync(args.path,'utf8')+'\nexport { listTools, callTool };\n',loader:'ts'}));

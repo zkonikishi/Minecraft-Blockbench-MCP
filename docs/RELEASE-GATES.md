@@ -1,6 +1,6 @@
 # 发布收尾与验收门槛
 
-**当前状态：`v1.1.1` 已发布；`1.2.0-dev.0` 为本地开发版，未发布。** 参见[开发版的实测范围](UPGRADE-1.2.md)；下方历史记录不替代当前版本验证。
+**当前状态：`v1.1.1` 已发布；`1.20.0` 为本地构建，未发布。** 参见[本地构建的实测范围](STUDIO.md)；下方历史记录不替代当前版本验证。
 
 ## 版本与 README 门禁
 
@@ -32,7 +32,7 @@ node scripts/verify-release.mjs D:/releases/new-stage
 
 打包使用明确白名单，包含 relay、预编译插件、YSM WASM/转换器、用户脚本、依赖锁、双语 README 和许可证；不复制工作区 `.env`、第三方模型样本、node_modules 或缓存；`scripts/ysm-fixture.mjs` 是随包携带的自制最小测试内容。目录必须是仓库外的新目录；失败时保留现场，使用新目录重跑。
 
-`scripts/build.mjs` 生成到 `dist/`：`minecraft_blockbench_mcp.js`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`SHA256SUMS` 和 `licenses/`（98 个依赖许可证文件，含 `sosadly-MIT.txt` 与 `dependency-inventory.json`）。`scripts/stage-release.mjs` 暂存整个 `dist/` 目录，发布包因此包含上述全部文件（暂存结果共 156 个文件）；`scripts/verify-release.mjs` 断言发布包含有这些许可证与校验和产物，并核对 `dist/SHA256SUMS` 与暂存包一致。
+`scripts/build.mjs` 生成到 `dist/`：`minecraft_blockbench_mcp.js`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`SHA256SUMS` 和 `licenses/`（实际文件数依安装平台而异，含 `sosadly-MIT.txt` 与 `dependency-inventory.json`）。`scripts/stage-release.mjs` 暂存整个 `dist/` 目录，发布包因此包含上述全部文件（文件数以当前 manifest.json 为准）；`scripts/verify-release.mjs` 断言发布包含有这些许可证与校验和产物，并核对 `dist/SHA256SUMS` 与暂存包一致。
 
 `manifest.json` 记录各文件 SHA-256；校验脚本检查完整性后在随机 loopback 端口启动独立服务，使用包内依赖执行 SDK 初始化、文件头识别和有效样本的实际 WASM 恢复。不连接或代替真实编辑器。这只是 staging，不会创建 GitHub Release。
 

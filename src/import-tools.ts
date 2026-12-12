@@ -5,7 +5,9 @@ import {cemImportTool} from './cem-import.js';
 export function importTools(){return [zodTool('mc_import_bbmodel',
  'Import a parsed bbmodel JSON object into a NEW project using the native project codec. Existing projects stay open. Requires installed format and embedded PNG textures; no filesystem paths are read. Returns project UUID and counts.',
  z.object({model:z.record(z.unknown()),name:z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional()}).strict(),
- ({model,name})=>{
+ loadModel,{projectChange:true}),cemImportTool()];}
+
+export function loadModel({model,name}:Record<string,unknown>){
   const g=globalThis as any;
   const json=JSON.stringify(model);
   if(json.length>64*1024*1024)throw Error('Model JSON exceeds 64 MiB character limit');
@@ -37,4 +39,4 @@ export function importTools(){return [zodTool('mc_import_bbmodel',
    if(previous&&g.Project!==previous)previous.select();
    throw error;
   }
- },{projectChange:true}),cemImportTool()];}
+}

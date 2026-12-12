@@ -5,11 +5,49 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Latest release: v1.1.1. Local development: 1.2.0-dev.0.** See [changes and validation boundaries](docs/UPGRADE-1.2.md).
+**Latest published version: v1.1.1. Local build: 1.20.0 (not published).** See [upgrade and verification notes](docs/STUDIO.md).
 
-The development relay pins `ws` 8.23.1 to address GHSA-37g9-w4hg-h9qr. When upgrading a source checkout, run `npm ci` and restart the relay.
+**1.20.0:** mc_make_creature runs preset design, texture, rig, quality repair and engine checks. Start with preview.
 
-The development build adds task-based tool discovery and a Blockbench → Minecraft Server MCP workflow. Remove manual double-offset compensation from old `add_mesh` scripts: `from` sets the position and `origin` the pivot. All six test clips played on both engines server-side; the Minecraft 26.3 client exposed missing BetterModel faces on the jaw and left front leg. For cube exports, proportionally remap per-texture UV dimensions to the project resolution before export; do not resize the PNG. A local Minecraft 26.3 graphics client loaded the corrected packs; the jaw and left front leg no longer showed the magenta placeholder in the walk and attack captures.
+**1.19.0:** Use mc_ysm_recover with output:summary or output:model, then pass the selected model to mc_prepare_variants.
+
+**1.18.0:** Use /mcp/compact/design for a small tool list. Reuse the revision as since.
+
+**1.17.0:** Select copper, moss or frost via palette to pack and paint a padded RGBA PNG.
+
+**1.16.0:** mc_design_creature generates standalone editable geometry, not a live project mutation.
+
+**1.15.0:** Use continuous with auto_rig + recovery for a single fall_rise clip.
+
+**1.14.0:** Opt in to planted for an in-place walk on paired legs. Calibrate newly generated recover clips with recovery_offset_ticks (−3 to +3).
+
+**1.13.0:** Opt in to auto_rig + recovery for an explicit death → recover → attack sequence. Motion review now checks individual parts and separates foot contacts with ground_y.
+
+**1.12.0:** mc_export_engine_variants now supports optional auto_rig and auto_hitbox on export copies. Preview with brief:true.
+
+**1.11.0:** Set atlas.paint in mc_build_batch to fill transparent pixels with wood, stone, metal or cloth. Optional base color and seed. One Undo for geometry, UV and pixels.
+
+**1.10.0:** Optional atlas mapping in mc_build_batch binds an existing texture, packs new cube faces and supports opt-in tile reuse. Existing cubes require map:true. No PNG pixels are rewritten.
+
+**1.9.0:** Use `mc_build_batch` via `/mcp/compact/build` or the daily compact endpoint to add groups and cubes and edit existing cubes. Preflight by default; explicit commits run static checks in one undo transaction. Upgrade relay and plugin together.
+
+**[1.8.0](docs/CONTEXT-1.8.md):** Use `mc_context` on `/mcp/compact/context` or the daily compact endpoint. Pass `since` for deltas. Capture with `economy:true` for smaller images and optional repeat suppression. Upgrade both relay and plugin; previous endpoints remain available.
+
+**[1.7.0](docs/COMPACT-1.7.md):** Use `/mcp/compact` for daily work or `/mcp/compact/check` for checks. Run `mc_review_batch` once for quality and both export previews. Compact exports preview by default; pass `brief:false` for full models. Upgrade the plugin and relay together. The original `/mcp` remains full.
+
+**[1.6.0](docs/OPTIMIZATION-1.6.md):** Use `mc_quality_pass` with `optimize_geometry` to compact exact sibling cube duplicates on a copy and report UV coverage. Faster audits, texture lookup and motion sampling. Dependencies and build tools updated; upgrade the plugin and relay together.
+
+**[1.5.0](docs/VISUAL.md):** Lock multiple views with `mc_visual_compare` and compare against a baseline or an aligned PNG. Use `mc_visual_motion_review` to identify possible overlaps and planted-foot drift, then inspect the suggested frames. Update both plugin and relay.
+
+**1.4.0:** Run `mc_quality_pass` to review paired proportions, pivots, UVs and all clips. It previews repairs by default. Set `include_model: true` to receive a separate copy. Tiny rotation seam closure requires opt-in. Upgrade the plugin and relay together.
+
+**[1.3.1](docs/OPTIMIZATION-1.3.1.md):** Faster registry rebuilds on reconnect and indexed catalog search. Animation validators compile on first use, so the first call may take slightly longer. Tool schemas, permissions and configuration are unchanged. Upgrade the plugin and relay together.
+
+**[1.3.0](docs/UPGRADE-1.3.md):** Plan parts, materials and cube budgets with `anim_plan_model`; use `anim_bevel_cubes` for stepped edges. Guided builds use passes of up to 60 cubes. Start with `anim_get_guide` (quickstart). Offline recovery now uses YSMParser v0.4.1. Upgrade the plugin and relay together.
+
+**Retained from 1.2.0:** BetterModel export now scales explicit cube face UVs to the project resolution on a copy. It preserves PNG pixels, the open project and the separate ModelEngine variant. Inspect `report.uvRemaps` or pass `remap_uv: false` to diagnose the original coordinates. Box UV and textures shared with meshes require manual review. See [export behavior](docs/WORKFLOW-TOOLS.md#automatic-uv-export).
+
+This build also adds task-based discovery and a Blockbench → Minecraft Server MCP workflow. Remove previous `add_mesh` double-offset workarounds: `from` sets the start and `origin` the pivot. The relay pins `ws` 8.23.2. For the runtime ZIP, extract into a new folder, run `npm ci --omit=dev --ignore-scripts`, configure the local token, restart the relay and reload the bundled plugin. For a source checkout, use `npm ci` and rebuild first.
 
 Let AI author Minecraft models, textures and skeletal animation in **Blockbench
 Desktop and Web**, and export to **BetterModel, ModelEngine and CraftEngine**.
@@ -23,12 +61,12 @@ Find tools by task: call `mc_tool_catalog` with `{}` for six groups and suggeste
 
 ## Current implementation
 
-- **Upstream sync.** Jason `blockbench-mcp-plugin` v1.10.1, sosadly v0.4.0, SwagRee and OpenYSM/YSMParser v0.3.6 are pinned by commit. The vendored trees are byte-identical to those commits.
+- **Upstream sync.** Jason `blockbench-mcp-plugin` v1.10.1, sosadly v0.5.0, SwagRee and OpenYSM/YSMParser v0.4.1 are pinned by commit. The vendored trees are byte-identical to those commits.
 - **Verifiable packaging.** A staged release now carries a generated dependency
   license inventory, `SHA256SUMS`, the GPL text and the third-party notices, and the
   verification gate fails if any of them is missing.
 - **Reproducible upstream pin.** `upstream-lock.json` records the upstream sources'
-  own SHA-256 over 437 files, so the snapshot can be re-checked against upstream.
+  own SHA-256 over 438 files, so the snapshot can be re-checked against upstream.
 - **Historical 1.1.0 editor, engine, upgrade and stability acceptance.** Connection, automatic reconnect,
   visual capture, undo recovery and the full authoring workflow pass against Blockbench
   5.2.1 Web and the installed Blockbench 5.1.6 Desktop; the exported models load and
@@ -215,8 +253,8 @@ before deciding whether to retry.
 
 ## Verification status
 
-Historical **1.1.0** acceptance follows. For the development branch, see
-[1.2 development checks](docs/UPGRADE-1.2.md); do not carry these runtime receipts forward.
+Historical **1.1.0** acceptance follows. For the local build, see
+[1.2.0 checks](docs/UPGRADE-1.2.md); do not carry these runtime receipts forward.
 
 | Scope | What passes |
 | --- | --- |

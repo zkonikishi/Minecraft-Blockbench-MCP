@@ -442,22 +442,23 @@
   {
     "id": "sosadly",
     "repository": "https://github.com/sosadly/blockbench-mcp",
-    "commit": "b024728b396691772d273b1d6b12960ce3d30c02",
+    "commit": "f0d67e96074d46b703c884ce3544d1f39e48b6b9",
     "declaredLicense": "MIT",
     "files": {
       "LICENSE": "99418d18e45a6b79928c89ced7b190945c23b28b50c28626454d99790689cbd0",
-      "package.json": "34285cee80e19a04492a65d1aeac20440c69fc14ebbadad6a01fcf14562ac608",
-      "plugin/blockbench_mcp.js": "657f23b70a038fb728904b41b3db90614e2f3a0e10292e9e40b0902ce9cd1870",
-      "README.md": "be4be326898eaf5a5ba9fd6292cc624bb77fdb498fb708ec9cf44cd685e6ae2a",
-      "src/tools.ts": "95380dc2b8957b4314a130b11292726e2cee44efd430ee20ae204c19180f27b2",
+      "package.json": "10fed236e68d1507dec46f6f2cf1ec415e6a9196b81e9d879d274bd1f9fc6a4f",
+      "plugin/blockbench_mcp.js": "b531136ce466f8ddf9238a8350fb613b7c52d88840c45dcc4977e2362ac5a65d",
+      "README.md": "e0e8387826f9065c13ec48192848fc987f8aa2410c9e6d7766bff94db023a2b7",
+      "src/tools.ts": "c7a066454d2998077f83bb4b9330d80591d4e23b859dd7efb766cb4011f7c5ca",
       "test/plugin-bridge.test.js": "4b86dd66394784b03bcb4d422b55758dd7417c811b8b3eb3c6f5221493deb4c9",
       "test/plugin-generators.test.js": "6c1d8d5ed10db69abfd66a8557b3f3f1ca1bed7b8509b36360194ec873047551",
-      "test/tools.test.js": "a2cfd542765c99e7eaec44b8f0d5100ca20181d215ab390b2760d0b804056ff6",
+      "test/tools.test.js": "b3dfe4b39740f7af2782b7b512eab91f8586afb7340a75a4066379c582e120fa",
       "src/client.ts": "e0b82990a59940e81972b85ac113a6622656206eadeb36b16271d343cdbb5bf7",
       "src/references.ts": "b576ce7fb6586faf8f2ee87043375e5c866d63a242637dfc5ea3feeb8462e56c",
       "test/plugin-commands.test.js": "42636e35dd1c718afbb326585eb7e4cc288caf260b92df069cf41205def32576",
       "test/plugin-shapes.test.js": "1b909eedfbac51e1c3c5c4d0b48ade70c48363d84e83af0acc6147892bde7bac",
-      "test/references.test.js": "46b7a8ea5e15e729d45dc3d4866137468d1c753491c41f1f038f6127f96f1380"
+      "test/references.test.js": "46b7a8ea5e15e729d45dc3d4866137468d1c753491c41f1f038f6127f96f1380",
+      "test/plugin-coach.test.js": "b9dbe80e1dd2d982668a4815a20f259a7b3f7cf5fc8b8c31f2405bffc5180ead"
     }
   }
 ]

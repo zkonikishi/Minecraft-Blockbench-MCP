@@ -21,6 +21,81 @@ type Obj = Record<string,any>;
 function object(value:unknown):value is Obj {return !!value&&typeof value==='object'&&!Array.isArray(value);}
 function vector(value:unknown):value is number[] {return Array.isArray(value)&&value.length===3&&value.every(v=>typeof v==='number'&&Number.isFinite(v));}
 
+// Native .bbmodel saves numeric texture slots, not texture IDs. An ID may
+// still point at the old slot after reordering the texture list.
+export function faceTexture(textures:Obj[],ref:unknown):Obj|undefined {
+  if(typeof ref==='number')return Number.isInteger(ref)&&ref>=0?textures[ref]:undefined;
+  if(typeof ref!=='string'||!ref)return;
+  return textures.find(t=>t.uuid===ref)??textures.find(t=>t.id!=null&&String(t.id)===ref)
+    ??(/^(0|[1-9]\d*)$/.test(ref)?textures[Number(ref)]:undefined);
+}
+
+// Build the string index only on first use. Slots, UUIDs and IDs have different
+// precedence; duplicate IDs retain the first match, just like Array.find.
+export function textureLookup(textures:Obj[]){
+  let strings:Map<string,Obj>|undefined;
+  return (ref:unknown):Obj|undefined=>{
+    if(typeof ref!=='string'||!ref||textures.length<2)return faceTexture(textures,ref);
+    if(!strings){
+      strings=new Map();
+      for(const t of textures)if(typeof t?.uuid==='string'&&!strings.has(t.uuid))strings.set(t.uuid,t);
+      for(const t of textures)if(t?.id!=null&&!strings.has(String(t.id)))strings.set(String(t.id),t);
+    }
+    return strings.get(ref)??(/^(0|[1-9]\d*)$/.test(ref)?textures[Number(ref)]:undefined);
+  };
+}
+
+function validSize(n:unknown):n is number {return typeof n==='number'&&Number.isFinite(n)&&n>0;}
+
+// Changing a texture's UV dimensions affects every face that uses it.
+// Plan the complete texture first: never update just the safe subset of faces.
+export function remapCubeUvs(model:Obj) {
+  const changes:{texture:number;from:number[];to:number[];faces:number}[]=[];
+  const {width:w,height:h}=model.resolution??{};
+  if(!validSize(w)||!validSize(h))return changes;
+  const textures:Obj[]=Array.isArray(model.textures)?model.textures:[];
+  const lookup=textureLookup(textures);
+  const plans=new Map<Obj,{from:number[];updates:{face:Obj;uv:number[]}[];blocked:boolean}>();
+  for(const element of model.elements??[]){
+    if(!object(element)||!object(element.faces))continue;
+    for(const face of Object.values(element.faces)){
+      if(!object(face))continue;
+      const texture=lookup(face.texture);
+      if(!texture)continue;
+      const u:unknown=texture.uv_width??w,v:unknown=texture.uv_height??h;
+      if(!validSize(u)||!validSize(v)||(u===w&&v===h))continue;
+      let plan=plans.get(texture);
+      if(!plan){
+        plan={from:[u,v],updates:[],blocked:false};
+        plans.set(texture,plan);
+      }
+      if(plan.blocked)continue;
+      if((element.type||'cube')!=='cube'||(element.box_uv??model.meta?.box_uv)||
+         !Array.isArray(face.uv)||face.uv.length!==4||!face.uv.every(Number.isFinite)){
+        plan.blocked=true;
+        continue;
+      }
+      const uv=face.uv.map((n:number,i:number)=>n*(i%2?h/v:w/u));
+      if(!uv.every(Number.isFinite)){plan.blocked=true;continue;}
+      plan.updates.push({face,uv});
+    }
+  }
+  for(const [texture,{from,updates,blocked}] of plans){
+    if(blocked)continue;
+    for(const {face,uv} of updates)face.uv=uv;
+    texture.uv_width=w;
+    texture.uv_height=h;
+    changes.push({texture:textures.indexOf(texture),from,to:[w,h],faces:updates.length});
+  }
+  return changes;
+}
+
+export function prepareEngineExport(source:Obj,target:EngineTarget,remap=true) {
+  const model=structuredClone(source);
+  const uvRemaps=target!=='modelengine'&&remap?remapCubeUvs(model):[];
+  return {model,report:{...auditModel(model,target),uvRemaps}};
+}
+
 /** Conservative offline authoring checks, not an emulation of either engine. */
 export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=64) {
   const findings:Finding[]=[];
@@ -32,6 +107,7 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
   if(typeof name!=='string'||!/^[a-z0-9_]+$/.test(name))add('warning','MODEL_ID','name','Use a lowercase model/file identifier containing a-z, 0-9 and underscore.');
   const elements:Obj[]=Array.isArray(model.elements)?model.elements:[];
   const textures:Obj[]=Array.isArray(model.textures)?model.textures:[];
+  const lookup=textureLookup(textures);
   const animations:Obj[]=Array.isArray(model.animations)?model.animations:[];
   const allIds=new Set<string>();
   const elementMap=new Map<string,Obj>();
@@ -130,12 +206,12 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
       if(face.texture===null)continue;
       if(face.rotation!==undefined&&(!Number.isInteger(face.rotation)||face.rotation%90!==0))
         add('warning','UV_ROTATION',id+'.'+dir,'Check non-quarter-turn cube face rotation before Minecraft export');
-      const tex=textures.find(t=>t.uuid===face.texture||String(t.id)===String(face.texture))??textures[Number(face.texture)];
+      const tex=lookup(face.texture);
       if(face.texture===false||face.texture===undefined||!tex)add('warning','FACE_TEXTURE',`${id}.${dir}`,'Visible face has no resolvable texture');
-      const tw=tex?.uv_width||w,th=tex?.uv_height||h;
+      const tw=tex?.uv_width??w,th=tex?.uv_height??h;
       if(target!=='modelengine' && tex && face.texture!==false && face.texture!==undefined && (tw!==w||th!==h) && !mismatchedTextures.has(tex)){
         mismatchedTextures.add(tex);
-        add('error','BETTERMODEL_UV_SPACE',`textures.${textures.indexOf(tex)}`,'BetterModel cube export requires matching project and texture UV dimensions. Remap UVs proportionally to the project size before export; do not resize the PNG.');
+        add('error','BETTERMODEL_UV_SPACE',`textures.${textures.indexOf(tex)}`,'BetterModel cube export requires matching project and texture UV dimensions. Use automatic UV export for explicit cube faces. Check dimensions and separate box UV or shared mesh textures before retrying; do not resize the PNG.');
       }
       if(!Array.isArray(face.uv)||face.uv.length!==4||!face.uv.every(Number.isFinite))add('error','UV_INVALID',`${id}.${dir}`,'Face UV must contain four finite numbers');
       else if(face.uv.some((v:number,i:number)=>v<0||v>(i%2?th:tw)))add('warning','UV_BOUNDS',`${id}.${dir}`,'UV extends outside the texture; inspect atlas before export');

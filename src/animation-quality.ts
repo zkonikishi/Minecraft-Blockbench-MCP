@@ -7,6 +7,7 @@ function values(k:any):number[]|null {
   if(v.some(x=>typeof x!=='number'&&(typeof x!=='string'||!x.trim()||!Number.isFinite(Number(x)))))return null;
   const result=v.map(Number);return result.every(Number.isFinite)?result:null;
 }
+export {values as keyValues};
 const distance=(a:number[],b:number[])=>Math.hypot(...a.map((v,i)=>v-b[i]));
 export function diagnoseAnimation(clip:any,{rotationJump=120,speedRatio=4,seamTolerance=.01}={}) {
   const findings:any[]=[],signatures=new Map<string,string[]>();let inspected=0,skipped=0;

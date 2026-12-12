@@ -1,7 +1,9 @@
+import {rigCopy} from './auto-rig.js';
+import {engineVariants} from './brief-review.js';
 import { z } from './schema.js';
 import { zodTool, type ToolDefinition } from './registry.js';
 import { compileProject } from './creature-tools.js';
-import { auditModel } from './engine-audit.js';
+import { prepareEngineExport, type EngineTarget } from './engine-audit.js';
 import { behaviorName, parseBehavior } from './modelengine.js';
 
 const G=()=>globalThis as any;
@@ -169,11 +171,41 @@ export function workflowTools():ToolDefinition[]{return [
     const children=[...new Set((a.members as string[]).map(v=>unique(nodes(),v).uuid))];const collections:any[]=[];
     return edit('Create creature collection',{collections},()=>{const c=new (G().Collection)({name:a.name,children}).add();collections.push(c);return {uuid:c.uuid,name:c.name,members:c.children};});
   }),
-  zodTool('mc_export_collection','Export a collection as portable .bbmodel JSON, preserving ancestor transforms and filtering animation tracks. Timeline scripts are deliberately omitted because they may reference excluded bones.',z.object({collection:id,target:z.enum(['bettermodel','modelengine']).default('bettermodel')}).strict(),a=>{const c=unique(G().Collection?.all||[],a.collection);const model=collectionModel(compileProject(),c.getChildren().map((n:any)=>n.uuid));return {filename:`${c.name}.bbmodel`,model,report:auditModel(model,a.target as any),omitted:'effects timeline'};},readonly),
-  zodTool('mc_export_engine_variants','Return separate BetterModel and ModelEngine exports with independent audits. Native authoring boxes are omitted; convert them explicitly first. No lossy curve conversion is performed.',z.object({}).strict(),()=>{
-    const base=compileProject();const boxes=new Set((base.elements||[]).filter((e:any)=>e.type==='bounding_box').map((e:any)=>e.uuid));
-    const prune=(list:any[]):any[]=>list.filter(n=>!boxes.has(typeof n==='string'?n:n.uuid)).map(n=>typeof n==='object'?{...n,children:prune(n.children||[])}:n);
-    const model={...base,elements:(base.elements||[]).filter((e:any)=>!boxes.has(e.uuid)),outliner:prune(base.outliner||[]),collections:(base.collections||[]).map((c:any)=>({...c,children:(c.children||[]).filter((uuid:string)=>!boxes.has(uuid))}))};
-    return {variants:['bettermodel','modelengine'].map(target=>({target,filename:`${base.name}_${target}.bbmodel`,model:structuredClone(model),report:auditModel(model,target as any)})),removedAuthoringBoxes:boxes.size,runtimeVerified:false};
+  zodTool('mc_export_collection','Export a collection as portable .bbmodel JSON, preserving ancestor transforms and filtering animation tracks. Timeline scripts are deliberately omitted because they may reference excluded bones.',z.object({collection:id,target:z.enum(['bettermodel','modelengine']).default('bettermodel'),remap_uv:z.boolean().default(true)}).strict(),a=>{const c=unique(G().Collection?.all||[],a.collection);const model=collectionModel(compileProject(),c.getChildren().map((n:any)=>n.uuid));return {filename:`${c.name}.bbmodel`,...prepareEngineExport(model,a.target as EngineTarget,a.remap_uv as boolean),omitted:'effects timeline'};},readonly),
+  zodTool('mc_prepare_variants','Audit a supplied Generic or recovered YSM model. No import. brief:false includes selected copies. YSM handoff needs a new lowercase name; not runtime conversion.',z.object({
+    model:z.record(z.unknown()),name:name.optional(),target:z.enum(['both','bettermodel','modelengine']).default('both'),
+    brief:z.boolean().default(true),remap_uv:z.boolean().default(true)
+  }).strict(),({model,name,target,brief,remap_uv})=>{
+    const source=model as Record<string,any>;
+    if(!Array.isArray(source.elements)||!Array.isArray(source.outliner))throw Error('Missing model elements or outliner');
+    const format=source.meta?.model_format;
+    const recovered=format==='bedrock'&&!!source.ysm_recovery;
+    if(format!=='free'&&!recovered)throw Error('Expected Generic or recovered YSM geometry');
+    if(recovered&&!name)throw Error('Set a new name for the recovered model');
+    const id=name??source.model_identifier??source.name;
+    if(typeof id!=='string'||!/^[a-z][a-z0-9_]{0,63}$/.test(id))throw Error('Supply a lowercase export name');
+    // Recovery already mapped Bedrock positions to Blockbench coordinates.
+    // Do not apply a second axis conversion or claim controller support.
+    const base={...source,meta:{...source.meta,model_format:'free'},name:id,model_identifier:id};
+    const result=engineVariants(base,remap_uv===true,brief===true,3,undefined,target as 'both'|'bettermodel'|'modelengine');
+    return {...result,...(recovered?{handoff:{source:'ysm',lossless:false,controllersConverted:false,
+      review:'Check box UV, pivots, effects and expressions in the editor.'}}:{})};
+  },readonly),
+  zodTool('mc_export_engine_variants','Preview with brief:true. BetterModel (UV remap default) + ModelEngine copies, no native boxes. auto_rig adds missing clips and defaults auto_hitbox on. planted walk; recovery: death → recover → attack or continuous fall_rise. recovery_offset_ticks: + delays BetterModel, − ModelEngine.',z.object({
+    brief:z.boolean().default(false),remap_uv:z.boolean().default(true),
+    auto_rig:z.boolean().optional(),auto_hitbox:z.boolean().optional(),recovery:z.boolean().optional(),
+    continuous:z.boolean().optional(),walk_ticks:z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30),z.literal(40)]).optional(),
+    planted:z.boolean().optional(),recovery_offset_ticks:z.number().int().min(-3).max(3).optional()
+  }).strict(),async({remap_uv,brief,auto_rig,auto_hitbox,recovery,planted,recovery_offset_ticks,continuous,walk_ticks})=>{
+    if(continuous&&!recovery)throw Error("continuous requires recovery:true");
+    if(walk_ticks!==undefined&&!auto_rig)throw Error("walk_ticks requires auto_rig:true");
+    const offset=Number(recovery_offset_ticks??0);
+    if(offset&&!recovery)throw Error('recovery_offset_ticks requires recovery:true');
+    if(planted&&!auto_rig)throw Error('planted requires auto_rig:true');
+    if(recovery&&!auto_rig)throw Error('recovery requires auto_rig:true');
+    const base=compileProject(!brief),animate=auto_rig===true,fit=auto_hitbox===undefined?animate:auto_hitbox===true;
+    if(!animate&&!fit)return engineVariants(base,remap_uv as boolean,brief as boolean);
+    const {model,rig,alternate}=await rigCopy(base,animate,fit,recovery===true,planted===true,offset,continuous===true,Number(walk_ticks??20));
+    return {...engineVariants(model,remap_uv as boolean,brief as boolean,3,alternate),rig};
   },readonly),
 ];}

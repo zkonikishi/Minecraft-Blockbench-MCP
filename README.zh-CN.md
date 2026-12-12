@@ -5,11 +5,49 @@
 
 [English](README.md) | **简体中文**
 
-**已发布 v1.1.1；当前开发版 1.2.0-dev.0。** 见[升级内容、参考来源和验证范围](docs/UPGRADE-1.2.md)。
+**已发布 v1.1.1；本地构建 1.20.0，尚未发布。** 见[升级与验证记录](docs/STUDIO.md)。
 
-开发版 relay 的 `ws` 已固定为 8.23.1，修复 GHSA-37g9-w4hg-h9qr。源码升级后请运行 `npm ci` 并重启 relay。
+**1.20.0：** 一句话原型工作流
 
-开发版新增任务分类目录，并打通 Blockbench → Minecraft Server MCP。升级旧脚本时请删除为 `add_mesh` 重复偏移做的手动补偿：`from` 决定起点，`origin` 是枢轴。双引擎已在服务端播放全部六段测试动作，Minecraft 26.3 客户端发现 BetterModel 的下颌和左前腿缺面。导出方块模型前，请将贴图 UV 按比例映射回项目分辨率，不要缩放 PNG。独立 Minecraft 26.3 图形客户端已加载修正包；在行走和攻击取帧中，下颌、左前腿不再出现紫黑占位块。
+**1.19.0：** 双引擎与 YSM 交接
+
+**1.18.0：** 轻量设计入口与增量返回
+
+**1.17.0：** 材质与 UV 防渗色
+
+**1.16.0：** 参数化生物设计
+
+**1.15.0：** 连续过渡和步频
+
+**1.14.0：** planted 可生成交替支撑的原地踏步。recovery_offset_ticks 可对新生成的起身动作做双引擎校准（−3 至 +3 tick）。
+
+**1.13.0：** auto_rig 搭配 recovery 可导出需显式播放的起身过渡。动作检查按部件判断重叠，支持用 ground_y 分段检查滑步和下陷。
+
+**1.12.0：** mc_export_engine_variants 支持 auto_rig 和 auto_hitbox，在导出副本上绑定骨骼、补主碰撞箱和六段基础动作。用 brief:true 预检。
+
+**1.11.0：** mc_build_batch 支持 atlas.paint，在透明像素上生成木纹、石材、金属或织物，支持基色和种子。几何、UV、像素共用一条撤销记录。
+
+**1.10.0：** mc_build_batch 新增可选 atlas，自动为新立方体排布 UV、绑定已有纹理，可选复用同方向同尺寸的纹理区域。已有立方体需显式 map:true 才重排；不改 PNG 像素。
+
+**1.9.0：** 在 `/mcp/compact/build` 或日常精简入口用 `mc_build_batch` 批量创建骨骼与立方体、修改已有立方体。默认预检，显式提交后做静态质检，成功只生成一条撤销记录。同步升级插件与 relay。
+
+**[1.8.0](docs/CONTEXT-1.8.md)：** 在 `/mcp/compact/context` 或日常精简入口调用 `mc_context`，下次传 `since` 只读变化。截图选 `economy:true` 可用小图并跳过重复视角。同步更新插件和 relay，旧入口仍可用。
+
+**[1.7.0](docs/COMPACT-1.7.md)：** 低 Token 入口 `/mcp/compact`（日常）和 `/mcp/compact/check`（只检查）。用 `mc_review_batch` 一次检查模型与双引擎导出。精简模式默认只预检，传 `brief:false` 才返回完整模型。同步更新插件与 relay，原 `/mcp` 仍为全量。
+
+**[1.6.0](docs/OPTIMIZATION-1.6.md)：** `mc_quality_pass` 增加可选 `optimize_geometry`，在副本中精简同级重复立方体并统计 UV 覆盖率。减少重复质检、贴图查找和动画逐帧分配。运行依赖与构建工具已更新，请同时更新插件和 relay。
+
+**[1.5.0](docs/VISUAL.md)：** 用 `mc_visual_compare` 锁定多视角取景，对比修改前后或参考 PNG。用 `mc_visual_motion_review` 定位疑似穿模与支撑脚滑动，按返回的时间点复查。请同步更新插件与 relay。
+
+**1.4.0：** 新增 `mc_quality_pass`，一次检查左右比例、骨骼枢轴、贴图和全模型动画。默认预览修正前后差异，传 `include_model: true` 返回副本，不改原工程。微小循环接缝修正需单独开启。请同时更新插件和 relay。
+
+**[1.3.1](docs/OPTIMIZATION-1.3.1.md)：** 优化重连时的工具表构建和目录搜索。动画工具的校验器改为首次使用时编译，首次调用可能略慢。工具定义、权限和配置不变。升级时请同时更换插件与 relay。
+
+**[1.3.0](docs/UPGRADE-1.3.md)：** 用 `anim_plan_model` 规划部件、材质与方块预算，`anim_bevel_cubes` 创建阶梯倒角。规划后请分批建模，单次最多 60 个方块。用 `anim_get_guide` 读取快速指南。离线恢复更新到 YSMParser v0.4.1。升级时请同时更换插件与 relay。
+
+**保留 1.2.0 的 UV 修正：** 导出 BetterModel 时，插件会在副本上把方块的逐面 UV 按比例换算到项目分辨率，不缩放 PNG，不改当前工程，独立的 ModelEngine 版本保留原坐标。查看 `report.uvRemaps` 可核对换算结果；传 `remap_uv: false` 可诊断原始坐标。盒式 UV 或与网格共用的贴图需人工检查。详见[导出规则](docs/WORKFLOW-TOOLS.md#automatic-uv-export)。
+
+本版还新增任务分类目录和 Blockbench → Minecraft Server MCP 联动。旧脚本请去掉对 `add_mesh` 重复偏移的手动补偿：`from` 决定起点，`origin` 是枢轴。relay 的 `ws` 固定为 8.23.2。运行版 ZIP 请解压到新目录，执行 `npm ci --omit=dev --ignore-scripts`，配置本地令牌，重启 relay 并重新加载包内插件。使用源码则先执行 `npm ci` 并重新构建。
 
 让 AI 在 **Blockbench 桌面版与 Web 版**中制作 Minecraft 模型、贴图和骨骼动画，
 并对接 **BetterModel、ModelEngine、CraftEngine**。
@@ -22,11 +60,11 @@
 
 ## 当前实现
 
-- **上游同步。** Jason `blockbench-mcp-plugin` v1.10.1、sosadly v0.4.0、SwagRee 与 OpenYSM/YSMParser v0.3.6 均按提交固定。vendored 源码与这些
+- **上游同步。** Jason `blockbench-mcp-plugin` v1.10.1、sosadly v0.5.0、SwagRee 与 OpenYSM/YSMParser v0.4.1 均按提交固定。vendored 源码与这些
   提交逐字节一致。
 - **可校验的发布包。** 暂存包包含生成的依赖许可证清单、`SHA256SUMS`、GPL 正文与
   第三方通知；缺失任何一项，校验门禁都会失败。
-- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 437 个
+- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 438 个
   文件，快照可随时与上游重新比对。
 - **1.1.0 历史编辑器与引擎验收。** 连接、自动重连、视觉截图、撤销恢复与完整编辑流程，在
   Blockbench 5.2.1 Web 与已安装的 Blockbench 5.1.6 Desktop 上均通过；导出的模型在
@@ -188,7 +226,7 @@ MCP 服务启动、客户端发现工具、Blockbench 编辑器连接是三个�
 
 ## 验证情况
 
-以下保留 **1.1.0 历史验收**。开发版的新验证见
+以下保留 **1.1.0 历史验收**。1.2.0 的验证见
 [1.2 开发记录](docs/UPGRADE-1.2.md)，不能沿用旧实机记录。
 
 | 范围 | 通过内容 |

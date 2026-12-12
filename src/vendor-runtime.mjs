@@ -21,6 +21,12 @@ import { tools as animationTools } from '../vendor/sosadly/src/tools.ts';
 import Ajv from 'ajv';
 import { importedJasonTools } from './jason-factory.ts';
 
+// Upstream playbooks name the standalone commands. Explain the local mapping
+// without renaming user-supplied parts, material keys or JSON result fields.
+const guideNote='Local MCP: prepend anim_ to guide commands (plan_model → anim_plan_model). Use tools/list for availability. Use anim_load_reference for local images and chat for review; online search and the standalone panel are not included.\n\n';
+// Only schemas are shared across reconnects. Scope and execution state stay
+// on the new session. Ajv caches validators by the stable schema object.
+let craftSpecs,ajv;
 let registered = false;
 export function vendorTools() {
   if (!registered) {
@@ -30,17 +36,29 @@ export function vendorTools() {
     registered = true;
   }
   const session = createSession();
-  const ajv = new Ajv({strict:false,allErrors:true});
+  craftSpecs??=listTools().tools;
   return [
-    ...listTools().tools.map(tool=>({...tool,name:`craft_${tool.name}`,description:`[Craft / SwagRee] ${tool.description}`,
+    ...craftSpecs.map(tool=>({...tool,name:`craft_${tool.name}`,description:`[Craft / SwagRee] ${tool.description}`,
       projectChange:tool.name==='create_project', execute:args=>callTool(session,tool.name,args)})),
     ...importedJasonTools,
     ...animationTools.map(tool=>{
-      const validate = ajv.compile(tool.inputSchema);
+      let validate;
       return {name:`anim_${tool.name}`,description:`[Animation / sosadly] ${tool.description}`,inputSchema:tool.inputSchema,
         projectChange:['new_project','load_project','close_project'].includes(tool.name),
-        validate:args=>{if(!validate(args))throw new Error(ajv.errorsText(validate.errors));return args;},
-        execute:async args=>({content:await tool.handler(args)})};
+        validate:args=>{
+          // Only pinned, bundled schemas reach this compiler. The registry test
+          // checks all their meta-schemas up front; validate every client payload here.
+          ajv??=new Ajv({strict:false,allErrors:true,validateSchema:false});
+          validate??=ajv.compile(tool.inputSchema);
+          if(!validate(args))throw new Error(ajv.errorsText(validate.errors));
+          return args;
+        },
+        execute:async args=>{
+          const content=await tool.handler(args);
+          if((tool.name==='get_guide'||tool.name==='plan_model')&&content[0]?.type==='text')
+            content[0]={...content[0],text:guideNote+content[0].text};
+          return {content};
+        }};
     }),
   ];
 }

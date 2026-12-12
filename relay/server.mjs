@@ -1,4 +1,4 @@
-import {catalog,catalogTool} from './tool-catalog.mjs';
+import {buildProfile,profileForPath,catalogTool} from './tool-catalog.mjs';
 import {ysmTools,callYsm} from './ysm-tools.mjs';
 import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -21,21 +21,33 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
   const origins=new Set(['https://web.blockbench.net','https://www.blockbench.net','https://blockbench.net','null','file://']);
   const trustedOrigin=origin=>!origin||origins.has(origin)||/^http:\/\/(127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin);
   let bridge=null;
-  let tools=[];
   const pending=new Map();
   const transports=new Set();
   const wsServer=new WebSocketServer({noServer:true,maxPayload});
   const rejectPending=message=>{for(const {resolve,timer} of pending.values()){clearTimeout(timer);resolve(fail(message));}pending.clear();};
   const localTools=[catalogTool,...ysmTools];
-  const activeTools=()=>[...localTools,...tools];
-  const invoke=(name,args)=>{
+  let activeTools=localTools;
+  // At most eleven projections per bridge. No per-request or model data is cached.
+  const profiles=new Map();
+  function inventory(profile){
+    if(!profiles.has(profile))profiles.set(profile,buildProfile(activeTools,profile));
+    return profiles.get(profile);
+  }
+  function setEditorTools(tools){
+    activeTools=[...localTools,...tools];
+    profiles.clear();
+  }
+  const invoke=(profile,name,raw)=>{
+    const {names,lookup,defaults}=inventory(profile);
+    if(profile!=='full'&&!names.has(name))return Promise.resolve(fail('Not in this profile. Use /mcp for the full catalogue.'));
+    const args=defaults(name,raw);
     if(name===catalogTool.name){
-      try{return Promise.resolve({content:[{type:"text",text:JSON.stringify(catalog(args,activeTools()))}]});}
+      try{return Promise.resolve({content:[{type:"text",text:JSON.stringify(lookup(args))}]});}
       catch(e){return Promise.resolve(fail(e.message));}
     }
     if(ysmTools.some(t=>t.name===name))return callYsm(name,args);
     if(!bridge||bridge.readyState!==WebSocket.OPEN)return Promise.resolve(fail('Blockbench disconnected. Load the plugin, then Tools → Connect Minecraft MCP.'));
-    if(!tools.some(t=>t.name===name))return Promise.resolve(fail(`Unknown tool: ${name}`));
+    if(!names.has(name))return Promise.resolve(fail(`Unknown tool: ${name}`));
     if(pending.size>=64)return Promise.resolve(fail('Too many outstanding requests'));
     const id=randomUUID();
     return new Promise(resolve=>{
@@ -53,12 +65,13 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
       try{const code=await readFile(pluginFile);res.writeHead(200,{'Content-Type':'application/javascript','Access-Control-Allow-Origin':req.headers.origin||'*','Cache-Control':'no-store'}).end(code);}catch{res.writeHead(404).end();}return;
     }
     if(req.url==='/health'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({service:'Minecraft Blockbench MCP',ok:true}));return;}
-    if(req.url!=='/mcp'){res.writeHead(404).end();return;}
+    const profile=profileForPath(req.url);
+    if(!profile){res.writeHead(404).end();return;}
     if(!equal(req.headers.authorization,`Bearer ${token}`)){res.writeHead(401).end();return;}
     if(req.method!=='POST'){res.writeHead(405,{Allow:'POST'}).end();return;}
     const server=new Server({name:'minecraft-blockbench-mcp',version:VERSION},{capabilities:{tools:{}}});
-    server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:activeTools()}));
-    server.setRequestHandler(CallToolRequestSchema,async request=>invoke(request.params.name,request.params.arguments));
+    server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:inventory(profile).tools}));
+    server.setRequestHandler(CallToolRequestSchema,async request=>invoke(profile,request.params.name,request.params.arguments));
     // SDK defaults to 4 MiB. A supported 32 MiB YSM input needs ~43 MiB of
     // base64 JSON; retain that contract while keeping the HTTP request bounded.
     const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:48*1024*1024});
@@ -82,18 +95,19 @@ export async function startRelay({token,port=39800,requestTimeout=120000,pluginF
           if(bridge){ws.close(1008,'Another Blockbench window is connected');return;}
           const catalogue=ListToolsResultSchema.safeParse({tools:data.tools});
           if(!catalogue.success||catalogue.data.tools.length>512||catalogue.data.tools.some(t=>localTools.some(local=>local.name===t.name))||new Set(catalogue.data.tools.map(t=>t.name)).size!==catalogue.data.tools.length){ws.close(1008,'Invalid tool catalogue');return;}
-          clearTimeout(timer);authenticated=true;bridge=ws;tools=catalogue.data.tools;ws.send(JSON.stringify({type:'ready'}));return;
+          clearTimeout(timer);authenticated=true;bridge=ws;setEditorTools(catalogue.data.tools);ws.send(JSON.stringify({type:'ready'}));return;
         }
         if(data.type!=='result'||typeof data.id!=='string')return;
         const waiter=pending.get(data.id);if(!waiter)return;
         const result=CallToolResultSchema.safeParse(data.result);
         clearTimeout(waiter.timer);pending.delete(data.id);waiter.resolve(result.success?result.data:fail('Editor returned invalid MCP content'));
       });
-      ws.on('close',code=>{clearTimeout(timer);if(bridge===ws){bridge=null;tools=[];rejectPending(code===1009?'Editor response exceeded bridge payload limit; export a single engine or download locally. The project remains in the editor.':'Blockbench disconnected during execution; inspect state before retrying.');}});
+      ws.on('close',code=>{clearTimeout(timer);if(bridge===ws){bridge=null;setEditorTools([]);rejectPending(code===1009?'Editor response exceeded bridge payload limit; export a single engine or download locally. The project remains in the editor.':'Blockbench disconnected during execution; inspect state before retrying.');}});
     });
   });
   app.requestTimeout=150000;app.headersTimeout=15000;
   await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(port,'127.0.0.1',resolve);});
   return {port:app.address().port,connected:()=>!!bridge,
+    stats:()=>({pending:pending.size,transports:transports.size,profiles:profiles.size}),
     async close(){rejectPending('Relay stopped');for(const ws of wsServer.clients)ws.terminate();for(const t of transports)await t.close();wsServer.close();app.closeAllConnections();await new Promise(resolve=>app.close(resolve));}};
 }

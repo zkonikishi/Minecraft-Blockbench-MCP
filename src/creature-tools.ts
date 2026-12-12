@@ -1,16 +1,18 @@
+import {auditBrief,qualityBrief,reviewBatch} from './brief-review.js';
+import {qualityPass} from './quality-pass.js';
 import { z } from './schema.js';
 import { zodTool, type ToolDefinition } from './registry.js';
-import { auditModel, ENGINE_PROFILES, ENGINE_SOURCES, type EngineTarget } from './engine-audit.js';
+import { auditModel, prepareEngineExport, ENGINE_PROFILES, ENGINE_SOURCES, type EngineTarget } from './engine-audit.js';
 import { createProject, applyGeometryBatch, upsertAnimation } from './vendor-runtime.mjs';
 import { behaviorSchema, limbSchema, behaviorName, behaviorGeometryIssue, parseBehavior, MODELENGINE_CAPABILITIES, type Behavior } from './modelengine.js';
 const targetSchema=z.enum(['bettermodel','modelengine','both']).default('both');
 const idSchema=z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const G=()=>globalThis as any;
-export function compileProject():Record<string,any> {
+export function compileProject(bitmaps=true):Record<string,any> {
   if(!G().Project)throw new Error('No project is open');
   const codec=G().Codecs?.project;
   if(!codec?.compile)throw new Error('Blockbench project codec unavailable');
-  const raw=codec.compile({raw:true,bitmaps:true,absolute_paths:false});
+  const raw=codec.compile({raw:true,bitmaps,absolute_paths:false});
   const model=typeof raw==='string'?JSON.parse(raw):raw;
   if(!model||typeof model!=='object'||Array.isArray(model))throw new Error('Project codec returned an invalid model');
   return model;
@@ -49,7 +51,7 @@ export function creatureTools():ToolDefinition[] {
     zodTool('mc_modelengine_features','Inspect implemented ModelEngine features versus reference-only and unverified Dev capabilities.',z.object({}).strict(),()=>MODELENGINE_CAPABILITIES,{annotations:{readOnlyHint:true}}),
     zodTool('mc_engine_profile','BetterModel / ModelEngine feature profiles, differences and authoritative references.',z.object({target:targetSchema}).strict(),({target})=>target==='both'?ENGINE_PROFILES:ENGINE_PROFILES[target as keyof typeof ENGINE_PROFILES]),
     zodTool('mc_get_workflow','Start here: workflow for a complex Minecraft creature using all three integrated tool families.',z.object({}).strict(),()=>({
-      sequence:['mc_create_project','mc_scaffold_creature (optional blockout)','craft_apply_geometry_batch / studio_* refinement','craft_ensure_texture','craft_pack_box_uv','craft_get_uv_layout','craft_paint_face_grid / anim_texture tools','mc_create_animation_set (empty slots)','anim_add_keyframes / craft_upsert_animation / studio animation tools','craft_capture_views','mc_audit_model','mc_export_bbmodel'],
+      sequence:['mc_create_project','anim_plan_model (optional guided build; anim_get_guide for examples)','mc_scaffold_creature (optional blockout)','craft_apply_geometry_batch / studio_* refinement','craft_ensure_texture','craft_pack_box_uv','craft_get_uv_layout','craft_paint_face_grid / anim_texture tools','mc_create_animation_set (empty slots)','anim_add_keyframes / craft_upsert_animation / studio animation tools','craft_capture_views','mc_quality_pass','mc_audit_model','mc_export_bbmodel'],
       rules:['Use Generic/free and north (-Z) facing cubes for the shared engine baseline.','Animate bones, not individual cubes or the primary hitbox.','Keep a separate engine variant for custom tags, effects and advanced interpolation.','Use UUIDs returned by tools; imported names may be renamed for uniqueness.','Default slots are placeholders; add and preview actual keyframes.','Exports are editable .bbmodel files with embedded textures; game AI and combat skills remain server-side.'],sources:ENGINE_SOURCES})),
     zodTool('mc_create_project','Create a new Generic .bbmodel tab for BetterModel and/or ModelEngine; preserves existing tabs.',z.object({name:idSchema,target:targetSchema,texture_size:z.number().int().min(16).max(2048).default(128)}).strict(),({name,target,texture_size})=>{
       const result=createProject({format:'free',name,uv_mode:'face',texture_width:texture_size,texture_height:texture_size});
@@ -96,13 +98,33 @@ export function creatureTools():ToolDefinition[] {
       G().Undo.initEdit({outliner:true});group.name=next;G().Undo.finishEdit('Minecraft bone behavior');
       return {uuid:group.uuid,name:next,target,serverSetupRequired:true,sources:ENGINE_SOURCES};
     }),
-    zodTool('mc_audit_model','Read-only static compatibility audit of the current project or supplied .bbmodel JSON; not runtime certification.',z.object({target:targetSchema,model:z.record(z.unknown()).optional(),bone_budget:z.number().int().positive().max(1024).default(64)}).strict(),({target,model,bone_budget})=>auditModel(model??compileProject(),target as EngineTarget,bone_budget as number),{annotations:{readOnlyHint:true}}),
-    zodTool('mc_export_bbmodel','Compile the real project with embedded textures; audit before returning .bbmodel JSON or downloading it in Web/desktop.',z.object({target:targetSchema,name:idSchema.optional(),download:z.boolean().default(false),allow_errors:z.boolean().default(false)}).strict(),({target,name,download,allow_errors})=>{
-      const model=compileProject();const report=auditModel(model,target as EngineTarget);
+    zodTool('mc_review_batch','Check current project quality and BOTH export variants in one read-only call. target selects quality checks. Counts and limited examples only; no bitmaps or models.',z.object({
+      target:targetSchema,remap_uv:z.boolean().default(true),limit:z.number().int().min(0).max(10).default(2)
+    }).strict(),a=>reviewBatch(compileProject(false),a.target as EngineTarget,a.remap_uv as boolean,a.limit as number),{annotations:{readOnlyHint:true}}),
+    zodTool('mc_quality_pass','Review current or supplied .bbmodel: paired bone proportions, pivots, UV scale, engine errors and clip diagnostics. Preview repairs on a separate copy. optimize_geometry checks UV coverage and removes exact unreferenced sibling duplicates. include_model returns the copy; never writes the editor.',z.object({
+      model:z.record(z.unknown()).optional(),target:targetSchema,
+      mirror_x:z.number().finite().default(0),tolerance:z.number().finite().nonnegative().default(.25),
+      limit:z.number().int().min(1).max(100).default(12),
+      remap_uv:z.boolean().default(true),deduplicate:z.boolean().default(true),
+      brief:z.boolean().default(false),optimize_geometry:z.boolean().default(false),
+      close_small_loops:z.boolean().default(false),include_model:z.boolean().default(false)
+    }).strict(),({model,brief,...options})=>{
+      if(brief&&options.include_model)throw Error('Choose brief or include_model, not both');
+      const report=qualityPass(model??compileProject(!!options.include_model),options as Parameters<typeof qualityPass>[1]);
+      return brief?qualityBrief(report):report;
+    },{annotations:{readOnlyHint:true}}),
+    zodTool('mc_audit_model','Read-only static compatibility audit of the current project or supplied .bbmodel JSON; not runtime certification.',z.object({target:targetSchema,model:z.record(z.unknown()).optional(),brief:z.boolean().default(false),bone_budget:z.number().int().positive().max(1024).default(64)}).strict(),({target,model,bone_budget,brief})=>{
+      const report=auditModel(model??compileProject(false),target as EngineTarget,bone_budget as number);
+      return brief?auditBrief(report):report;
+    },{annotations:{readOnlyHint:true}}),
+    zodTool('mc_export_bbmodel','Export .bbmodel with embedded PNGs. brief=true previews only (no model); download=true saves locally. For BetterModel or both, remap explicit cube UVs on the copy by default. Set remap_uv=false for original coordinates.',z.object({target:targetSchema,name:idSchema.optional(),brief:z.boolean().default(false),download:z.boolean().default(false),allow_errors:z.boolean().default(false),remap_uv:z.boolean().default(true)}).strict(),({target,name,brief,download,allow_errors,remap_uv})=>{
+      if(brief&&download)throw Error('Choose brief preview or download, not both');
+      const {model,report}=prepareEngineExport(compileProject(!brief),target as EngineTarget,remap_uv as boolean);
+      if(brief)return {previewOnly:true,report:auditBrief(report)};
       if(!report.ok&&!allow_errors)throw new Error(JSON.stringify({message:'Fix audit errors before export, or explicitly set allow_errors for a diagnostic export.',report}));
       const filename=`${name||String(model.name||'creature').replace(/[^a-z0-9_]/gi,'_')}.bbmodel`;
-      const data=JSON.stringify(model,null,2);
       if(download){
+        const data=JSON.stringify(model);
         if(typeof document==='undefined')throw new Error('Browser download API unavailable');
         const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
         const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);

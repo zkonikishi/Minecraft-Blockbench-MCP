@@ -32,7 +32,7 @@ for(const name of ['bedrock-host.test','startup.test']) {
   const file=join(output,`${name}.mjs`);writeFileSync(file,source);tests.push(file);
 }
 const sosadly=resolve(root,'vendor/sosadly');
-for(const name of ['plugin-generators','plugin-bridge','plugin-commands','plugin-shapes'])
+for(const name of ['plugin-generators','plugin-bridge','plugin-commands','plugin-shapes','plugin-coach'])
   tests.push(join(sosadly,'test',name+'.test.js'));
 // Catalogue tests expect a Node dist/ build, not our editor adapter.
 for(const name of ['tools','references']){

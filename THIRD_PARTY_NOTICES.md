@@ -58,7 +58,7 @@ an official Blockbench, BetterModel or ModelEngine project.
 ## sosadly — blockbench-mcp
 
 - Source: https://github.com/sosadly/blockbench-mcp
-- Commit: `b024728b396691772d273b1d6b12960ce3d30c02`
+- Commit: `f0d67e96074d46b703c884ce3544d1f39e48b6b9`
 - License: MIT, Copyright (c) 2026 sosadly. Full notice in this repository at
   `vendor/sosadly/LICENSE`; the distributed package carries it as
   `dist/licenses/sosadly-MIT.txt`.
@@ -68,9 +68,9 @@ an official Blockbench, BetterModel or ModelEngine project.
   time; replace HTTP forwarding with direct in-process calls. Do not start its
   original bridge or register its original plugin.
 
-`upstream-lock.json` records 437 selected upstream files and the pinned sources'
+`upstream-lock.json` records 438 selected upstream files and the pinned sources'
 own SHA-256 hashes across the three source trees above: jason 328, SwagRee 96 and
-sosadly 13. Vendored sources are stored with LF line endings and are byte-identical
+sosadly 14. Vendored sources are stored with LF line endings and are byte-identical
 to those commits. The fourth source, OpenYSM/YSMParser, is pinned by
 `vendor/ysmparser/provenance.json` instead of the lock. Local integration changes
 live in `src/` and `scripts/`. Build output (`dist/`) must be distributed with
@@ -85,8 +85,8 @@ files and `package-lock.json` for the exact dependency graph.
 
 ## OpenYSM — YSMParser (optional offline recovery runtime)
 
-- Source: https://github.com/OpenYSM/YSMParser/tree/v0.3.6
-- Commit: `86c48922ecae79c4e9d16bffed1e8becbe849f98`.
+- Source: https://github.com/OpenYSM/YSMParser/tree/v0.4.1
+- Commit: `5245d2b3c72be7a22c9693c4236d8bb27446bd80`.
 - License: MIT; preserved in `vendor/ysmparser/LICENSE.txt`.
 - The unmodified Web WASM release is pinned in `vendor/ysmparser/provenance.json` by
   the SHA-256 of the release archive and of each extracted file. It runs locally in a
@@ -112,7 +112,8 @@ vendored sources in memory while bundling:
 - `vendor/swag/packages/plugin/src/mcp/rpc.ts` — re-exports `listTools` / `callTool`.
 - `vendor/sosadly/plugin/blockbench_mcp.js` — extracts the command implementation,
   replaces its HTTP client with an in-process one, renames its global state key and
-  marks disabled faces.
+  marks disabled faces. Keeps workflow dispatch but omits server-side activity and argument traces.
+- `vendor/sosadly/src/tools.ts` — excludes online reference handlers; retains JSON for ordinary command feedback and text for plans and guides.
 
 `scripts/bundle-options.mjs` holds the exact edits and fails the build if a pinned
 anchor changes. The generated bundle banner repeats this notice.

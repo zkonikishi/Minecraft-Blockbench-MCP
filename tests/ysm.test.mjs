@@ -90,3 +90,27 @@ test('texture pixel dimensions remain separate from geometry UV dimensions',()=>
  const files=assets();const header=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(header);header.write('IHDR',12);header.writeUInt32BE(128,16);header.writeUInt32BE(64,20);files[2].data=header.toString('base64');
  const m=convertAssets(files).models[0].model;assert.equal(m.textures[0].width,128);assert.equal(m.textures[0].height,64);assert.equal(m.textures[0].uv_width,16);assert.equal(m.resolution.width,16);
 });
+
+test('offline YSM summary and indexed handoff avoid returning unrelated asset data',async()=>{
+ const data=createYsmFixture().toString('base64');
+ const call=async args=>callYsm('mc_ysm_recover',{data,...args});
+ const summary=JSON.parse((await call({output:'summary'})).content[0].text);
+ assert(!summary.assets&&!summary.models);assert.equal(summary.report.assetsOmitted,3);
+ assert.equal(summary.report.lossless,false);
+ for(const args of [{output:'model',model_index:30},{model_index:0},{output:'other'}])assert((await call(args)).isError);
+ const {model}=JSON.parse((await call({output:'model',model_index:0})).content[0].text);
+ assert.equal(model.meta.model_format,'bedrock');assert.equal(model.textures[0].namespace,'');
+ const {runtime,content}=await import('./helpers.mjs');
+ const r=runtime.createRuntime(),run=args=>r.call('mc_prepare_variants',{model,...args});
+ assert((await run({})).isError);
+ const preview=content(await run({name:'sample'}));
+ assert.equal(preview.variants.length,2);assert(preview.variants.every(v=>!v.model));
+ for(const target of ['bettermodel','modelengine']){
+   const result=content(await run({name:'sample',target,brief:false}));
+   assert.equal(result.handoff.controllersConverted,false);assert.equal(result.runtimeVerified,false);
+   assert.equal(result.variants.length,1);const v=result.variants[0];
+   assert.equal(v.model.meta.model_format,'free');assert.equal(v.target,target);
+   assert.deepEqual(v.model.animations,model.animations);assert.deepEqual(v.model.outliner,model.outliner);
+ }
+ assert.equal(model.meta.model_format,'bedrock');
+});

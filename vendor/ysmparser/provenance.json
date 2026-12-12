@@ -1,13 +1,13 @@
 {
   "repository": "https://github.com/OpenYSM/YSMParser",
-  "tag": "v0.3.6",
-  "commit": "86c48922ecae79c4e9d16bffed1e8becbe849f98",
-  "asset": "YSMParser-0.3.6-wasm-web.tar.gz",
-  "assetSha256": "da85f5f068bfdbe9866e68c915698d92f812f231b26d12d2812f271b09f883e7",
+  "tag": "v0.4.1",
+  "commit": "5245d2b3c72be7a22c9693c4236d8bb27446bd80",
+  "asset": "YSMParser-0.4.1-wasm-web.tar.gz",
+  "assetSha256": "b1762ec522b00cb746ebda1fb13405144529468f6330a7f5fc3fcab5854321ab",
   "license": "MIT",
   "files": {
-    "YSMParser.js": "ddc015cda978d2c8aa0cad09bfeb0026499130f079a56c0f3661b7e993d1af47",
-    "YSMParser.wasm": "999c5b1c465bdd83f21896fa61325f67e88ed0afe3bf393daa99a406daad9d5f",
+    "YSMParser.js": "3496ca266c3d190544f1f2398b8d100c73a1a5bf699191e5e9426fa94cc60638",
+    "YSMParser.wasm": "96913ac6ec34f7ee3de761a30560ebd56fd55385d7dbfa1569b1822ace315abc",
     "LICENSE.txt": "6a40eec3af3fc11902ecb620252b651daab424d596bcffc3d69ee3651b36df35"
   }
 }

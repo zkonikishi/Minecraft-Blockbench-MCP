@@ -6,7 +6,7 @@
 
        node scripts/server-mcp-link.mjs export --out handoff
 
-   实际调用 `mc_export_engine_variants`，两个引擎的审计都通过才写出两个模型和 handoff.json。也可用 `from-files --bettermodel FILE --modelengine FILE --out handoff` 重用已有导出；此时回执明确标记为 existing-export，不代表一次新的编辑器导出。输出目录必须不存在。
+   实际调用 `mc_export_engine_variants`，自动换算 BetterModel 的逐面 UV，保留 ModelEngine 坐标；两个引擎的审计都通过才写出两个模型和 handoff.json。也可用 `from-files --bettermodel FILE --modelengine FILE --out handoff` 重用已有导出；此时回执明确标记为 existing-export，不代表一次新的编辑器导出。输出目录必须不存在。
 2. **装载。** 测试服维护者将两份导出装入隔离 Paper 的相应引擎并召唤模型。脚本不对生产服写入，也不自动给玩家 OP。
 3. **观察。** 准备已构建的 Minecraft Server MCP（仓库内有 dist/main.js）。把下例中的路径和端口换成实际路径、隔离服端口；两个模型路径必须指向引擎实际加载的文件：
 

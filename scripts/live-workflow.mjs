@@ -44,16 +44,25 @@ try {
  await call('studio_undo');assert.equal((await call('mc_script_keyframes',{animation:'attack'})).length,0);
  await call('studio_redo');assert.equal((await call('mc_script_keyframes',{animation:'attack'})).length,1);
  const resized=await call('mc_texture_workflow',{texture:'acceptance_texture',uv_size:[256,256],fps:12,wrap:'repeat'});assert.deepEqual(resized.uv_size,[256,256]);
- // Restore project UV space with proportional remapping before handing off to BetterModel.
- await call('mc_texture_workflow',{texture:'acceptance_texture',uv_size:[128,128],remap_uv:true});
+ // Leave the source at 256: only the BetterModel export should change.
  const c=await call('mc_collection',{operation:'create',name:'head_attachment',members:['head']});
  await call('studio_undo');assert.equal((await call('mc_collection')).length,0);await call('studio_redo');
  assert.equal((await call('mc_collection')).length,1);
  const part=await call('mc_export_collection',{collection:c.uuid});assert(part.model.elements.length>0);assert(part.model.elements.length<30);
  writeFileSync(resolve(output,'head_attachment.bbmodel'),JSON.stringify(part.model,null,2));
+ const quality=await call('mc_quality_pass',{target:'bettermodel'});
+ assert(quality.sourceUnchanged&&!quality.model);
+ assert(quality.before.engine.errors.counts.BETTERMODEL_UV_SPACE>0);
+ assert(!quality.after.engine.errors.counts.BETTERMODEL_UV_SPACE);
+ assert(quality.changes.uvRemaps.some(r=>r.faces>0));
  const exported=await call('mc_export_engine_variants');assert.equal(exported.variants.length,2);
  for(const v of exported.variants){assert(v.report.ok,JSON.stringify(v.report.findings));assert(!v.model.elements.some(e=>e.type==='bounding_box'));assert(v.model.elements.some(e=>e.type==='null_object'));assert.equal(v.model.animations.find(a=>a.name==='attack').animators.effects.keyframes[0].data_points[0].script,'mm:creature_attack');writeFileSync(resolve(output,v.filename),JSON.stringify(v.model,null,2));}
- const model=exported.variants[0].model;
+ const bm=exported.variants.find(v=>v.target==='bettermodel');
+ const me=exported.variants.find(v=>v.target==='modelengine');
+ assert(bm.report.uvRemaps.some(r=>r.faces>0));
+ assert.equal(me.model.textures[0].uv_width,256);
+ assert.equal(bm.model.textures[0].source,me.model.textures[0].source);
+ const model=bm.model;
  const groups=model.groups||[],right=groups.find(g=>g.name==='right_front_leg');assert(right);
  const rightKeys=model.animations.find(a=>a.name==='walk').animators[right.uuid].keyframes;assert.equal(rightKeys.length,3);assert.deepEqual(rightKeys.map(k=>k.time).sort(),[0,.5,1]);
  assert.equal(model.textures[0].uv_width,128);assert.equal(model.textures[0].fps,12);assert.equal(model.textures[0].wrap_mode,'repeat');

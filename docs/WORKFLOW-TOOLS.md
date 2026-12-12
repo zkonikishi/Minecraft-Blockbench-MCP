@@ -61,9 +61,17 @@ Collections use explicit member UUIDs and do not change experimental multi-file 
 
 Variant export removes only native authoring BoundingBoxes and produces independent static reports. It does not silently strip IK, flatten curves, rewrite engine tags or claim to generate server resource packs. Review each report; both files can contain identical shared geometry with different findings.
 
+## Automatic UV export
+
+`mc_export_engine_variants({})` keeps the original UVs for ModelEngine and remaps only the BetterModel copy. The same default applies to `mc_export_collection` for BetterModel and `mc_export_bbmodel` for BetterModel or the single shared `both` file. Use separate variants to retain two coordinate spaces. `mc_audit_model` always inspects the unmodified input. Existing-file handoff copies bytes as supplied.
+
+For each referenced texture with different UV dimensions, explicit cube face coordinates are scaled independently by project width / UV width and project height / UV height. This preserves rotations, flipped axes and out-of-range values, without resizing the image. Disabled and unassigned faces are not remapped. Each entry in `report.uvRemaps` gives the zero-based texture slot, original and new dimensions and affected face count.
+
+If a texture also drives a mesh, a box-UV cube or an invalid face, its UV space is left intact. Check `report.ok` before using the file: rendered cubes with unresolved mismatches still fail with `BETTERMODEL_UV_SPACE`. Convert boxes to face UV or separate the mesh texture before retrying. Pass `{"remap_uv":false}` to retain original coordinates; this does not turn off validation.
+
 ## Validation
 
-`npm run check` covers type checks, the integration suite and bundling. `npm run test:upstream` covers 194 tests (69 shared/host/startup plus 125 sosadly). `node scripts/live-workflow.mjs --confirm-disposable` creates a new test project and verifies real Web authoring, world transforms under a rotated parent, Undo/Redo, mirrored seam times, script persistence and exports. Set `BLOCKBENCH_TEST_DIR` for evidence files and provide the relay token through the environment.
+`npm run check` covers type checks, the integration suite and bundling. `npm run test:upstream` covers 228 tests (69 shared/host/startup plus 159 sosadly). `node scripts/live-workflow.mjs --confirm-disposable` creates a new test project and verifies real Web authoring, world transforms under a rotated parent, Undo/Redo, mirrored seam times, script persistence and exports. Set `BLOCKBENCH_TEST_DIR` for evidence files and provide the relay token through the environment.
 
 Server AI, MythicMobs skill execution, resource pack generation, exact ModelEngine Dev builds and actual Desktop execution are separate from these editor authoring checks.
 

@@ -51,7 +51,9 @@ try{
  const recovered=await client.callTool({name:'mc_ysm_recover',arguments:{data:createYsmFixture().toString('base64')}});
  assert.ok(!recovered.isError,JSON.stringify(recovered));
  const recovery=JSON.parse(recovered.content[0].text);
+ const parser=JSON.parse(await readFile(join(root,'vendor/ysmparser/provenance.json'),'utf8'));
+ assert.equal(recovery.report.parser,'OpenYSM/YSMParser '+parser.tag);
  assert.equal(recovery.models.length,1);assert.equal(recovery.models[0].model.elements.length,1);
  assert.equal(recovery.models[0].model.animations.length,1);assert.equal(recovery.assets.length,3);
- console.log(JSON.stringify({filesVerified:manifest.files.length,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,editorVerified:false}));
+ console.log(JSON.stringify({filesVerified:manifest.files.length,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,parser:parser.tag,editorVerified:false}));
 }finally{await client.close();await relay.close();}

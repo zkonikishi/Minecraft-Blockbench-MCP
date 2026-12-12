@@ -168,3 +168,70 @@ test('task catalog covers every supported editor tool across modes without adver
     assert.deepEqual(catalog({...args,offset:first.nextOffset,limit:1},tools).tools,[all.tools[1]]);
   }
 });
+
+test('0.5 planner, JSON feedback and build gates share only the active editor project',async t=>{
+ const r=createRuntime();
+ const globals={Project:{name:'crate',uuid:'first'},Format:{id:'free'},Mode:{selected:{id:'edit'}},
+   Blockbench:{version:'5.2.4'},Cube:{all:[]},Group:{all:[]},Texture:{all:[]},Animation:{all:[]},Mesh:{all:[]}};
+ for(const [key,value] of Object.entries(globals)){
+   const old=Object.getOwnPropertyDescriptor(globalThis,key);
+   t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+   globalThis[key]=value;
+ }
+ const plan={subject:'crate',kind:'prop',parts:['box','lid','frame_trim','corner_bracket','hinge','latch','handle','feet','plank_band','nail']};
+ const thin=await r.call('anim_plan_model',{...plan,parts:['box']});
+ assert(thin.isError);assert.match(thin.content[0].text,/Plan too thin/);
+ const accepted=await r.call('anim_plan_model',plan);
+ assert(!accepted.isError,accepted.content[0].text);
+ assert.match(accepted.content[0].text,/PLAN ACCEPTED/);
+ assert.match(accepted.content[0].text,/NEXT:/);
+ const check=content(await r.call('anim_check_model',{}));
+ assert(check.progress);assert(check.next);assert.equal(check.cubes,0);
+ const blocked=await r.call('anim_add_cubes',{cubes:Array(61).fill({from:[0,0,0],to:[1,1,1]})});
+ assert(blocked.isError);assert.match(blocked.content[0].text,/at most 60/);
+ assert.equal(globals.Cube.all.length,0);
+ globalThis.Project={name:'other',uuid:'other'};
+ const other=content(await r.call('anim_check_model',{}));
+ assert.equal(other.progress,undefined);
+ assert.equal(other.next,undefined);
+ assert.equal(globalThis.Project.mcp_plan,undefined);
+});
+
+test('integrated coach tools are discoverable in Chinese and guides explain the local tool namespace',async()=>{
+ const r=createRuntime(),tools=r.list();
+ for(const [query,name] of [['规划','anim_plan_model'],['倒角','anim_bevel_cubes']]){
+  assert(catalog({category:'model',query,limit:100},tools).tools.some(t=>t.name===name));
+ }
+ const guide=await r.call('anim_get_guide',{topic:'quickstart'});
+ assert(!guide.isError);
+ assert.match(guide.content[0].text,/anim_plan_model/);
+ assert.match(guide.content[0].text,/QUICKSTART/);
+ assert(!r.definitions.has('anim_find_references'));
+ assert(!r.definitions.has('anim_request_review'));
+});
+
+test('reconnect reuses validation without sharing mode, queue or visual baselines',async t=>{
+ const prev=globalThis.Project;
+ t.after(()=>{if(prev===undefined)delete globalThis.Project;else globalThis.Project=prev;});
+ globalThis.Project={uuid:'reconnect',view_mode:'textured'};
+ const a=createRuntime({desktop:true,advanced:true});
+ const b=createRuntime();
+ assert.equal(content(await a.call('mc_status')).mode,'desktop');
+ assert.equal(content(await b.call('mc_status')).mode,'web');
+ assert(a.definitions.has('anim_execute_script'));
+ assert(!b.definitions.has('anim_execute_script'));
+ assert.notEqual(a.definitions.get('craft_capture_views').execute,b.definitions.get('craft_capture_views').execute);
+ for(const r of [a,b]){
+   const bad=await r.call('anim_get_guide',{topic:'not-a-topic'});
+   assert(bad.isError);assert.match(bad.content[0].text,/allowed values/);
+   assert(!(await r.call('anim_get_guide',{topic:'prop'})).isError);
+   r.definitions.set('craft_capture_views',{execute:()=>({content:[{type:'image',mimeType:'image/png',data:'one'}]})});
+ }
+ const save={operation:'save',key:'same',capture:{views:['iso']}};
+ assert(!(await a.call('mc_visual_compare',save)).isError);
+ a.stop();
+ assert((await a.call('mc_status')).isError);
+ assert((await b.call('mc_visual_compare',{operation:'compare',key:'same'})).isError);
+ assert(!(await b.call('mc_visual_compare',save)).isError);
+ assert(!(await b.call('mc_status')).isError);
+});

@@ -1,6 +1,14 @@
-# 1.2.0-dev.0：建模、诊断与升级兼容性
+# 1.2.0：建模、诊断与升级兼容性
 
-基线 v1.1.1；当前为本地开发版本，不代表新 Release 或实机验收。
+基线 v1.1.1；1.2.0 为未发布的本地构建。
+
+## 2026-12-12：BetterModel 自动 UV 换算
+
+直接调用 `mc_export_engine_variants`（参数 `{}`），无需先改工程。插件在 BetterModel 副本上按两个轴分别换算逐面 UV，独立 ModelEngine 副本保留原值。整模 `mc_export_bbmodel` 的 bettermodel / both 和集合 `mc_export_collection` 的 bettermodel 也默认换算。单文件 both 只提供一套换算后的坐标。使用 `remap_uv: false` 关闭换算，原始审计仍会报告不匹配。检查 `report.uvRemaps` 与 `report.ok`；若一张贴图还用于盒式 UV、网格或有无效面，不对它做部分换算。详见[导出规则](WORKFLOW-TOOLS.md#automatic-uv-export)。
+
+Windows / Node 24：类型检查、102 项项目测试、194 项上游适配测试、1057 项 Jason 测试通过。用 12 月 2 日保留的真实导出模型离线回放：13 个方块共 78 面从 256×256 换算至 128×128，BetterModel 与手工修正版、ModelEngine 与未换算对照的模型 JSON 分别一致，贴图内容未变。该回放没有重新启动图形客户端；下文是旧开发版和手工修正版的历史记录。
+
+## 1.2.0-dev.0 开发记录
 
 | 来源 | 本次取舍 |
 | --- | --- |

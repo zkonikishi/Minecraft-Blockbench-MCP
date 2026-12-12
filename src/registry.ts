@@ -9,7 +9,7 @@ export type ToolDefinition = {
   validate?: (args: unknown) => Record<string, unknown>;
   projectChange?: boolean;
 };
-export const textResult = (value: unknown): ToolResult => ({content:[{type:'text',text:typeof value === 'string' ? value : JSON.stringify(value,null,2)}]});
+export const textResult = (value: unknown): ToolResult => ({content:[{type:'text',text:typeof value === 'string' ? value : JSON.stringify(value)}]});
 export const errorResult = (error: unknown): ToolResult => ({...textResult(error instanceof Error ? error.message : String(error)),isError:true});
 export function normalizeResult(value: unknown): ToolResult {
   if (value && typeof value === 'object' && 'content' in value && Array.isArray(value.content)) return value as ToolResult;
