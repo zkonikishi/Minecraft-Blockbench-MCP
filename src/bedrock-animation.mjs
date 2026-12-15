@@ -1,7 +1,6 @@
 // Offline bone animation export. No project scripts or Molang expressions run.
 import {readFileSync,statSync,writeFileSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {isYsmEntry} from '../scripts/ysm-entry.mjs';
 import {upgradeToV5} from '../vendor/jason/headless/document/legacy.ts';
 import {compileBedrockAnimations} from '../vendor/jason/headless/formats/bedrock-animation.ts';
 
@@ -54,7 +53,7 @@ export function exportBedrock(raw,requested=[]){
  return {animation,summary:{clips:unique.length,renamed,keys:written,omittedKeys,globalRotations,boneTransformsOnly:true}};
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isYsmEntry(import.meta)){
  try{
   const [input,output,...clips]=process.argv.slice(2);
   if(!/\.bbmodel$/i.test(input)||!/\.animation\.json$/i.test(output))throw Error('Usage: bedrock-animation.mjs INPUT.bbmodel NEW.animation.json [NAME_OR_UUID ...]');

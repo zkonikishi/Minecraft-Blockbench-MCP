@@ -399,8 +399,15 @@ test('1.57 standalone staging copies only converter files; single, batch, cache 
  const play=join(target,results[0],'PLAY.bbmodel');
  const clip=join(base,'new.animation.json');
  const {spawnSync}=await import('node:child_process');
- const exportClip=()=>spawnSync(process.execPath,[codec,play,clip,'idle'],{encoding:'utf8'});
+ // Exercise a non-canonical argv path on every platform, including Windows.
+ const {symlink}=await import('node:fs/promises');
+ const alias=join(base,'linked scripts');
+ await symlink(join(out,'scripts'),alias,process.platform==='win32'?'junction':'dir');
+ const exportClip=()=>spawnSync(process.execPath,[join(alias,'bedrock-animation.mjs'),play,clip,'idle'],{encoding:'utf8'});
  const exported=exportClip();assert.equal(exported.status,0,exported.stderr);
+ assert.equal(JSON.parse(exported.stdout).clips,1);
+ const invalid=spawnSync(process.execPath,[join(alias,'ysm-drop.mjs'),join(input,'missing.ysm')],{encoding:'utf8'});
+ assert.equal(invalid.status,1,invalid.stderr);
  assert.deepEqual(JSON.parse(await readFile(clip,'utf8')).animations.idle.bones.body.rotation['1.0'],[0,15,0]);
  assert.equal(exportClip().status,1);
  const frame={channel:'rotation',time:.7917,interpolation:'linear',data_points:[{x:12,y:-13,z:14}]};

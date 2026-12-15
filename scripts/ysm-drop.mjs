@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {lstat,mkdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isYsmEntry} from './ysm-entry.mjs';
 import {exportYsm} from '../src/converters/ysm/export.mjs';
 import {exportBatch} from '../src/converters/ysm/batch.mjs';
 
@@ -43,7 +44,7 @@ export async function dropFiles(files,out,log=console.log,warn=console.error){
  return failed?1:0;
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isYsmEntry(import.meta)){
  try{
   const files=process.argv.length>2?process.argv.slice(2):chooseFiles();
   process.exitCode=await dropFiles(files,fileURLToPath(new URL('../导出/',import.meta.url)));

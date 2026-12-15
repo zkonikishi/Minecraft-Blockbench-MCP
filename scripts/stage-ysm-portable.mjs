@@ -3,6 +3,7 @@
 import {lstat,readFile,writeFile,mkdir} from 'node:fs/promises';
 import {dirname,resolve,join,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isYsmEntry} from './ysm-entry.mjs';
 import {bedrockBundle} from './build-bedrock.mjs';
 import {createHash} from 'node:crypto';
 
@@ -17,7 +18,7 @@ const source='https://nodejs.org/dist/v'+version+'/node-v'+version+'-win-x64.zip
 const converters=('batch-job batch bindings blend compare controllers curve diagnostics edit-volumes export expressions '+
  'folder framing index json metrics model motion parse particles physics play-index playback pose presentation '+
  'preview-model replay rig-check scene split state-links viewer worker').split(' ');
-const allow=['LICENSE','THIRD_PARTY_NOTICES.md','docs/FX-REFERENCE.md','scripts/ysm-drop.mjs','scripts/ysm-export.mjs',
+const allow=['LICENSE','THIRD_PARTY_NOTICES.md','docs/FX-REFERENCE.md','scripts/ysm-entry.mjs','scripts/ysm-drop.mjs','scripts/ysm-export.mjs',
  ...converters.map(n=>'src/converters/ysm/'+n+'.mjs'),
  ...['LICENSE.txt','provenance.json','YSMParser.js','YSMParser.wasm'].map(n=>'vendor/ysmparser/'+n)];
 
@@ -83,7 +84,7 @@ export async function stageConverter(output,runtime){
  return {output,version:pkg.version,files:lines.length+1,runtime:runtime?version:null};
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isYsmEntry(import.meta)){
  if(process.argv.length!==4)throw Error('Usage: node scripts/stage-ysm-portable.mjs NEW_OUTPUT VERIFIED_NODE_WIN_X64_DIR');
  console.log(JSON.stringify(await stageConverter(process.argv[2],process.argv[3])));
 }
