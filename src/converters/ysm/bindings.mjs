@@ -9,7 +9,13 @@ export function modelBinding(jsons,modelPath){
    const all=player.animation??{};
    const animationFiles=typeof all==='string'?[all]:role==='arm'&&all.arm?[all.arm]:Object.entries(all).filter(([key])=>key!=='arm').map(([,value])=>value).filter(v=>typeof v==='string');
    const candidates=Array.isArray(player.texture)?player.texture:[];
-   const selected=candidates.find(t=>t.name===config.properties?.default_texture)??candidates[0];
+   const preferred=config.properties?.default_texture;
+   const matches=typeof preferred==='string'&&preferred?candidates.filter(t=>{
+    const file=typeof t?.uv==='string'?t.uv.split('/').at(-1):'';
+    return file===preferred||file.replace(/\.png$/i,'')===preferred;
+   }):[];
+   const selected=(preferred&&candidates.find(t=>t?.name===preferred))||
+      (matches.length===1?matches[0]:candidates[0]);
    return {role,animationFiles,texture:typeof player.texture==='string'?player.texture:selected?.uv,source:'ysm.json/files/player'};
   }
  }

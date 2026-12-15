@@ -1,5 +1,7 @@
 # MCP 任务目录 / Task catalog
 
+[1.57.0 一键转换与预览分卷](FX-REFERENCE.md)：`mc_ysm_export` 返回 `play`、`catalog`、`playClips` 和 `playVolumes`（主模型有动作时）。`page:{output,section:"play",clip:"walk"}` 查预览文件或未收录原因。`section:"clips"` 仍查编辑卷。
+
 [1.56.0 使用说明](1.51-1.56.md)：mc_ysm_export（收件箱、批量、分页及对照）、mc_ysm_director（重放和采样）、mc_ysm_fx、mc_blockbench_52（能力查询及原生编辑）、mc_quality_pass（足部接触和 UV）。[一键还原与预览](YSM-51.md)
 
 [批量建模](BUILD-1.9.md)：/mcp/compact/build 提供 mc_build_batch。默认只预检，commit:true 才写入。

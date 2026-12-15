@@ -1,6 +1,8 @@
 @echo off
 setlocal DisableDelayedExpansion
-chcp 65001 >nul
+"%SystemRoot%\System32\chcp.com" 65001 >nul
+set "runner=node"
+if exist "%~dp0runtime\node.exe" set "runner=%~dp0runtime\node.exe"
 set "ROOT=%~dp0"
 set "HOME_MCP=%~dp0..\Blockbench-MCP-local"
 if defined BLOCKBENCH_MCP_HOME set "HOME_MCP=%BLOCKBENCH_MCP_HOME%"
@@ -21,7 +23,7 @@ if errorlevel 2 (set "ACTION=status"&goto run)
 set "ACTION=install"
 if exist "%HOME_MCP%\active.json" set "ACTION=upgrade"
 :run
-node "%ROOT%scripts\manage.mjs" "%ACTION%" "%HOME_MCP%"
+"%runner%" "%ROOT%scripts\manage.mjs" "%ACTION%" "%HOME_MCP%"
 set "RC=%errorlevel%"
 pause
 exit /b %RC%

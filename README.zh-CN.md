@@ -1,12 +1,13 @@
 # Minecraft Blockbench MCP
 
-**1.56.0 正式版** · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md) · [YSM 导出与 Blockbench 5.2](docs/YSM-51.md)
+**1.57.0 正式版** · [YSM 一键转 BBModel 与动作分卷](docs/FX-REFERENCE.md) · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md)
 
 **未做 Minecraft 游戏内实测。** 已在 Blockbench 5.2.4 桌面版核对部分动作。原件可逐字节恢复不等于游戏内物理、音效、粒子或着色完全一致。公开 Web 编辑器尚未完成端到端验收。
 
 - Windows x64 推荐完整解压 `Windows-x64-Portable.zip`，内含 Node.js 24.24.0 和生产依赖。已有 Node.js 22+ 可用 `Windows-offline.zip`；精简 `Windows.zip` 需要本机 Node.js，安装 MCP 还需 npm。不要在前两种包内运行 `npm ci`。
-- 单个 YSM 拖到 `YSM-Export.cmd`，文件夹拖到 `YSM-Batch.cmd`。无需中继或令牌。**优先打开 `EDIT.bbmodel`，没有则打开 `OPEN.bbmodel`。** 大工程一次开一卷，修改另存。完整工程保留原件和跨动作控制器，请勿公开私有资源。
+- **只转 YSM**：下载 `YSM-to-BBModel-1.57.0-Windows-x64.zip` 并完整解压，拖文件或文件夹到 `一键转换.cmd`。完整 MCP 包中相同入口是 `YSM-Drop.cmd`，结果写在工具旁的 `导出/`。不需要游戏、Mod、中继或令牌。想输出到输入文件旁，可用完整包的 `YSM-Export.cmd` 或 `YSM-Batch.cmd`。
 - `FX.html` 可预览人物、发射点、参考帧差异及动作分卷。将实测的 `*.reference.json` 放在完整工程旁，拖到 `YSM-Compare.cmd` 按文件哈希核对。不会自动采集游戏数据。
+- **看动作**：用浏览器离线打开 `PLAY.html`，按名称、别名或 UUID 查找。在 Blockbench 中打开 `PLAY.bbmodel` 或对应分卷，进入动画模式播放。仅收录可用的数值轨道，不执行脚本或特效。**做编辑**：优先打开 `EDIT.bbmodel`，没有则打开 `OPEN.bbmodel`。每次开一卷，修改请另存，保留原件并勿公开私有素材。
 - MCP 安装、升级、校验、回滚用 `Blockbench-Manager.cmd`。将私有 `.env` 放在安装目录的 `active.json` 旁。切换版本后，重新载入管理器显示的插件并重启中继。本版还包含原生网格编辑、足部接触校正、UV 检查、精简响应和批量续跑。
 
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)

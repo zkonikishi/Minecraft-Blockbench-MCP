@@ -5,3 +5,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Local YSM inputs and generated projects contain private source assets.
+/导出/
+*.ysm
+*.ysm-export-*/
+YSM-Batch/

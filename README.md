@@ -1,12 +1,13 @@
 # Minecraft Blockbench MCP
 
-**1.56.0 stable** · [1.51–1.56 guide and limits](docs/1.51-1.56.md) · [YSM / Blockbench 5.2](docs/YSM-51.md)
+**1.57.0 stable** · [YSM → BBModel: one-click conversion and animation volumes](docs/FX-REFERENCE.md#english) · [1.51–1.56 guide and limits](docs/1.51-1.56.md)
 
 **Not tested in Minecraft.** Selected poses were checked in Blockbench 5.2.4 desktop. Byte-exact source recovery does not guarantee in-game physics, sound, particles or shading. End-to-end testing in the public Web editor is still pending.
 
 - Windows x64: fully extract `Windows-x64-Portable.zip` for bundled Node.js 24.24.0 and runtime dependencies. With Node.js 22+ already installed, use `Windows-offline.zip`. The smaller `Windows.zip` requires local Node.js and, for MCP installation, npm. Do not run `npm ci` inside either bundled package.
-- Drop a YSM file on `YSM-Export.cmd` or a folder on `YSM-Batch.cmd`. No relay or token required. **Open `EDIT.bbmodel` if present, otherwise `OPEN.bbmodel`.** Open one volume at a time and save edits separately. The full project keeps the original and cross-clip controllers; keep private assets local.
+- **Just converting YSM?** Extract `YSM-to-BBModel-1.57.0-Windows-x64.zip` and drop files or a folder onto its single `.cmd` launcher. In the full MCP package use `YSM-Drop.cmd`. Results go under `导出/`. No game, mod, relay or token required. For output next to the input, use `YSM-Export.cmd` or `YSM-Batch.cmd` in the full package.
 - `FX.html` shows the character, emitter estimates, reference frame differences and clip volumes. Place measured `*.reference.json` files next to the original project and drop them on `YSM-Compare.cmd` for hash-bound comparison. This does not record gameplay.
+- **Preview:** search `PLAY.html` by action name, label or UUID. Open `PLAY.bbmodel` or the listed volume in Animate mode. Only numeric tracks are included; scripts and effects are not replayed. **Edit:** open `EDIT.bbmodel` when present, otherwise `OPEN.bbmodel`. Open one volume at a time, save separately and keep private originals local.
 - For MCP run `Blockbench-Manager.cmd`: 1 install/upgrade, 2 verify and locate the plugin, 3 roll back, 4 start the relay, 5 check the connection. Keep your private `.env` next to `active.json`. Reload the matching plugin and restart the relay after switching. This release adds native mesh edits, stance correction, UV checks, compact replies and resumable batches.
 
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)

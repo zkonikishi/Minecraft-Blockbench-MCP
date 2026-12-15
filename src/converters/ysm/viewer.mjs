@@ -4,7 +4,7 @@ import {resolveParticles,previewDefaults} from './expressions.mjs';
 
 // Only inert numeric coordinates and plain labels enter the standalone viewer.
 // Model expressions and filenames are never inserted into executable HTML.
-export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers=new Map(),scene=null,edits=[]){
+export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers=new Map(),scene=null,edits=[],playIndex){
  Object.assign(motionStats,{poseResolved:0,poseChanged:0,poseFallback:0,absolute:0,parsed:0,directed:0,scatter:0,stationary:0});
  const clips=new Map(),contexts=new Map();
  Object.assign(counts,{literal:0,computed:0,context:0,pivot:0,conditional:0,unknown:0,capped:0});
@@ -71,6 +71,10 @@ export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers
   }
  }
  const body=JSON.stringify(scene).replaceAll('<','\\u003c');
+ if(playIndex){
+  const locations=new Map(playIndex.clips.map(c=>[c.uuid,c.file]));
+  for(const row of rows)if(row.model===playIndex.full&&locations.has(row.uuid))row.play=locations.get(row.uuid);
+ }
  if(edits.length){
   const volumes=new Map(edits.map(m=>[m.full,new Map(m.clips.map(c=>[c.uuid,c.file]))]));
   for(const r of rows){
@@ -85,45 +89,114 @@ export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10151e;color:#eef4f9;font:15px system-ui,sans-serif}
 main{margin:4vh auto;padding:0 20px;max-width:960px}small,footer{color:#a1b2c9}h1{font-size:26px;margin:6px 0 20px}
-section{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:inherit;background:#253246;border:1px solid #435774;border-radius:8px;padding:9px 14px;max-width:100%}
+section{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select,input[type=search]{font:inherit;color:inherit;background:#253246;border:1px solid #435774;border-radius:8px;padding:9px 14px;max-width:100%}
 button{cursor:pointer;background:#80e5c6;color:#10151e;font-weight:600}canvas{display:block;width:100%;margin:16px 0;border:1px solid #374457;border-radius:14px}
-#time{flex:1;accent-color:#80e5c6;min-width:120px}output{font-variant-numeric:tabular-nums}#legend{margin:14px 0;overflow-wrap:anywhere}
+section+section{margin-top:10px}#findClip,#clip{min-width:0;flex:1 1 280px}button:disabled{opacity:.6;cursor:default}label{max-width:100%}input[type=file]{max-width:100%}#volume,output{overflow-wrap:anywhere}#time{flex:1;accent-color:#80e5c6;min-width:120px}output{font-variant-numeric:tabular-nums}#legend{margin:14px 0;overflow-wrap:anywhere}
 </style>
 <main><small>BLOCKBENCH MCP　/　YSM</small><h1>人物与特效时间轴</h1>
-<section><select id="clip" aria-label="动作"></select><select id="view" aria-label="视角"><option>斜视</option><option>正视</option><option>俯视</option><option>侧视</option></select><label><input id="estimate" type="checkbox" checked> 包含估算</label><label><input id="motion" type="checkbox" checked> 运动估算</label><label><input id="follow" type="checkbox" checked> 骨骼跟随</label><span id="stats"></span></section>
-<section><label><input type="checkbox" id="actor" checked> 人物</label><label><input type="checkbox" id="drive"> 外部驱动（估算）</label><label><input type="checkbox" id="center"> 聚焦人物</label><select id="speed" aria-label="播放速度"><option value=".25">¼ ×</option><option value=".5">½ ×</option><option value="1" selected>1 ×</option><option value="2">2 ×</option></select><output id="rig" aria-live="polite"></output></section>
+<section><input type="search" id="findClip" placeholder="查找动作名、别名或 UUID，回车定位" aria-label="查找动作"><button id="jumpClip" disabled>定位 / 下一项</button><output id="matchCount" aria-live="polite"></output></section>
+<section><select id="clip" aria-label="动作"></select><select id="view" aria-label="视角"><option>斜视</option><option>正视</option><option>俯视</option><option>侧视</option><option>背视</option></select><label><input id="estimate" type="checkbox" checked> 包含估算</label><label><input id="motion" type="checkbox" checked> 运动估算</label><label><input id="follow" type="checkbox" checked> 骨骼跟随</label><span id="stats"></span></section>
+<section><label><input type="checkbox" id="actor" checked> 人物</label><label><input type="checkbox" id="drive"> 外部驱动（估算）</label><select id="center" aria-label="取景方式"><option value="auto">自动取景</option><option value="actor">聚焦人物</option><option value="all">包含全部特效</option></select><select id="speed" aria-label="播放速度"><option value=".25">¼ ×</option><option value=".5">½ ×</option><option value="1" selected>1 ×</option><option value="2">2 ×</option></select><output id="rig" aria-live="polite"></output></section>
+<section><button id="preview" hidden>默认展示</button><select id="skin" aria-label="人物贴图" hidden></select><label id="layerControl" hidden><input id="layers" type="checkbox" checked> 应用前置隐藏（估算）</label><small id="display"></small></section>
 <div id="volume" aria-live="polite"></div>\n<canvas width="1440" height="700" id="plot"></canvas>
 <section><button id="play">播放</button><button id="back" aria-label="上一帧">− 帧</button><button id="next" aria-label="下一帧">+ 帧</button><input type="range" id="time" min="0" max="1" step="0.001" value="0" aria-label="时间"><output id="now"></output></section>
-<div id="legend"></div><section><button id="snap">保存帧</button><label>本地参考 <input type="file" id="photo" accept="image/png,image/jpeg"></label><button id="diff">差异图</button><button id="restore">还原画面</button><output id="diffResult" aria-live="polite"></output></section><section><button id="verify">检查画面</button><output id="check" aria-live="polite"></output></section><footer>运动估算：按 20 步/秒、最多 5 秒，每次最多绘制 8 个采样点。跟随按当前动作发射时刻估算，空心表示位置估算，未识别运动参数的点按发射位置显示。固定朝向单独显示。人物为单动作近似预览，未解析通道沿用静态姿态。外部驱动含示例或指定输入，不代表原作。不执行模型脚本，不模拟碰撞、风力、玩家转身与触发条件。</footer></main>
+<section><button id="saveModel" disabled>保存动作副本 · bbmodel</button><small>仅当前可预览的几何、贴图与数值动作，不含脚本、控制器和特效。完整工程请保留 OPEN.bbmodel。</small></section><output id="modelStatus" aria-live="polite"></output>
+<div id="legend"></div><section><button id="snap">保存帧</button><label>本地参考 <input type="file" id="photo" accept="image/png,image/jpeg"></label><button id="diff">差异图</button><button id="restore">还原画面</button><output id="diffResult" aria-live="polite"></output></section><section><button id="verify">检查画面</button><output id="check" aria-live="polite"></output></section><footer>运动估算：按 20 步/秒、最多 5 秒，每次最多绘制 8 个采样点。跟随按当前动作发射时刻估算，空心表示位置估算，未识别运动参数的点按发射位置显示。固定朝向单独显示。人物为单动作近似预览，未解析通道沿用静态姿态。前置隐藏仅估算循环前置动作的恒定零缩放，可关闭；不会改写工程。取景按动作采样，不保证覆盖所有瞬时位移。外部驱动含示例或指定输入，不代表原作。不执行模型脚本，不模拟碰撞、风力、玩家转身与触发条件。</footer></main>
 <script>
 'use strict';
 const rows=${data},el=id=>document.getElementById(id),sel=el('clip'),view=el('view'),time=el('time'),play=el('play'),ctx=el('plot').getContext('2d');
 ${actorFunctions()}
 const mainScene=${body},rigs=new Map();
-if(mainScene)for(const rig of [mainScene,...mainScene.parts]){
+if(mainScene)for(const rig of [mainScene,...(mainScene.parts??[])]){
+ rig.skin=0;rig.variants??=[];rig.hidden??=[];
  rig.index=new Map(rig.clips.map(c=>[c.id,c]));rigs.set(rig.path,rig);
 }
 let scene=null;
 let render=null,clip=null;
 ${particleAt.toString()}\nlet pts=[],duration=1,playing=false,last=0,colors=new Map(),zoom=1,cx=0,cy=0;
-for(const c of rows)sel.add(new Option(c.name+'  /  '+(c.absolute?'固定朝向':'跟随朝向')+'  ·  '+c.model+'  ·  '+c.data.length));
+for(const c of rows){
+ const title=rigs.get(c.model)?.index.get(c.uuid)?.title;
+ sel.add(new Option(c.name+'  /  '+(title?title+' · ':'')+(c.absolute?'固定朝向':'跟随朝向')+'  ·  '+c.model+'  ·  '+c.data.length));
+}
+const search=el('findClip'),found=el('matchCount');
+let matches=[],cursor=-1;
+search.oninput=()=>{
+ const q=search.value.trim().toLowerCase();
+ matches=[];cursor=-1;
+ if(!q){found.textContent='';el('jumpClip').disabled=true;return;}
+ const exact=[],others=[];
+ for(const [i,c] of rows.entries()){
+  const values=[c.name,c.uuid,rigs.get(c.model)?.index.get(c.uuid)?.title].filter(Boolean).map(s=>s.toLowerCase());
+  if(values.includes(q))exact.push(i);
+  else if(values.some(s=>s.includes(q)))others.push(i);
+ }
+ matches=exact.concat(others);
+ found.textContent=matches.length?'匹配 '+matches.length+' 项':'没有匹配的动作';
+ el('jumpClip').disabled=!matches.length;
+};
+el('jumpClip').onclick=()=>{
+ if(!matches.length)return;
+ stopPlayback();cursor=(cursor+1)%matches.length;sel.selectedIndex=matches[cursor];
+ found.textContent=(cursor+1)+' / '+matches.length;
+ choose(true);
+};
+search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();el('jumpClip').click();}};
+const first=mainScene?.preview?rows.findIndex(c=>c.model===mainScene.path&&c.uuid===mainScene.preview):-1;
+if(first>=0){
+ el('preview').hidden=false;
+ el('preview').onclick=()=>{
+  stopPlayback();sel.selectedIndex=first;view.selectedIndex=1;
+  if(mainScene.skin){mainScene.skin=0;mainScene.boxes=null;el('skin').selectedIndex=0;}
+  el('actor').checked=true;el('layers').checked=true;el('center').value='auto';choose(true);
+ };
+ sel.selectedIndex=first;view.selectedIndex=1;
+}
+const wanted=new URLSearchParams(location.hash.slice(1)).get('clip');
+if(wanted&&mainScene){
+ const pos=rows.findIndex(r=>r.model===mainScene.path&&r.uuid===wanted);
+ if(pos>=0){sel.selectedIndex=pos;view.selectedIndex=1;}
+}
+el('skin').onchange=()=>{
+ if(!scene)return;
+ scene.skin=el('skin').selectedIndex;scene.boxes=null;
+ choose(false);
+};
+function layerHides(){return el('layers').checked?scene.hidden:[];}
 function project([x,y,z]){
  switch(view.selectedIndex){
   case 1:return [x,-y];
   case 2:return [x,z];
   case 3:return [z,-y];
+  case 4:return [-x,-y];
   default:return [.866*(x-z),-.4*(x+z)-y];
  }
 }
 function choose(reset){
- el('check').textContent='';
+ el('check').textContent='';el('diffResult').textContent='';
  const row=rows[sel.selectedIndex]||{data:[],unknown:0};
- el('volume').textContent=row.edit===undefined?'':row.edit===null?'未自动分卷 · 可按 UUID 单独提取：'+row.uuid:'此动作的编辑卷：'+row.edit+' · 一次只开一卷，控制器见完整工程';
- scene=rigs.get(row.model);clip=scene?.index.get(row.uuid);
+ const edit=row.edit===undefined?'':row.edit===null?'无编辑卷 · 可按 UUID 单独提取：'+row.uuid:'编辑卷：'+row.edit;
+ const playFile=row.play===undefined?'':row.play===null?'原动作见 OPEN.bbmodel':'预览卷：'+row.play;
+ el('volume').textContent=[playFile,edit].filter(Boolean).join(' · ');
+ const rig=rigs.get(row.model);
+ if(scene!==rig){
+  const picker=el('skin');picker.replaceChildren();
+  picker.hidden=!rig?.variants.length;
+  if(!picker.hidden){
+   picker.add(new Option('贴图 1 · 工程'));
+   for(let i=0;i<rig.variants.length;i++)picker.add(new Option('贴图 '+(i+2)));
+   picker.selectedIndex=rig.skin;
+  }
+ }
+ scene=rig;clip=scene?.index.get(row.uuid);
+ el('layerControl').hidden=!scene?.hidden.length;
+ el('display').textContent=clip&&scene.preview===clip.id?'配置指定的展示动作':clip?.title??'';
  if(clip&&!clip.ready){
-  for(const track of clip.tracks)track[2]=track[2].map(k=>({time:k[0],interpolation:['linear','step','catmullrom'][k[4]??0],data_points:k.length>5?[k.slice(1,4),k.slice(5,8)]:[k.slice(1,4)]}));
+  for(const track of clip.tracks)track[2]=unpackKeys(track[2]);
   clip.ready=true;
  }
+ const playable=clip?.tracks.some(t=>!t[3]||el('drive').checked);
+ el('saveModel').disabled=!playable||!!scene?.limit.groups||!!scene?.limit.cubes;
+ el('modelStatus').textContent=clip&&!playable?'没有可导出的数值轨道。请查看原工程或外部驱动选项。':'';
  render=scene?.render;
  const show=!!clip&&el("actor").checked;
  const moving=el('motion').checked,est=el('estimate').checked;
@@ -148,14 +221,18 @@ function choose(reset){
   pts.push({t,origin,type,estimated,m,life,count,seed});end=Math.max(end,t+life);
  }
  if(clip)end=Math.max(end,clip.length);
+ let focused=false;
  if(show){
-  if(el("center").checked){lo=hi=bottom=top=0;}
-  for(const x of [-16,16])for(const y of [-4,38])for(const z of [-9,9])bounds([x,y,z]);
+  const palette=new Float32Array(scene.groups.length*16),drive=el('drive').checked,hidden=layerHides();
+  const box=actorBounds(scene.boxes??=actorBoxes(scene.cubes),clip,
+    t=>framePalette(scene.groups,clip,t,drive,palette,hidden),project);
+  const framing=frameChoice(box,pts.length?[lo,hi,bottom,top]:null,el('center').value);
+  [lo,hi,bottom,top]=framing.box;focused=framing.focused;
  }
  zoom=Math.min(1250/Math.max(.1,hi-lo),530/Math.max(.1,top-bottom));
  cx=(lo+hi)/2;cy=(bottom+top)/2;
- time.max=duration=end;if(reset)time.value=pts.length?pts[0].t+Math.min(.25,pts[0].life/2):0;
- el('stats').textContent='显示 '+pts.length+' · 含运动参数 '+(row.motion||0)+' · 本段计算 '+(row.computed||0)+' · 位置估算 '+(row.estimated||0)+' · 未解析或超限 '+row.unknown+' · 跟随位移 '+(row.followed||0)+' · 条件待定 '+(row.conditional||0);
+ time.max=duration=end;if(reset)time.value=pts.length&&sel.selectedIndex!==first?pts[0].t+Math.min(.25,pts[0].life/2):0;
+ el('stats').textContent=(focused?'远端特效在画面外，可选「包含全部特效」 · ':'')+'显示 '+pts.length+' · 含运动参数 '+(row.motion||0)+' · 本段计算 '+(row.computed||0)+' · 位置估算 '+(row.estimated||0)+' · 未解析或超限 '+row.unknown+' · 跟随位移 '+(row.followed||0)+' · 条件待定 '+(row.conditional||0);
  el('legend').replaceChildren();
  for(const [type,color] of colors){const label=document.createElement('span');label.textContent='● '+type+'　';label.style.color=color;el('legend').append(label);}
  draw();
@@ -165,8 +242,13 @@ function draw(){
  for(let x=20;x<1440;x+=40)for(let y=10;y<700;y+=40)ctx.fillRect(x,y,3,3);
  el('rig').textContent='';
  if(clip&&el('actor').checked&&scene.groups.length){
-  render=scene.render??=actorRenderer(scene,draw);
-  const status=render(ctx,clip,t,el('drive').checked,view.selectedIndex,cx,cy,zoom,project);
+  const rig=scene;
+  render=scene.render??=actorRenderer(scene,()=>{
+   if(scene!==rig)return;
+   choose(false);
+   if(!playing)automaticCheck();
+  });
+  const status=render(ctx,clip,t,el('drive').checked,view.selectedIndex,cx,cy,zoom,project,layerHides());
   el('rig').textContent=status+' · 外部通道 '+clip.driven+' · 未解析 '+clip.omitted+' · 音效标记 '+clip.audio.filter(v=>Math.abs(v-t)<.06).length;
  }
  let n=0,l=0,r=pts.length;
@@ -216,11 +298,16 @@ function verifyFrames(){
  }catch{output.textContent='无法读取预览像素';}
  finally{time.value=old;draw();}
 }
+function automaticCheck(){
+ if(scene?.cubes.length>8000||pts.length>5000){
+  el('check').textContent='大型场景 · 需要时点击「检查画面」';
+ }else verifyFrames();
+}
 el('verify').onclick=verifyFrames;
 let frame;function tick(ts){if(!playing)return;if(last)time.value=(Number(time.value)+(ts-last)*Number(el('speed').value)/1000)%duration;last=ts;draw();frame=requestAnimationFrame(tick);}
 play.onclick=()=>{playing=!playing;play.textContent=playing?'暂停':'播放';last=0;cancelAnimationFrame(frame);if(playing)frame=requestAnimationFrame(tick)};
 el('follow').onchange=()=>choose(false);el('motion').onchange=()=>choose(false);el('estimate').onchange=()=>choose(true);sel.onchange=()=>choose(true);view.onchange=()=>choose(false);time.oninput=draw;
-for(const id of ['center','actor','drive'])el(id).onchange=()=>choose(false);
+for(const id of ['center','actor','drive','layers'])el(id).onchange=()=>choose(false);
 for(const [id,n] of [['back',-1],['next',1]])el(id).onclick=()=>{
  if(playing)play.click();
  time.value=Number(time.value)+n/20;draw();
@@ -247,6 +334,17 @@ function pixelReview(ctx,canvas,image){
 }
 let reference=null;
 function stopPlayback(){if(playing)play.click();}
+el('saveModel').onclick=()=>{
+ stopPlayback();const info=el('modelStatus');
+ try{
+  const copy=previewModel(scene,clip,{drive:el('drive').checked,layers:el('layers').checked,skin:scene.skin});
+  const summary=copy.ysm_numeric_preview;
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));
+  a.href=url;a.download='preview-'+clip.label.replace(/[^a-zA-Z0-9_\u3400-\u9fff-]/g,'_').slice(0,60)+'.bbmodel';
+  try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  info.textContent='数值副本 · '+summary.keys+' 关键帧 · 采样曲线 '+summary.baked+' · 前置隐藏 '+summary.hidden+' · 未解析 '+summary.unresolved+' · 跳过驱动 '+summary.skippedDrive;
+ }catch(e){info.textContent=e.message;}
+};
 el('snap').onclick=()=>{
  stopPlayback();draw();
  const a=document.createElement('a');a.href=ctx.canvas.toDataURL('image/png');a.download='ysm-'+time.value+'.png';a.click();
@@ -274,6 +372,6 @@ el('diff').onclick=()=>{
  }catch(e){out.textContent=e.message;}
 };
 el('restore').onclick=()=>{draw();el('diffResult').textContent='';};
-choose(true);verifyFrames();
+choose(true);automaticCheck();
 </script></html>`;
 }

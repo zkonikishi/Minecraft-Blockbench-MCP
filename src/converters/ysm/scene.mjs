@@ -1,6 +1,9 @@
 import {ordered,interpolate,editorTime} from './curve.mjs';
 import {transform,rotation} from './pose.mjs';
 import {scalar} from './expressions.mjs';
+import {unpackKeys,splineRate,reviewKeys,previewMotion,previewModel} from './preview-model.mjs';
+import {presentationFor} from './presentation.mjs';
+import {cubePoints,textureCoverage,actorBoxes,actorBounds,frameChoice} from './framing.mjs';
 
 // Build an inert, bounded scene. Never place model expressions, filesystem
 // paths, controller code or unvalidated image URLs into the page.
@@ -37,7 +40,7 @@ export function sceneFor(model,source,extra,assets=[]){
   if(!n||n.visibility===false||!vec(n.origin))continue;
   if(groups.length>=8192){limit.groups++;continue;}
   const i=groups.length;ids.set(n.uuid,i);
-  groups.push([parent,n.origin,vec(n.rotation)?n.rotation:fallback]);
+  groups.push([parent,n.origin,vec(n.rotation)?n.rotation:fallback,n.uuid,String(n.name??'bone').slice(0,128)]);
   for(const child of n.children??[])pending.push([child,i]);
  }
  for(const c of model.elements){
@@ -45,14 +48,22 @@ export function sceneFor(model,source,extra,assets=[]){
   if(parent===undefined||parent<0||c.type!=='cube'||c.visibility===false||!vec(c.from)||!vec(c.to))continue;
   if(cubes.length>=30000){limit.cubes++;continue;}
   cubes.push([parent,c.from,c.to,vec(c.origin)?c.origin:fallback,vec(c.rotation)?c.rotation:fallback,
-   Number.isFinite(c.inflate)?c.inflate:0,faceUVs(c)]);
+   Number.isFinite(c.inflate)?c.inflate:0,faceUVs(c),c.uuid,
+   c.name===groups[parent][4]?null:String(c.name??'cube').slice(0,128)]);
  }
+ const {preview,labels,hidden,variants}=presentationFor(model,assets,ids);
+ const hide=new Set(hidden);
  let remaining=1000000;
  const ranked=Array.from(model.animations.slice(0,1024).entries());
- const priority=c=>/^(walk|run|idle|jump|sneak|fly|swim|sprint)([._$]|$)/i.test(c.name)?0:c.animators.effects?1:2;
+ if(preview){
+  const i=model.animations.findIndex(c=>c.uuid===preview);
+  if(i>=1024)ranked[1023]=[i,model.animations[i]];
+ }
+ const priority=c=>c.uuid===preview?-1:/^(walk|run|idle|jump|sneak|fly|swim|sprint)([._$]|$)/i.test(c.name)?0:c.animators.effects?1:2;
  ranked.sort((a,b)=>priority(a[1])-priority(b[1]));
  for(const [i,clip] of ranked){
-  const tracks=[],audio=[];
+  const tracks=[],audio=[],overrides=[];
+  const startLimited=limit.channels;
   let omitted=0,driven=0;
   const orig=source?.document.animations['animation.ysm_preview.'+i]?.bones;
   const demo=extra?.document.animations['animation.ysm_drive.'+i]?.bones;
@@ -62,6 +73,8 @@ export function sceneFor(model,source,extra,assets=[]){
     continue;
    }
    const g=ids.get(id);
+   // An explicit scale wins even if it is driven, unsupported or omitted.
+   if(hide.has(g)&&tr.keyframes.some(k=>k.channel==='scale'))overrides.push(g);
    if(g===undefined||tr.rotation_global){omitted++;continue;}
    for(const [channel,axis] of axes.entries()){
     const base=orig?.[tr.name]?.[axis],drive=demo?.[tr.name]?.[axis];
@@ -89,24 +102,29 @@ export function sceneFor(model,source,extra,assets=[]){
     }),!!drive]);
    }
   }
-  clips.push({id:clip.uuid,label:clip.name.slice(0,100),length:clip.length||0,loop:clip.loop==='loop',tracks,audio,omitted,driven});
+  clips.push({id:clip.uuid,label:clip.name.slice(0,100),length:clip.length||0,loop:clip.loop==='loop',hold:clip.loop==='hold',tracks,audio,omitted,driven,
+    limited:limit.channels>startLimited||undefined,title:labels.get(clip.uuid),overrides:overrides.length?overrides:undefined});
  }
  const tex=model.textures?.[0],texture=png(tex?.source);
  const name=tex?.name?.replace(/\.png$/i,'');
  const emissive=name?assets.find(a=>['textures/'+name+'_e.png','textures/'+name+'_emissive.png'].includes(a.path)):null;
- return {groups,cubes,clips,limit,texture,glow:emissive?png('data:image/png;base64,'+emissive.data):null,
+ return {groups,cubes,clips,limit,preview,hidden,variants,texture,glow:emissive?png('data:image/png;base64,'+emissive.data):null,
   size:[model.resolution?.width||64,model.resolution?.height||64]};
 }
 
 // Column-major affine palette: one 4x4 transform per bone, with the bind
 // origin subtracted. Coordinates entering this function are editor positions.
-export function framePalette(groups,clip,t,drive=true,buffer=new Float32Array(groups.length*16)){
+export function framePalette(groups,clip,t,drive=true,buffer=new Float32Array(groups.length*16),hidden=[]){
  const keys=new Map();
+ if(hidden.length){
+  const overrides=new Set(clip?.overrides);
+  for(const id of hidden)if(!overrides.has(id))keys.set(id*3+2,[0,0,0]);
+ }
  if(clip){
   if(clip.loop&&clip.length>0)t%=clip.length;
   for(const [id,axis,raw,example] of clip.tracks){
    if(example&&!drive)continue;
-   const list=Array.isArray(raw[0])?raw.map(k=>({time:k[0],interpolation:['linear','step','catmullrom'][k[4]??0],data_points:k.length>5?[k.slice(1,4),k.slice(5,8)]:[k.slice(1,4)]})):raw;
+   const list=unpackKeys(raw);
    const values=interpolate(list,editorTime(list,t),v=>v,true,clip.loop).slice();
    if(axis===0)values[0]*=-1;
    if(axis===1){values[0]*=-1;values[1]*=-1;}
@@ -129,7 +147,7 @@ export function framePalette(groups,clip,t,drive=true,buffer=new Float32Array(gr
  return buffer;
 }
 export function actorFunctions(){
- return [transform,rotation,editorTime,interpolate,framePalette,actorRenderer].map(fn=>{
+ return [transform,rotation,editorTime,interpolate,unpackKeys,splineRate,reviewKeys,previewMotion,previewModel,framePalette,cubePoints,textureCoverage,actorBoxes,actorBounds,frameChoice,actorRenderer].map(fn=>{
   const s=fn.toString();
   return s.startsWith('function ')?s:'const '+fn.name+'='+s+';';
  }).join('\n');
@@ -143,8 +161,8 @@ function actorRenderer(scene,refresh){
  canvas.width=1440;canvas.height=700;
  const palette=new Float32Array(groups.length*16);
  function fallback(reason){
-  return function(ctx,clip,t,drive,view,cx,cy,z,project){
-   framePalette(groups,clip,t,drive,palette);
+  return function(ctx,clip,t,drive,view,cx,cy,z,project,hidden){
+   framePalette(groups,clip,t,drive,palette,hidden);
    const points=[];
    ctx.lineWidth=2;ctx.strokeStyle='#94abc9';ctx.beginPath();
    for(const [i,[parent,o]] of groups.entries()){
@@ -183,6 +201,7 @@ function actorRenderer(scene,refresh){
     if(viewId==1)s=vec3(p.x,-p.y,p.z);
     if(viewId==2)s=vec3(p.x,p.z,-p.y);
     if(viewId==3)s=vec3(p.z,-p.y,-p.x);
+    if(viewId==4)s=vec3(-p.x,-p.y,-p.z);
     gl_Position=vec4((s.xy-camera.xy)*camera.z/vec2(720.,-350.),clamp(s.z/8192.,-.999,.999),1.);
     tex=uv;light=layer.y;
    }`);
@@ -204,10 +223,8 @@ function actorRenderer(scene,refresh){
   let offset=0;
   const faces=[[3,2,0,1],[6,7,5,4],[7,3,1,5],[2,6,4,0],[2,3,7,6],[4,5,1,0]];
   // Bit 0 selects x, bit 1 y, bit 2 z. UV ordering follows each face.
-  for(const [g,a,b,o,r,inflate,sides] of cubes){
-   const matrix=rotation(r,[1,1,1]);
-   const points=Array.from({length:8},(_,i)=>transform(matrix,o.map((v,j)=>
-     ((i&(1<<j))?b[j]+inflate:a[j]-inflate)-v)).map((v,j)=>v+o[j]));
+  for(const cube of cubes){
+   const g=cube[0],sides=cube[6],points=cubePoints(cube);
    for(let k=0;k<6;k++){
     if(!sides[k])continue;
     const [u,v,w,h,turn]=sides[k];
@@ -236,28 +253,47 @@ function actorRenderer(scene,refresh){
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.uniform1i(loc(key),unit);
   }
-  let skin=false,glow=false;
-  function image(unit,key,url,pixel){
-   texture(unit,key);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pixel));
-   if(!url)return;
-   const img=new Image();
-   img.onload=()=>{
-    if(Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))return;
+  texture(1,'skin');texture(2,'glowMap');
+  let skin=false,glow=false,selected=null,generation=0;
+  function useSkin(variant){
+   if(selected===variant)return;
+   selected=variant;skin=glow=false;
+   const current=++generation,masks=[];
+   function image(unit,url,pixel){
     gl.activeTexture(gl.TEXTURE0+unit);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-    if(unit===1)skin=true;else glow=true;
-    refresh();
-   };
-   img.src=url;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pixel));
+    if(!url)return;
+    const img=new Image();
+    img.onload=()=>{
+     if(current!==generation||Math.max(img.width,img.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))return;
+     gl.activeTexture(gl.TEXTURE0+unit);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+     if(unit===1)skin=true;else glow=true;
+     if(img.width*img.height<=4194304){
+      try{
+       const tmp=document.createElement('canvas');tmp.width=img.width;tmp.height=img.height;
+       const ctx=tmp.getContext('2d');ctx.drawImage(img,0,0);
+       masks[unit]=textureCoverage(cubes,size,img.width,img.height,ctx.getImageData(0,0,img.width,img.height).data);
+       tmp.width=tmp.height=0;
+      }catch{/* Keep the conservative full geometry bounds. */}
+     }
+     if(masks[1]&&(!variant.glow||masks[2])){
+      const mask=masks[2]?masks[1].map((v,i)=>v||masks[2][i]):masks[1];
+      scene.boxes=actorBoxes(cubes,mask);
+     }
+     refresh();
+    };
+    img.src=url;
+   }
+   image(1,variant.texture,[153,177,193,255]);image(2,variant.glow,[0,0,0,0]);
   }
-  image(1,'skin',scene.texture,[153,177,193,255]);image(2,'glowMap',scene.glow,[0,0,0,0]);
   texture(0,'bones');
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   const camera=loc('camera'),viewId=loc('viewId');
   gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,4,groups.length);
-  return function(ctx,clip,t,drive,view,cx,cy,z){
-   framePalette(groups,clip,t,drive,palette);
+  return function(ctx,clip,t,drive,view,cx,cy,z,project,hidden){
+   useSkin(scene.variants[scene.skin-1]??scene);
+   framePalette(groups,clip,t,drive,palette,hidden);
    gl.activeTexture(gl.TEXTURE0);
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4,groups.length,gl.RGBA,gl.FLOAT,palette);
    gl.uniform3f(camera,cx,cy,z);gl.uniform1i(viewId,view);

@@ -10,7 +10,8 @@ const manifest=JSON.parse(await readFile(join(root,'manifest.json'),'utf8'));
 // Files a release must carry: the bundle, the distributed licenses/checksums that
 // build.mjs emits into dist/, and the third-party notices the bundle relies on.
 const required=[
- 'Blockbench-Manager.cmd','scripts/manage.mjs','docs/1.51-1.56.md',
+ 'Blockbench-Manager.cmd','YSM-Drop.cmd','scripts/ysm-drop.mjs','scripts/stage-ysm-portable.mjs','scripts/manage.mjs','docs/1.51-1.56.md',
+ 'docs/FX-REFERENCE.md','src/converters/ysm/playback.mjs','src/converters/ysm/play-index.mjs','src/converters/ysm/preview-model.mjs','src/converters/ysm/viewer.mjs','src/converters/ysm/presentation.mjs','src/converters/ysm/framing.mjs',
  'YSM-Compare.cmd','scripts/ysm-game-check.mjs','YSM-Batch.cmd','scripts/ysm-compare.mjs','src/converters/ysm/compare.mjs','src/converters/ysm/scene.mjs','src/converters/ysm/batch.mjs','src/converters/ysm/batch-job.mjs','YSM-Export.cmd','scripts/ysm-export.mjs','src/converters/ysm/export.mjs','package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
  'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
  'dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',

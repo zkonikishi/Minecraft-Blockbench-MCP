@@ -1,9 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-chcp 65001 >nul
+"%SystemRoot%\System32\chcp.com" 65001 >nul
+set "runner=node"
+if exist "%~dp0runtime\node.exe" set "runner=%~dp0runtime\node.exe"
 if "%~1"=="" goto usage
 if not "%~2"=="" goto usage
-node "%~dp0scripts\ysm-compare.mjs" --game "%~f1"
+"%runner%" "%~dp0scripts\ysm-compare.mjs" --game "%~f1"
 set "rc=%errorlevel%"
 if "%rc%"=="1" echo Check your recording, original OPEN.bbmodel and runtime.
 goto finish

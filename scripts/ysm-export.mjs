@@ -20,7 +20,7 @@ try{
     const stop=new AbortController();
     process.once('SIGINT',()=>stop.abort());
     const {items,...summary}=await exportBatch(target,restore??target,{variables,workers:Number(extra[0]??1),signal:stop.signal,
-      progress:r=>console.error(JSON.stringify({file:r.name,status:r.status,ms:r.ms,...(r.open?{open:r.open}:{})}))});
+      progress:r=>console.error(JSON.stringify({file:r.name,status:r.status,ms:r.ms,...(r.open?{open:r.open,play:r.play,catalog:r.catalog}:{})}))});
     console.log(JSON.stringify(summary));if(summary.failed||summary.pending)process.exitCode=2;
   }else if(file==='--verify'&&target&&argv.length===2){
     console.log(JSON.stringify(await verifyExport(target)));
@@ -35,9 +35,15 @@ try{
     if(!file||restore||file.startsWith('--'))throw Error('Usage: node scripts/ysm-export.mjs INPUT.ysm [EXISTING_PARENT] | --restore OPEN.bbmodel NEW.ysm');
     const result=await exportYsm(file,target,variables);
     if(process.env.BLOCKBENCH_YSM_DESKTOP==='1'){
-      console.log('导出目录：'+result.output+'\n优先打开：'+result.open+'\n预览：FX.html\n报告：recovery-report.json');
+      console.log('导出目录：'+result.output);
+      if(result.playback){
+        const p=result.playback;
+        console.log('动作目录：'+p.catalog+'（'+p.clips+' 个数值预览，'+p.volumes+' 卷；'+p.skipped+' 个仅保留原动作）');
+        if(p.file)console.log('看动作：'+p.file+'（Blockbench → 动画 → 选动作播放，首卷 '+p.firstClips+' 个）');
+      }
+      console.log('编辑入口：'+result.open+'\n完整工程：OPEN.bbmodel\n报告：recovery-report.json');
       if(result.editing)console.log('分卷：'+result.editing.volumes+'。请一次打开一份，其他动作见 edit-index.json。完整工程 OPEN.bbmodel 可能超过编辑器内存。');
-      console.log('原件校验通过；请另存修改。未验证游戏效果。');
+      console.log('原件校验通过。修改请另存；完整工程与原始资源请保留。');
     }else console.log(JSON.stringify(result,null,2));
   }
 }catch(e){console.error(e.message);process.exitCode=1;}
