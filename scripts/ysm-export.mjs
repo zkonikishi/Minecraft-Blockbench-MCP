@@ -1,4 +1,4 @@
-import {readFileSync,statSync} from 'node:fs';
+import {readFileSync,statSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {exportYsm,restoreOriginal,verifyExport,singleEdit} from '../src/converters/ysm/export.mjs';
 try{
@@ -11,7 +11,16 @@ try{
     argv.splice(0,2);
   }
   let [file,target,restore,...extra]=argv;
-  if(file==='--edit'){
+  if(file==='--repack'){
+    const [format,input,output]=argv.slice(1);
+    if(argv.length!==4||variables!==undefined||!['v1','v2','v3'].includes(format)||!input.toLowerCase().endsWith('.ysm')||!output.toLowerCase().endsWith('.ysm'))throw Error('Usage: --repack v1|v2|v3 INPUT.ysm NEW.ysm');
+    const stat=statSync(input);
+    if(!stat.isFile()||!stat.size||stat.size>32*1024*1024)throw Error('Expected a YSM file up to 32 MiB');
+    const {repackYsm,identifyYsm}=await import('../src/converters/ysm/index.mjs');
+    const data=await repackYsm(readFileSync(input),format);
+    writeFileSync(output,data,{flag:'wx'});
+    console.log(JSON.stringify({output,format,sha256:identifyYsm(data).sha256,assetsVerified:true,clientVerified:false}));
+  }else if(file==='--edit'){
     if(argv.length!==4||variables!==undefined)throw Error('Usage: --edit OPEN.bbmodel CLIP_NAME_OR_UUID NEW.bbmodel');
     console.log(JSON.stringify(await singleEdit(target,restore,extra[0])));
   }else if(file==='--batch'){
@@ -38,7 +47,8 @@ try{
       console.log('导出目录：'+result.output);
       if(result.playback){
         const p=result.playback;
-        console.log('动作目录：'+p.catalog+'（'+p.clips+' 个数值预览，'+p.volumes+' 卷；'+p.skipped+' 个仅保留原动作）');
+        console.log('动作目录：'+p.catalog+'（'+p.clips+' 个数值预览，'+p.volumes+' 卷；'+p.skipped+' 个不在 PLAY 分卷）');
+        if(p.drive)console.log('驱动估算：'+p.drive+'（'+p.driveClips+' 个，非原始动作）');
         if(p.file)console.log('看动作：'+p.file+'（Blockbench → 动画 → 选动作播放，首卷 '+p.firstClips+' 个）');
       }
       console.log('编辑入口：'+result.open+'\n完整工程：OPEN.bbmodel\n报告：recovery-report.json');

@@ -1,6 +1,24 @@
 import {actorFunctions} from './scene.mjs';
-import {particleAt} from './motion.mjs';
+import {particleAt,particleWindow} from './motion.mjs';
 import {resolveParticles,previewDefaults} from './expressions.mjs';
+
+// Keep only inert event times and category codes. Never send an event
+// payload, sound path or script to the timeline controls.
+export function eventCues(events){
+ const groups=new Map();
+ let left=100000;
+ for(const {model,uuid,time,channel} of events){
+  if(!Number.isFinite(time)||time<0||time>86400)continue;
+  const id=JSON.stringify([model,uuid]);
+  if(!groups.has(id))groups.set(id,{items:[],total:0});
+  const group=groups.get(id);group.total++;
+  if(!left||group.items.length>=4096)continue;
+  group.items.push([time,channel==='timeline'?0:channel==='sound'?1:channel==='particle'?2:3]);
+  left--;
+ }
+ for(const g of groups.values())g.items.sort((a,b)=>a[0]-b[0]);
+ return groups;
+}
 
 // Only inert numeric coordinates and plain labels enter the standalone viewer.
 // Model expressions and filenames are never inserted into executable HTML.
@@ -70,9 +88,22 @@ export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers
    if(!used.has(JSON.stringify([rig.path,clip.id])))rows.push({name:clip.label,uuid:clip.id,model:rig.path,absolute:false,data:[],unknown:0});
   }
  }
+ const cues=eventCues(events);
+ const shown=new Set();
+ for(const row of rows){
+  const id=JSON.stringify([row.model,row.uuid]);
+  if(cues.has(id)){row.cues=cues.get(id);shown.add(id);}
+ }
+ // Even when the rig hit its clip limit, its event table is still useful.
+ if(scene)for(const e of events){
+  const id=JSON.stringify([e.model,e.uuid]);
+  if(e.model!==scene.path||!cues.has(id)||shown.has(id))continue;
+  shown.add(id);
+  rows.push({name:e.clip.slice(0,100),uuid:e.uuid,model:e.model,absolute:false,data:[],unknown:0,cues:cues.get(id)});
+ }
  const body=JSON.stringify(scene).replaceAll('<','\\u003c');
  if(playIndex){
-  const locations=new Map(playIndex.clips.map(c=>[c.uuid,c.file]));
+  const locations=new Map(playIndex.clips.map(c=>[c.uuid,c.estimateKeys?(c.file?c.file+' + DRIVE.bbmodel':'DRIVE.bbmodel'):c.file]));
   for(const row of rows)if(row.model===playIndex.full&&locations.has(row.uuid))row.play=locations.get(row.uuid);
  }
  if(edits.length){
@@ -91,7 +122,7 @@ export function fxPage(events,pivots=new Map(),counts={},motionStats={},samplers
 main{margin:4vh auto;padding:0 20px;max-width:960px}small,footer{color:#a1b2c9}h1{font-size:26px;margin:6px 0 20px}
 section{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select,input[type=search]{font:inherit;color:inherit;background:#253246;border:1px solid #435774;border-radius:8px;padding:9px 14px;max-width:100%}
 button{cursor:pointer;background:#80e5c6;color:#10151e;font-weight:600}canvas{display:block;width:100%;margin:16px 0;border:1px solid #374457;border-radius:14px}
-section+section{margin-top:10px}#findClip,#clip{min-width:0;flex:1 1 280px}button:disabled{opacity:.6;cursor:default}label{max-width:100%}input[type=file]{max-width:100%}#volume,output{overflow-wrap:anywhere}#time{flex:1;accent-color:#80e5c6;min-width:120px}output{font-variant-numeric:tabular-nums}#legend{margin:14px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}section+section{margin-top:10px}#findClip,#clip{min-width:0;flex:1 1 280px}button:disabled{opacity:.6;cursor:default}label{max-width:100%}input[type=file]{max-width:100%}#volume,output{overflow-wrap:anywhere}#time{flex:1;accent-color:#80e5c6;min-width:120px}output{font-variant-numeric:tabular-nums}#legend{margin:14px 0;overflow-wrap:anywhere}
 </style>
 <main><small>BLOCKBENCH MCP　/　YSM</small><h1>人物与特效时间轴</h1>
 <section><input type="search" id="findClip" placeholder="查找动作名、别名或 UUID，回车定位" aria-label="查找动作"><button id="jumpClip" disabled>定位 / 下一项</button><output id="matchCount" aria-live="polite"></output></section>
@@ -100,6 +131,7 @@ section+section{margin-top:10px}#findClip,#clip{min-width:0;flex:1 1 280px}butto
 <section><button id="preview" hidden>默认展示</button><select id="skin" aria-label="人物贴图" hidden></select><label id="layerControl" hidden><input id="layers" type="checkbox" checked> 应用前置隐藏（估算）</label><small id="display"></small></section>
 <div id="volume" aria-live="polite"></div>\n<canvas width="1440" height="700" id="plot"></canvas>
 <section><button id="play">播放</button><button id="back" aria-label="上一帧">− 帧</button><button id="next" aria-label="下一帧">+ 帧</button><input type="range" id="time" min="0" max="1" step="0.001" value="0" aria-label="时间"><output id="now"></output></section>
+<section id="cueBar" hidden><button id="cueBack">上一事件</button><button id="cueSeek">定位事件</button><button id="cueNext">下一事件</button><output id="cueText" aria-live="polite"></output><small>只定位时间，不执行脚本或播放声音。</small></section>
 <section><button id="saveModel" disabled>保存动作副本 · bbmodel</button><small>仅当前可预览的几何、贴图与数值动作，不含脚本、控制器和特效。完整工程请保留 OPEN.bbmodel。</small></section><output id="modelStatus" aria-live="polite"></output>
 <div id="legend"></div><section><button id="snap">保存帧</button><label>本地参考 <input type="file" id="photo" accept="image/png,image/jpeg"></label><button id="diff">差异图</button><button id="restore">还原画面</button><output id="diffResult" aria-live="polite"></output></section><section><button id="verify">检查画面</button><output id="check" aria-live="polite"></output></section><footer>运动估算：按 20 步/秒、最多 5 秒，每次最多绘制 8 个采样点。跟随按当前动作发射时刻估算，空心表示位置估算，未识别运动参数的点按发射位置显示。固定朝向单独显示。人物为单动作近似预览，未解析通道沿用静态姿态。前置隐藏仅估算循环前置动作的恒定零缩放，可关闭；不会改写工程。取景按动作采样，不保证覆盖所有瞬时位移。外部驱动含示例或指定输入，不代表原作。不执行模型脚本，不模拟碰撞、风力、玩家转身与触发条件。</footer></main>
 <script>
@@ -113,7 +145,7 @@ if(mainScene)for(const rig of [mainScene,...(mainScene.parts??[])]){
 }
 let scene=null;
 let render=null,clip=null;
-${particleAt.toString()}\nlet pts=[],duration=1,playing=false,last=0,colors=new Map(),zoom=1,cx=0,cy=0;
+${particleAt.toString()}\n${particleWindow.toString()}\nlet pts=[],activeParticles,duration=1,playing=false,last=0,colors=new Map(),zoom=1,cx=0,cy=0;
 for(const c of rows){
  const title=rigs.get(c.model)?.index.get(c.uuid)?.title;
  sel.add(new Option(c.name+'  /  '+(title?title+' · ':'')+(c.absolute?'固定朝向':'跟随朝向')+'  ·  '+c.model+'  ·  '+c.data.length));
@@ -151,11 +183,33 @@ if(first>=0){
  };
  sel.selectedIndex=first;view.selectedIndex=1;
 }
-const wanted=new URLSearchParams(location.hash.slice(1)).get('clip');
+const params=new URLSearchParams(location.hash.slice(1)),wanted=params.get('clip');
+let jumpCue=false;
 if(wanted&&mainScene){
  const pos=rows.findIndex(r=>r.model===mainScene.path&&r.uuid===wanted);
- if(pos>=0){sel.selectedIndex=pos;view.selectedIndex=1;}
+ if(pos>=0){
+  sel.selectedIndex=pos;view.selectedIndex=1;
+  jumpCue=params.get('cue')==='1';
+  el('drive').checked=params.get('drive')==='1'&&!!mainScene.index.get(wanted)?.driven;
+ }
 }
+let activeCues,cueIndex=0;
+function showCue(index,jump=false){
+ const group=activeCues,n=group?.items.length??0;
+ el('cueBar').hidden=!group;
+ if(!group)return;
+ cueIndex=Math.max(0,Math.min(index,n-1));
+ const item=group.items[cueIndex];
+ el('cueBack').disabled=cueIndex===0;
+ el('cueNext').disabled=cueIndex+1>=n;
+ el('cueSeek').disabled=!item;
+ el('cueText').textContent=(item?(cueIndex+1)+' / '+n+' · '+['时间线','声音','粒子','事件'][item[1]]+' · '+item[0]+' s':'')+
+  (group.total>n?' · 已限量，完整 '+group.total+' 项见 events.json':'');
+ if(jump&&item){stopPlayback();time.value=item[0];draw();}
+}
+el('cueSeek').onclick=()=>showCue(cueIndex,true);
+el('cueBack').onclick=()=>showCue(cueIndex-1,true);
+el('cueNext').onclick=()=>showCue(cueIndex+1,true);
 el('skin').onchange=()=>{
  if(!scene)return;
  scene.skin=el('skin').selectedIndex;scene.boxes=null;
@@ -175,7 +229,7 @@ function choose(reset){
  el('check').textContent='';el('diffResult').textContent='';
  const row=rows[sel.selectedIndex]||{data:[],unknown:0};
  const edit=row.edit===undefined?'':row.edit===null?'无编辑卷 · 可按 UUID 单独提取：'+row.uuid:'编辑卷：'+row.edit;
- const playFile=row.play===undefined?'':row.play===null?'原动作见 OPEN.bbmodel':'预览卷：'+row.play;
+ const playFile=row.play===undefined?'':row.play===null?'原动作见 OPEN.bbmodel':row.play==='DRIVE.bbmodel'?'驱动估算：DRIVE.bbmodel':'预览卷：'+row.play;
  el('volume').textContent=[playFile,edit].filter(Boolean).join(' · ');
  const rig=rigs.get(row.model);
  if(scene!==rig){
@@ -220,7 +274,15 @@ function choose(reset){
   }
   pts.push({t,origin,type,estimated,m,life,count,seed});end=Math.max(end,t+life);
  }
- if(clip)end=Math.max(end,clip.length);
+ activeParticles=particleWindow(pts);
+ if(activeCues!==row.cues){activeCues=row.cues;showCue(0);}
+ if(activeCues?.items.length)end=Math.max(end,activeCues.items.at(-1)[0]);
+ if(clip)end=Math.max(end,clip.length,el('drive').checked?clip.driveLength??0:0);
+ if(playable&&el('drive').checked&&clip.driveLength)el('modelStatus').textContent='估算驱动 · 采样至 '+clip.driveLength+' 秒，之后保持末值。不是原作轨道。';
+ if(clip?.stateLinks?.length&&el('drive').checked){
+  const times=[...new Set(clip.stateLinks.flatMap(s=>s.times))].sort((a,b)=>a-b);
+  el('modelStatus').textContent='时间轴联动 · '+clip.stateLinks.length+' 个部件开关 · '+times.slice(0,12).join(' / ')+' 秒。取消外部驱动可对照。';
+ }
  let focused=false;
  if(show){
   const palette=new Float32Array(scene.groups.length*16),drive=el('drive').checked,hidden=layerHides();
@@ -251,13 +313,10 @@ function draw(){
   const status=render(ctx,clip,t,el('drive').checked,view.selectedIndex,cx,cy,zoom,project,layerHides());
   el('rig').textContent=status+' · 外部通道 '+clip.driven+' · 未解析 '+clip.omitted+' · 音效标记 '+clip.audio.filter(v=>Math.abs(v-t)<.06).length;
  }
- let n=0,l=0,r=pts.length;
- while(l<r){const mid=(l+r)>>1;if(pts[mid].t<=t)l=mid+1;else r=mid;}
- let scanned=0;
- for(let k=l-1;k>=0&&n<4096&&scanned<12000;k--){
-  const p=pts[k],age=t-p.t;
-  if(age>5)break;
-  scanned++;if(age>p.life)continue;
+ let n=0;
+ for(const p of activeParticles(t)){
+  if(n>=4096)break;
+  const age=t-p.t;
   ctx.fillStyle=ctx.strokeStyle=colors.get(p.type);
   ctx.globalAlpha=1-.8*age/p.life;
   for(let i=0;i<p.count&&n<4096;i++){
@@ -272,7 +331,7 @@ function draw(){
   }
  }
  ctx.globalAlpha=1;ctx.fillStyle='#bfd3e9';ctx.font='24px system-ui';
- ctx.fillText(pts.length?('当前采样   '+n+(n>=4096||scanned>=12000?'  · 已达预览上限':'')):clip?'当前动作没有可绘制的粒子':'没有可绘制的坐标，请查看 events.json',32,46);
+ ctx.fillText(pts.length?('当前采样   '+n+(n>=4096?'  · 已达预览上限':'')):clip?'当前动作没有可绘制的粒子':'没有可绘制的坐标，请查看 events.json',32,46);
  el('now').textContent=t.toFixed(2)+' / '+duration.toFixed(2)+' s';
 }
 // Compare rendered pixels (excluding the count label), not event metadata.
@@ -337,12 +396,12 @@ function stopPlayback(){if(playing)play.click();}
 el('saveModel').onclick=()=>{
  stopPlayback();const info=el('modelStatus');
  try{
-  const copy=previewModel(scene,clip,{drive:el('drive').checked,layers:el('layers').checked,skin:scene.skin});
+  const copy=previewModel(scene,clip,{drive:!!clip.driven&&el('drive').checked,layers:el('layers').checked,skin:scene.skin});
   const summary=copy.ysm_numeric_preview;
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));
-  a.href=url;a.download='preview-'+clip.label.replace(/[^a-zA-Z0-9_\u3400-\u9fff-]/g,'_').slice(0,60)+'.bbmodel';
+  a.href=url;a.download=(summary.drive?'drive-estimate-':'preview-')+clip.label.replace(/[^a-zA-Z0-9_\u3400-\u9fff-]/g,'_').slice(0,60)+'.bbmodel';
   try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
-  info.textContent='数值副本 · '+summary.keys+' 关键帧 · 采样曲线 '+summary.baked+' · 前置隐藏 '+summary.hidden+' · 未解析 '+summary.unresolved+' · 跳过驱动 '+summary.skippedDrive;
+  info.textContent=(summary.drive?'驱动估算副本 · ':'数值副本 · ')+summary.keys+' 关键帧 · 采样曲线 '+summary.baked+' · 前置隐藏 '+summary.hidden+' · 未解析 '+summary.unresolved+' · 跳过驱动 '+summary.skippedDrive;
  }catch(e){info.textContent=e.message;}
 };
 el('snap').onclick=()=>{
@@ -372,6 +431,6 @@ el('diff').onclick=()=>{
  }catch(e){out.textContent=e.message;}
 };
 el('restore').onclick=()=>{draw();el('diffResult').textContent='';};
-choose(true);automaticCheck();
+choose(true);if(jumpCue)showCue(0,true);automaticCheck();
 </script></html>`;
 }

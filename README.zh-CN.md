@@ -1,12 +1,13 @@
 # Minecraft Blockbench MCP
 
-**1.57.0 正式版** · [YSM 一键转 BBModel 与动作分卷](docs/FX-REFERENCE.md) · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md)
+**1.58.0** · [基岩动画导出与 YSM 重封装](docs/UPSTREAM-SYNC.md) · [YSM 一键转 BBModel 与动作分卷](docs/FX-REFERENCE.md) · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md)
 
-**未做 Minecraft 游戏内实测。** 已在 Blockbench 5.2.4 桌面版核对部分动作。原件可逐字节恢复不等于游戏内物理、音效、粒子或着色完全一致。公开 Web 编辑器尚未完成端到端验收。
+**未做 Minecraft 游戏内实测。** 此前版本曾在 Blockbench 5.2.4 桌面版核对部分动作。原件可逐字节恢复不等于游戏内物理、音效、粒子或着色完全一致。公开 Web 编辑器尚未完成端到端验收。
 
 - Windows x64 推荐完整解压 `Windows-x64-Portable.zip`，内含 Node.js 24.24.0 和生产依赖。已有 Node.js 22+ 可用 `Windows-offline.zip`；精简 `Windows.zip` 需要本机 Node.js，安装 MCP 还需 npm。不要在前两种包内运行 `npm ci`。
-- **只转 YSM**：下载 `YSM-to-BBModel-1.57.0-Windows-x64.zip` 并完整解压，拖文件或文件夹到 `一键转换.cmd`。完整 MCP 包中相同入口是 `YSM-Drop.cmd`，结果写在工具旁的 `导出/`。不需要游戏、Mod、中继或令牌。想输出到输入文件旁，可用完整包的 `YSM-Export.cmd` 或 `YSM-Batch.cmd`。
+- **只转 YSM**：下载 `YSM-to-BBModel-1.58.0-Windows-x64.zip` 并完整解压，拖文件或文件夹到 `一键转换.cmd`。完整 MCP 包中相同入口是 `YSM-Drop.cmd`，结果写在工具旁的 `导出/`。不需要游戏、Mod、中继或令牌。想输出到输入文件旁，可用完整包的 `YSM-Export.cmd` 或 `YSM-Batch.cmd`。
 - `FX.html` 可预览人物、发射点、参考帧差异及动作分卷。将实测的 `*.reference.json` 放在完整工程旁，拖到 `YSM-Compare.cmd` 按文件哈希核对。不会自动采集游戏数据。
+- **驱动估算**：仅驱动动作和含时间轴联动的动作会尝试另存为 `DRIVE.bbmodel`。表单示例与零秒赋值仅用于估算，不改变原工程。可用 `PLAY.html` 查看收录情况及定位事件。
 - **看动作**：用浏览器离线打开 `PLAY.html`，按名称、别名或 UUID 查找。在 Blockbench 中打开 `PLAY.bbmodel` 或对应分卷，进入动画模式播放。仅收录可用的数值轨道，不执行脚本或特效。**做编辑**：优先打开 `EDIT.bbmodel`，没有则打开 `OPEN.bbmodel`。每次开一卷，修改请另存，保留原件并勿公开私有素材。
 - MCP 安装、升级、校验、回滚用 `Blockbench-Manager.cmd`。将私有 `.env` 放在安装目录的 `active.json` 旁。切换版本后，重新载入管理器显示的插件并重启中继。本版还包含原生网格编辑、足部接触校正、UV 检查、精简响应和批量续跑。
 
@@ -57,7 +58,7 @@
 
 **[1.3.1](docs/OPTIMIZATION-1.3.1.md)：** 优化重连时的工具表构建和目录搜索。动画工具的校验器改为首次使用时编译，首次调用可能略慢。工具定义、权限和配置不变。升级时请同时更换插件与 relay。
 
-**[1.3.0](docs/UPGRADE-1.3.md)：** 用 `anim_plan_model` 规划部件、材质与方块预算，`anim_bevel_cubes` 创建阶梯倒角。规划后请分批建模，单次最多 60 个方块。用 `anim_get_guide` 读取快速指南。离线恢复更新到 YSMParser v0.4.1。升级时请同时更换插件与 relay。
+**[1.3.0](docs/UPGRADE-1.3.md)：** 用 `anim_plan_model` 规划部件、材质与方块预算，`anim_bevel_cubes` 创建阶梯倒角。规划后请分批建模，单次最多 60 个方块。用 `anim_get_guide` 读取快速指南。当时的离线恢复使用 YSMParser v0.4.1。升级时请同时更换插件与 relay。
 
 **保留 1.2.0 的 UV 修正：** 导出 BetterModel 时，插件会在副本上把方块的逐面 UV 按比例换算到项目分辨率，不缩放 PNG，不改当前工程，独立的 ModelEngine 版本保留原坐标。查看 `report.uvRemaps` 可核对换算结果；传 `remap_uv: false` 可诊断原始坐标。盒式 UV 或与网格共用的贴图需人工检查。详见[导出规则](docs/WORKFLOW-TOOLS.md#automatic-uv-export)。
 
@@ -74,11 +75,10 @@
 
 ## 当前实现
 
-- **上游同步。** Jason `blockbench-mcp-plugin` v1.10.1、sosadly v0.5.0、SwagRee 与 OpenYSM/YSMParser v0.4.1 均按提交固定。vendored 源码与这些
-  提交逐字节一致。
+- **上游同步。** [参考项目与命令](docs/UPSTREAM-SYNC.md)：补入 Jason 基岩动画导出（`97a8a80d`），保留 SwagRee 与 sosadly 固定快照，使用 OpenYSM `1b84f01c` 本地 Web 构建。一键转换不重封装原件。
 - **可校验的发布包。** 暂存包包含生成的依赖许可证清单、`SHA256SUMS`、GPL 正文与
   第三方通知；缺失任何一项，校验门禁都会失败。
-- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 438 个
+- **可复现的上游锁定。** `upstream-lock.json` 记录上游源码自身的 SHA-256，覆盖 442 个
   文件，快照可随时与上游重新比对。
 - **1.1.0 历史编辑器与引擎验收。** 连接、自动重连、视觉截图、撤销恢复与完整编辑流程，在
   Blockbench 5.2.1 Web 与已安装的 Blockbench 5.1.6 Desktop 上均通过；导出的模型在

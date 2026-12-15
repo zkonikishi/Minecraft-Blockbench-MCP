@@ -91,7 +91,7 @@ export function previewMotion(scene,clip,options={},max=150000,uuid=()=>crypto.r
   append(g,2,reviewKeys([{time:0,interpolation:'linear',data_points:[[0,0,0]]}],false,data,max,options.countOnly));
  }
  const animation={uuid:clip.id,name:clip.label,loop:clip.loop?'loop':clip.hold?'hold':'once',
-   length:clip.length,snapping:20,animators};
+   length:options.drive?Math.max(clip.length,clip.driveLength??0):clip.length,snapping:20,animators};
  return {animation,data};
 }
 

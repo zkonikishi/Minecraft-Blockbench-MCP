@@ -1,6 +1,6 @@
 # YSM 离线恢复
 
-[1.51.0 新操作与限制](YSM-51.md) · 下方是早期版本的实现与验收记录。
+[当前解析器、基岩动画导出与实验性重封装](UPSTREAM-SYNC.md) · [1.51.0 新操作与限制](YSM-51.md) · 下方是早期版本的实现与验收记录。
 
 将 `.ysm` 恢复为可编辑 `.bbmodel`，同时保留解析得到的 JSON、PNG、控制器等原始资源及恢复报告。无需启动 Minecraft、YSM Mod 或 Blockbench。只在可选导入编辑器时需要 Blockbench。
 
@@ -47,7 +47,7 @@ node scripts/convert-model.mjs "D:/models/example.ysm" "D:/models/recovered-alt"
 
 ## 范围与限制
 
-- 使用 MIT 许可 OpenYSM/YSMParser v0.4.1 的原始 Web WASM 发行文件；发行包与各文件 SHA-256 见 `vendor/ysmparser/provenance.json`。没有复制其他 AGPL 恢复器。
+- 使用 MIT 许可 OpenYSM/YSMParser `1b84f01c` 的本地 Web WASM 构建；源码归档与各文件 SHA-256 见 `vendor/ysmparser/provenance.json`。没有复制其他 AGPL 恢复器。
 - WASM 在独立 worker 的内存文件系统解析；每次调用单独初始化，不加载模型中的脚本，也不通过模型路径读写主机文件。单文件输入最多 32 MiB，提取资源最多 128 MiB / 2048 项，解析最长 30 秒；relay 同时只接受一个恢复请求。这不是操作系统级沙箱。
 - 转换 Bedrock 1.12+ 立方体几何、层级、定位点、逐面/箱式 UV、内嵌 PNG，以及骨骼关键帧、pre/post、插值和非均匀缩放。源描述信息随工程保留。
 - 每个工程仍只选择一张贴图，优先使用支持的 spec-2 配置绑定，其他贴图保留为资源；复杂材质、网格、未支持的配置绑定、控制器及事件运行时行为不能保证等价重建。遗漏写入报告。Molang 保留表达式，不在离线阶段求值。

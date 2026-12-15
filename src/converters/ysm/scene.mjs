@@ -66,7 +66,8 @@ export function sceneFor(model,source,extra,assets=[]){
   const startLimited=limit.channels;
   let omitted=0,driven=0;
   const orig=source?.document.animations['animation.ysm_preview.'+i]?.bones;
-  const demo=extra?.document.animations['animation.ysm_drive.'+i]?.bones;
+  const drivenClip=extra?.document.animations['animation.ysm_drive.'+i];
+  const demo=drivenClip?.bones;
   for(const [id,tr] of Object.entries(clip.animators)){
    if(id==='effects'){
     for(const k of tr.keyframes)if(k.channel==='sound'&&audio.length<256)audio.push(k.time);
@@ -92,7 +93,7 @@ export function sceneFor(model,source,extra,assets=[]){
     }
     if(!keys||keys.some(k=>!k.data_points.every(vec))){omitted++;continue;}
     if(keys.length>remaining){limit.channels++;omitted++;continue;}
-    remaining-=keys.length;if(drive)driven++;
+    if(drive)driven++;else remaining-=keys.length;
     // Common case: [time,x,y,z]. Keep pre/post and interpolation when needed.
     tracks.push([g,channel,keys.map(k=>{
      const row=[k.time,...k.data_points[0]];
@@ -103,7 +104,17 @@ export function sceneFor(model,source,extra,assets=[]){
    }
   }
   clips.push({id:clip.uuid,label:clip.name.slice(0,100),length:clip.length||0,loop:clip.loop==='loop',hold:clip.loop==='hold',tracks,audio,omitted,driven,
-    limited:limit.channels>startLimited||undefined,title:labels.get(clip.uuid),overrides:overrides.length?overrides:undefined});
+    driveLength:driven?drivenClip?.animation_length:undefined,limited:limit.channels>startLimited||undefined,title:labels.get(clip.uuid),overrides:overrides.length?overrides:undefined});
+ }
+ // Optional estimates must not displace later source clips near the cap.
+ for(const c of clips)if(c.driven){
+  c.tracks=c.tracks.filter(track=>{
+   if(!track[3])return true;
+   if(track[2].length<=remaining){remaining-=track[2].length;return true;}
+   c.driven--;c.omitted++;limit.channels++;c.limited=true;
+   return false;
+  });
+  if(!c.driven)delete c.driveLength;
  }
  const tex=model.textures?.[0],texture=png(tex?.source);
  const name=tex?.name?.replace(/\.png$/i,'');

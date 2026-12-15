@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import {bedrockBundle} from './build-bedrock.mjs';
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -17,6 +18,7 @@ const banner='/*! Minecraft Blockbench MCP | GPL-3.0-only\n'
  +' * See THIRD_PARTY_NOTICES.md: https://github.com/zkonikishi/Minecraft-Blockbench-MCP */';
 await build({...bundleOptions(),entryPoints:[resolve(root,'src/main.ts')],format:'iife',outfile:file,
   banner:{js:banner}});
+writeFileSync(resolve(output,'bedrock-animation.mjs'),await bedrockBundle());
 for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])writeFileSync(resolve(output,name),readFileSync(resolve(root,name)));
 const licenses=resolve(output,'licenses');mkdirSync(licenses,{recursive:true});
 writeFileSync(resolve(licenses,'sosadly-MIT.txt'),readFileSync(resolve(root,'vendor/sosadly/LICENSE')));

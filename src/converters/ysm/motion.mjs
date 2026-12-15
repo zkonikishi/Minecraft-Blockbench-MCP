@@ -1,3 +1,25 @@
+// Points are sorted by birth time. Index the last possible expiry per
+// block so even a dense burst of short-lived points cannot mask an older
+// particle. No cursor state: backward scrubbing and playback agree.
+export function particleWindow(points){
+ const stride=64,expiry=new Float64Array(Math.ceil(points.length/stride));
+ for(let i=0;i<points.length;i++){
+  const k=Math.floor(i/stride),p=points[i];
+  expiry[k]=Math.max(expiry[k],p.t+p.life);
+ }
+ return function* active(t){
+  let lo=0,hi=points.length;
+  while(lo<hi){const m=(lo+hi)>>>1;if(points[m].t<=t)lo=m+1;else hi=m;}
+  for(let i=lo-1;i>=0;){
+   const block=Math.floor(i/stride),start=block*stride;
+   if(t-points[i].t>5)break;
+   if(expiry[block]>=t){
+    for(;i>=start;i--)if(t-points[i].t<=points[i].life)yield points[i];
+   }else i=start-1;
+  }
+ };
+}
+
 // Portable, bounded trajectory approximation shared by the host and the
 // standalone HTML. No host state, clock, code from a model or Math.random.
 export function particleAt(origin,motion,age,seed,index=0){

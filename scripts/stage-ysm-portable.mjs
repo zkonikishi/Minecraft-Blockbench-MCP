@@ -3,6 +3,7 @@
 import {lstat,readFile,writeFile,mkdir} from 'node:fs/promises';
 import {dirname,resolve,join,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {bedrockBundle} from './build-bedrock.mjs';
 import {createHash} from 'node:crypto';
 
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
@@ -15,7 +16,7 @@ const files={
 const source='https://nodejs.org/dist/v'+version+'/node-v'+version+'-win-x64.zip';
 const converters=('batch-job batch bindings blend compare controllers curve diagnostics edit-volumes export expressions '+
  'folder framing index json metrics model motion parse particles physics play-index playback pose presentation '+
- 'preview-model replay rig-check scene split viewer worker').split(' ');
+ 'preview-model replay rig-check scene split state-links viewer worker').split(' ');
 const allow=['LICENSE','THIRD_PARTY_NOTICES.md','docs/FX-REFERENCE.md','scripts/ysm-drop.mjs','scripts/ysm-export.mjs',
  ...converters.map(n=>'src/converters/ysm/'+n+'.mjs'),
  ...['LICENSE.txt','provenance.json','YSMParser.js','YSMParser.wasm'].map(n=>'vendor/ysmparser/'+n)];
@@ -51,6 +52,7 @@ export async function stageConverter(output,runtime){
   lines.push(sha(data)+'  '+name);
  }
  for(const file of allow)await save(file,await regular(join(root,file)));
+ await save('scripts/bedrock-animation.mjs',await bedrockBundle());
  for(const [file,data] of node)await save(file,data);
  const pkg=JSON.parse(await regular(join(root,'package.json')));
  await save('package.json',JSON.stringify({name:'ysm-to-bbmodel',version:pkg.version,private:true,type:'module',
@@ -64,9 +66,14 @@ export async function stageConverter(output,runtime){
   '2. 在工具旁的「导出」目录找结果。文件夹模式只扫描第一层，可续跑。',
   '3. 看动作：Blockbench 打开 PLAY.bbmodel → 动画 → 选动作 → 播放。',
   '   用浏览器离线打开 PLAY.html 可搜索全部动作、对应分卷及未收录原因。',
-  '   查看其他贴图或想另存一个数值动作，请用 FX.html。预览不执行脚本或控制器。',
+  '   DRIVE.bbmodel（如有）含驱动和时间轴联动估算，不是原始动作；「事件定位」查看时间与类型。FX.html 不执行脚本或控制器。',
   '4. 编辑请用 OPEN.bbmodel。大工程优先按 edit-index.json 打开 EDIT.bbmodel 等分卷。',
   '   修改后请另存，保留原件和导出目录，切勿公开分发私人素材。详见 docs/FX-REFERENCE.md。','',
+  '可选命令行（在本目录运行，已有文件不覆盖）：',
+  (runtime?'runtime\\node.exe':'node')+' scripts/bedrock-animation.mjs PLAY.bbmodel new.animation.json [动作名或UUID]',
+  '仅导出骨骼变换，不含事件、控制器或全局旋转标记。省略动作名时导出该卷全部动作，同名自动加后缀，见 renamed。',
+  (runtime?'runtime\\node.exe':'node')+' scripts/ysm-export.mjs --repack v2 input.ysm new.ysm',
+  '实验性容器转换：v1/v2/v3。解回的资源路径或内容有变化则拒绝输出，不会回写 BBModel 修改。','',
   'Only convert files you are entitled to use. No game, mod or relay needed.',
   'Drop .ysm files or a folder onto the .cmd launcher. Results: 导出/. See PLAY.html for the animation index.',
   'Check LICENSE, THIRD_PARTY_NOTICES.md and the licenses in vendor and runtime (if bundled).',''

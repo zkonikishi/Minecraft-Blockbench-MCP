@@ -10,6 +10,51 @@ const lexical=/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/
 const clean=s=>s.replace(lexical,m=>m.startsWith('/')?' ':'#');
 const bounded=n=>Number.isFinite(n)&&Math.abs(n)<=1e9;
 
+// A preview can use literal assignments without treating a write as a
+// rotation. Accept a whole list or none of it. No variable lookups here.
+export function literalWrites(text){
+ if(typeof text!=='string'||text.length>4096)return null;
+ const parts=text.trim().replace(/;$/,'').split(';');
+ if(parts.length>32)return null;
+ const result=new Map();
+ for(const part of parts){
+  const match=assignment.exec(part);
+  if(!match)return null;
+  const id=key(match[1]),rhs=match[2].trim();
+  if(!/^v\.[a-z_][\w.]{0,95}$/.test(id)||result.has(id)||
+     !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(rhs)||Math.abs(Number(rhs))>1e6)return null;
+  result.set(id,Number(rhs));
+ }
+ return result;
+}
+
+// Do not carry state from other clips, earlier runs, or a later write.
+// A nonliteral or conflicting assignment invalidates that variable.
+export function initialInputs(clip,forms){
+ const values=new Map(forms),local=new Map();
+ let budget=65536;
+ function inspect(text,time){
+  if(typeof text!=='string'||!text.includes('='))return;
+  budget-=text.length;
+  if(budget<0)return;
+  const writes=time===0?literalWrites(text):null;
+  for(const hit of text.matchAll(/\b((?:variable|v)\.[a-z_][\w.]*)\s*[-+*/]?=(?!=)/gi)){
+   const name=key(hit[1]),n=writes?.get(name);
+   values.delete(name);
+   local.set(name,n!==undefined&&(!local.has(name)||local.get(name)===n)?n:null);
+  }
+ }
+ for(const [id,track] of Object.entries(clip.animators)){
+  for(const k of track.keyframes)for(const p of k.data_points){
+   if(id==='effects'){if(k.channel==='timeline')inspect(p.script,k.time);}
+   else {inspect(p.x,k.time);inspect(p.y,k.time);inspect(p.z,k.time);}
+   if(budget<0)return new Map();
+  }
+ }
+ for(const [name,n] of local)if(n!==null)values.set(name,n);
+ return values.size<=96?values:new Map();
+}
+
 // A constant from another keyframe is only an optional preview assumption.
 // Reject inconsistent or non-numeric definitions; never share across models.
 export function previewDefaults(scripts){

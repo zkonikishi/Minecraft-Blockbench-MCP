@@ -31,7 +31,8 @@ export async function dropFiles(files,out,log=console.log,warn=console.error){
    const r=await exportYsm(file,out),p=r.playback;
    log('已转换：'+r.output);
    if(p){
-    log('查动作：'+join(r.output,p.catalog)+'（'+p.clips+' 个数值预览，'+p.volumes+' 卷；'+p.skipped+' 个仅保留原动作）');
+    log('查动作：'+join(r.output,p.catalog)+'（'+p.clips+' 个数值预览，'+p.volumes+' 卷；'+p.skipped+' 个不在 PLAY 分卷）');
+    if(p.drive)log('驱动估算：'+join(r.output,p.drive)+'（'+p.driveClips+' 个，非原始动作）');
     if(p.file)log('看动作：'+join(r.output,p.file)+'（首卷 '+p.firstClips+' 个，Blockbench → 动画 → 选动作 → 播放）');
    }
    log('完整主工程：'+join(r.output,'OPEN.bbmodel'));

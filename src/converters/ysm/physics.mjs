@@ -1,5 +1,5 @@
 import {interpolate,ordered} from './curve.mjs';
-import {physicsValue} from './expressions.mjs';
+import {physicsValue,scalar,initialInputs} from './expressions.mjs';
 
 // A bounded local approximation, not the client's integrator. Filter state
 // belongs to a single scalar expression and never leaks to another clip.
@@ -19,13 +19,19 @@ function integrate(order,args,previous,dt){
  return {y,v,last:target};
 }
 
-function series(keys,duration,inputs,remaining,loop,rotation,report){
+function series(keys,duration,inputs,remaining,loop,rotation,report,direct=false){
  const steps=Math.max(1,Math.ceil(duration*20));
  if(steps+1>remaining||keys.length>128)return 'capped';
  const times=new Set([0,duration]);
  for(let i=1;i<steps;i++){
   const t=i*duration/steps;
   if(!keys.some(k=>k.time<=duration&&Math.abs(k.time-t)<1/1200))times.add(t);
+ }
+ // Preserve custom input bends between the 20 Hz grid points.
+ if(direct)for(const v of inputs)for(const [t] of v.points??[])if(t<=duration)times.add(t);
+ const incoming=new Map();
+ if(direct)for(let i=1;i<keys.length;i++){
+  if(keys[i-1].interpolation==='step')incoming.set(keys[i].time,keys[i-1].data_points.at(-1));
  }
  const explicit=new Map();
  for(const k of keys)if(k.time<=duration){times.add(k.time);explicit.set(k.time,k);}
@@ -59,7 +65,7 @@ function series(keys,duration,inputs,remaining,loop,rotation,report){
   try{
    for(const expr of expressions)value(expr);
    const post=interpolate(keys,t,read,false,loop);
-   const pre=explicit.get(t)?.data_points.length===2?interpolate(keys,t,read,true,loop):null;
+   const pre=incoming.has(t)?read(incoming.get(t)):explicit.get(t)?.data_points.length===2?interpolate(keys,t,read,true,loop):null;
    if(!post.every(Number.isFinite)||pre&&!pre.every(Number.isFinite))return null;
    result[String(t)]=pre&&pre.some((x,i)=>x!==post[i])?{pre,post}:post;
   }catch{return null;}
@@ -232,6 +238,104 @@ export const exampleDrive=[
  {name:'ctrl.im_delta',value:0,end:12},{name:'ctrl.im_time',points:[[0,0],[6,6]]}
 ];
 
-export function drivePhysics(animations,source,variables=exampleDrive,roots=[]){
- return bakePhysics(animations,{variables,base:source.document.animations,budget:60000,roots});
+// Direct input expressions such as ysm.head_pitch / 9 need no filter.
+// Spend only the budget left by filtered tracks, and never put assumed
+// values into the authored or source-only preview. Unknowns stay unresolved.
+function directInputs(animations,source,inputs,roots,out,forms){
+ const {stats,document,rows,failures}=out;
+ const ids=new Set(inputs.map(v=>v.name.toLowerCase()));
+ const matches=(x,defaults)=>typeof x==='string'&&x.length<=2048&&
+  (x.match(/\b(?:ysm|q|query|v|variable|ctrl)\.[a-z_][\w.]*/gi)??[])
+   .some(id=>{
+    const name=id.toLowerCase().replace(/^query\./,'q.').replace(/^variable\./,'v.');
+    return forms?defaults.has(name):ids.has(name);
+   });
+ const rest=restAngles(roots);
+ let attempts=0;
+ const bindings=new Map(rows.map(row=>[row.name,row]));
+ const ranked=Array.from(animations.entries());
+ // Optional model hints run last; prioritize clips with no other drive.
+ if(forms){
+  const priority=ranked.map(([i,clip])=>{
+   if(document.animations['animation.ysm_drive.'+i]||source.document.animations['animation.ysm_preview.'+i])return 2;
+   return Object.values(clip.animators).some(t=>t.type==='bone'&&t.keyframes.some(k=>
+    k.data_points.some(p=>[p.x,p.y,p.z].every(Number.isFinite))))?1:0;
+  });
+  ranked.sort(([a],[b])=>priority[a]-priority[b]);
+ }
+ for(const [index,clip] of ranked){
+  const defaults=forms?initialInputs(clip,forms):new Map();
+  for(const id of ids)defaults.delete(id);
+  if(forms&&!defaults.size)continue;
+  const signals=defaults.size?[...inputs,...Array.from(defaults,([name,value])=>({name,value}))]:inputs;
+  const name='animation.ysm_drive.'+index,base=source.document.animations['animation.ysm_preview.'+index]?.bones;
+  const seconds=Math.min(clip.length>0?clip.length:6,6);
+  let binding=bindings.get(name);
+  const tracks=Object.entries(clip.animators??{}).filter(([id,t])=>id!=='effects'&&t.type==='bone'&&t.name);
+  const seen=new Set(),duplicates=new Set();
+  for(const [,t] of tracks){if(seen.has(t.name))duplicates.add(t.name);seen.add(t.name);}
+  for(const [,t] of tracks){
+   if(t.rotation_global||duplicates.has(t.name)||rest.get(t.name)===null)continue;
+   const channels=new Map();
+   for(const k of t.keyframes??[]){
+    if(!['rotation','position','scale'].includes(k.channel))continue;
+    if(!channels.has(k.channel))channels.set(k.channel,[]);
+    channels.get(k.channel).push(k);
+   }
+   for(const [channel,keys] of channels){
+    if(base?.[t.name]?.[channel]||document.animations[name]?.bones[t.name]?.[channel])continue;
+    if(!keys.some(k=>k.data_points.some(p=>matches(p.x,defaults)||matches(p.y,defaults)||matches(p.z,defaults))))continue;
+    if(keys.length>128){stats.detected++;stats.capped++;stats.multiKey++;continue;}
+    const expr=keys.flatMap(k=>k.data_points.flatMap(p=>[p.x,p.y,p.z]));
+    if(expr.some(x=>typeof x==='string'&&/\bysm\.(first_order|second_order|bone_rot)\s*\(/i.test(x)))continue;
+    // Do not replace a constant (e.g. a short-circuited expression).
+    if(expr.every(x=>scalar(x,new Map())!==null))continue;
+    const multi=keys.length!==1||keys[0].time!==0||keys[0].data_points.length!==1;
+    stats.detected++;if(multi)stats.multiKey++;
+    const sorted=ordered(keys);
+    let problem;
+    const report=(reason,ref)=>{problem??={reason,ref};};
+    // A single time-zero value resolved entirely from literals needs one
+    // key, not 121 identical samples per visibility or scale control.
+    const fixed=!multi&&defaults.size&&sorted?expr.map(x=>scalar(x,defaults)):null;
+    const constant=fixed?.every(Number.isFinite);
+    let curve=++attempts>3000||stats.keys>=60000?'capped':constant?{0:fixed}:
+     sorted&&series(sorted,seconds,signals,60000-stats.keys,clip.loop==='loop',()=>null,report,true);
+    if(!curve||curve==='capped'){
+     const capped=curve==='capped';
+     stats[capped?'capped':sorted?'unresolved':'unsupported']++;
+     if(failures.length<3000)failures.push({clip:clip.name,uuid:clip.uuid,bone:t.name,channel,
+      reason:capped?'budget':!sorted?'invalid_keys':problem?.reason??'invalid_expression',ref:problem?.ref});
+     continue;
+    }
+    if(forms&&!constant){
+     const first=curve[0];
+     if(Array.isArray(first)&&Object.values(curve).every(v=>Array.isArray(v)&&v.every((x,i)=>x===first[i])))curve={0:first};
+    }
+    if(!document.animations[name]){
+     document.animations[name]={animation_length:seconds,bones:Object.create(null)};
+     stats.clips++;binding={name,clip:clip.name,uuid:clip.uuid,seconds};rows.push(binding);
+    }
+    if(defaults.size&&binding){
+     for(const x of expr)if(typeof x==='string')for(const id of x.match(/\b(?:v|variable)\.[\w.]+/gi)??[]){
+      const ref=id.toLowerCase().replace(/^variable\./,'v.');
+      if(defaults.has(ref))(binding.examples??=Object.create(null))[ref]=defaults.get(ref);
+     }
+    }
+    (document.animations[name].bones[t.name]??=Object.create(null))[channel]=curve;
+    stats.baked++;stats.direct++;stats.keys+=Object.keys(curve).length;
+    if(multi)stats.multiBaked++;
+   }
+  }
+ }
+}
+
+export function drivePhysics(animations,source,variables=exampleDrive,roots=[],forms=null){
+ const out=bakePhysics(animations,{variables,base:source.document.animations,budget:60000,roots});
+ out.stats.direct=0;
+ if(variables.length){
+  directInputs(animations,source,variables,roots,out,null);
+  if(forms)directInputs(animations,source,variables,roots,out,forms);
+ }
+ return out;
 }

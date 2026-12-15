@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {identifyYsm,recoverYsm} from '../src/converters/ysm/index.mjs';
+import {identifyYsm,recoverYsm,extractYsm,repackYsm} from '../src/converters/ysm/index.mjs';
 import {convertAssets} from '../src/converters/ysm/model.mjs';
 import {callYsm} from '../relay/ysm-tools.mjs';
 import {createYsmFixture} from '../scripts/ysm-fixture.mjs';
@@ -42,13 +42,56 @@ test('a valid original fixture traverses WASM, extraction and model conversion',
  assert.equal(Object.values(model.animations[0].animators)[0].keyframes[1].data_points[0].y,15);
  assert.equal(r.report.input.containerVersion,1);
  const manifest=JSON.parse(readFileSync(new URL('../vendor/ysmparser/provenance.json',import.meta.url),'utf8'));
- assert.equal(r.report.parser,`OpenYSM/YSMParser ${manifest.tag}`);
+ assert.equal(r.report.parser,`OpenYSM/YSMParser ${manifest.version}`);
  assert.equal(r.report.clientVerified,false);assert.equal(r.report.lossless,false);
  const tool=await callYsm('mc_ysm_recover',{data:bytes.toString('base64')});
  assert(!tool.isError,tool.content[0].text);assert.equal(JSON.parse(tool.content[0].text).models.length,1);
 });
 
-test('YSM parser artifacts match the pinned release manifest',()=>{
+test('writer reopens V2 and V1 containers and verifies every extracted byte',async()=>{
+ const bytes=createYsmFixture();
+ const v2=await repackYsm(bytes,'v2');
+ assert.equal(identifyYsm(v2).containerVersion,2);
+ const v1=await repackYsm(v2,'v1');
+ assert.equal(identifyYsm(v1).containerVersion,1);
+ const assets=async input=>Object.fromEntries((await extractYsm(input)).map(f=>[f.path,f.data]));
+ assert.deepEqual(await assets(v2),await assets(bytes));
+ assert.deepEqual(await assets(v1),await assets(bytes));
+ await assert.rejects(repackYsm(bytes,'blockbench'),/Expected v1/);
+});
+
+test('V3 writer rejects missing geometry or changed paths but verifies a canonical V3',async()=>{
+ const project=createYsmFixture({arm:true});
+ await assert.rejects(repackYsm(createYsmFixture(),'v3'),/Writer did not produce/);
+ await assert.rejects(repackYsm(project,'v3'),/paths or contents changed/);
+ // Construct a synthetic V3 entirely in memory, without shipping a model.
+ const {parse}=await import('../src/converters/ysm/parse.mjs');
+ const v3=await parse(project,'v3');
+ const output=await repackYsm(v3,'v3');
+ assert.equal(identifyYsm(output).format,'BOM-v3');
+ assert.deepEqual(await extractYsm(output),await extractYsm(v3));
+});
+
+test('repack CLI never overwrites an existing file or emits a rejected container',async t=>{
+ const {mkdtempSync,rmSync,writeFileSync,existsSync}=await import('node:fs');
+ const {join}=await import('node:path');
+ const {tmpdir}=await import('node:os');
+ const {spawnSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const dir=mkdtempSync(join(tmpdir(),'ysm-writer-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const input=join(dir,'input.ysm'),out=join(dir,'test.ysm'),bytes=createYsmFixture();
+ writeFileSync(input,bytes);
+ const run=fmt=>spawnSync(process.execPath,[fileURLToPath(new URL('../scripts/ysm-export.mjs',import.meta.url)),'--repack',fmt,input,out],{encoding:'utf8'});
+ assert.equal(run('v3').status,1);assert(!existsSync(out));
+ const r=run('v2');assert.equal(r.status,0,r.stderr);
+ assert.equal(JSON.parse(r.stdout).assetsVerified,true);
+ const result=readFileSync(out);assert.equal(identifyYsm(result).containerVersion,2);
+ assert.equal(run('v1').status,1);
+ assert.deepEqual(readFileSync(out),result);assert.deepEqual(readFileSync(input),bytes);
+});
+
+test('YSM parser artifacts match the pinned build manifest',()=>{
  const base=new URL('../vendor/ysmparser/',import.meta.url);const manifest=JSON.parse(readFileSync(new URL('provenance.json',base),'utf8'));
  for(const [name,hash] of Object.entries(manifest.files))assert.equal(createHash('sha256').update(readFileSync(new URL(name,base))).digest('hex'),hash);
 });

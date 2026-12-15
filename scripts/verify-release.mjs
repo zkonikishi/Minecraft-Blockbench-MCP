@@ -11,10 +11,10 @@ const manifest=JSON.parse(await readFile(join(root,'manifest.json'),'utf8'));
 // build.mjs emits into dist/, and the third-party notices the bundle relies on.
 const required=[
  'Blockbench-Manager.cmd','YSM-Drop.cmd','scripts/ysm-drop.mjs','scripts/stage-ysm-portable.mjs','scripts/manage.mjs','docs/1.51-1.56.md',
- 'docs/FX-REFERENCE.md','src/converters/ysm/playback.mjs','src/converters/ysm/play-index.mjs','src/converters/ysm/preview-model.mjs','src/converters/ysm/viewer.mjs','src/converters/ysm/presentation.mjs','src/converters/ysm/framing.mjs',
+ 'docs/FX-REFERENCE.md','src/converters/ysm/state-links.mjs','src/converters/ysm/playback.mjs','src/converters/ysm/play-index.mjs','src/converters/ysm/preview-model.mjs','src/converters/ysm/viewer.mjs','src/converters/ysm/presentation.mjs','src/converters/ysm/framing.mjs',
  'YSM-Compare.cmd','scripts/ysm-game-check.mjs','YSM-Batch.cmd','scripts/ysm-compare.mjs','src/converters/ysm/compare.mjs','src/converters/ysm/scene.mjs','src/converters/ysm/batch.mjs','src/converters/ysm/batch-job.mjs','YSM-Export.cmd','scripts/ysm-export.mjs','src/converters/ysm/export.mjs','package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
  'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
- 'dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
+ 'dist/bedrock-animation.mjs','dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
  'dist/licenses/sosadly-MIT.txt','dist/licenses/dependency-inventory.json',
  'vendor/ysmparser/LICENSE.txt','vendor/ysmparser/provenance.json',
 ];
@@ -62,8 +62,16 @@ try{
  assert.ok(!recovered.isError,JSON.stringify(recovered));
  const recovery=JSON.parse(recovered.content[0].text);
  const parser=JSON.parse(await readFile(join(root,'vendor/ysmparser/provenance.json'),'utf8'));
- assert.equal(recovery.report.parser,'OpenYSM/YSMParser '+parser.tag);
+ assert.equal(recovery.report.parser,'OpenYSM/YSMParser '+parser.version);
  assert.equal(recovery.models.length,1);assert.equal(recovery.models[0].model.elements.length,1);
  assert.equal(recovery.models[0].model.animations.length,1);assert.equal(recovery.assets.length,3);
- console.log(JSON.stringify({filesVerified:manifest.files.length,dependenciesVerified,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,parser:parser.tag,editorVerified:false}));
+ // Load both new features from the staged package, not from the source tree.
+ const {exportBedrock}=await load('dist/bedrock-animation.mjs');
+ const {animation,summary}=exportBedrock(recovery.models[0].model,['idle']);
+ assert.equal(summary.keys,2);
+ assert.equal(animation.animations.idle.bones.body.rotation['1.0'][1],15);
+ const {repackYsm,identifyYsm}=await load('src/converters/ysm/index.mjs');
+ const repacked=await repackYsm(createYsmFixture(),'v2');
+ assert.equal(identifyYsm(repacked).containerVersion,2);
+ console.log(JSON.stringify({bedrockExport:true,verifiedRepack:true,filesVerified:manifest.files.length,dependenciesVerified,licensesStaged:true,checksumsVerified:true,isolatedInitialize:true,offlineToolCall:true,offlineRecovery:true,parser:parser.version,editorVerified:false}));
 }finally{await client.close();await relay.close();}

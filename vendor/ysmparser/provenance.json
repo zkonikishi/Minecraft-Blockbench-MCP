@@ -1,13 +1,26 @@
 {
   "repository": "https://github.com/OpenYSM/YSMParser",
-  "tag": "v0.4.1",
-  "commit": "5245d2b3c72be7a22c9693c4236d8bb27446bd80",
-  "asset": "YSMParser-0.4.1-wasm-web.tar.gz",
-  "assetSha256": "b1762ec522b00cb746ebda1fb13405144529468f6330a7f5fc3fcab5854321ab",
+  "version": "0.4.1+git.1b84f01c",
+  "baseTag": "v0.4.1",
+  "commit": "1b84f01c48f2ed9ae53cd64fb0f85a0f663ca4e9",
+  "tree": "ded7cb7ab7cb62b59f40628f152358949122504e",
+  "sourceArchiveSha256": "99bf8809919f08500791c41018aa9c873d0d005a8aadae35d40ce5f726b12ddd",
+  "build": {
+    "kind": "local-source",
+    "preset": "wasm-web-release",
+    "target": "YSMParser",
+    "host": "win32-x64",
+    "emscripten": "7.0.5",
+    "emscriptenBuild": "0c579737e35d4ae5609d3984dbda51ac113f7dff",
+    "cmake": "3.31.6",
+    "ninja": "1.11.1.4",
+    "jsNormalization": "CRLF to LF",
+    "rawJsSha256": "d77e90645d02c03a919ff7e2cf933222aa7ed56d20074b79a73016d82aaff42f"
+  },
   "license": "MIT",
   "files": {
-    "YSMParser.js": "3496ca266c3d190544f1f2398b8d100c73a1a5bf699191e5e9426fa94cc60638",
-    "YSMParser.wasm": "96913ac6ec34f7ee3de761a30560ebd56fd55385d7dbfa1569b1822ace315abc",
+    "YSMParser.js": "d09d4dc73c15f2409082ae22b3c6f1b3c80cdbc04ace3cb4f1c23bc42c34e1d6",
+    "YSMParser.wasm": "c855afe2ee05d4171b1bdf7b3a888bda66670b36a4bcc87f875fcea85968f0f5",
     "LICENSE.txt": "6a40eec3af3fc11902ecb620252b651daab424d596bcffc3d69ee3651b36df35"
   }
 }

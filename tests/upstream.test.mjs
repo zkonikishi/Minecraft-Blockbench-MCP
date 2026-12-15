@@ -16,9 +16,13 @@ function walk(dir,base=''){
   return out;
 }
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-test('every vendored file is pinned by an upstream hash and stored as upstream bytes',()=>{
+test('every vendored source and generated parser artifact matches its pinned hash',()=>{
   const records=JSON.parse(readFileSync(new URL('../upstream-lock.json',import.meta.url),'utf8'));
   const provenance=JSON.parse(readFileSync(new URL('../vendor/ysmparser/provenance.json',import.meta.url),'utf8'));
+  assert.match(provenance.commit,/^[a-f0-9]{40}$/);
+  assert.match(provenance.sourceArchiveSha256,/^[a-f0-9]{64}$/);
+  assert.equal(provenance.version,provenance.baseTag.slice(1)+'+git.'+provenance.commit.slice(0,8));
+  assert.equal(provenance.build.preset,'wasm-web-release');
   const pinned=new Map();
   for(const record of records){
     assert.ok(statSync(join(vendor,record.id)).isDirectory(),`locked vendor directory is missing: ${record.id}`);
@@ -33,7 +37,7 @@ test('every vendored file is pinned by an upstream hash and stored as upstream b
   for(const [path,expected] of pinned){
     const bytes=readFileSync(join(vendor,path));
     assert.equal(sha(bytes),expected,path);
-    // The recorded hashes are the upstream sources' own SHA-256. A CRLF import would
+    // The recorded hashes include the normalized generated Web glue. CRLF would
     // silently replace them with hashes of locally mangled bytes.
     if(!path.endsWith('.wasm'))assert.ok(!bytes.includes(crlf),`CRLF reintroduced in vendor/${path}`);
   }

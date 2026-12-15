@@ -1,12 +1,13 @@
 # Minecraft Blockbench MCP
 
-**1.57.0 stable** · [YSM → BBModel: one-click conversion and animation volumes](docs/FX-REFERENCE.md#english) · [1.51–1.56 guide and limits](docs/1.51-1.56.md)
+**1.58.0** · [Bedrock animation export and YSMWriter](docs/UPSTREAM-SYNC.md) · [YSM → BBModel: one-click conversion and animation volumes](docs/FX-REFERENCE.md#english) · [1.51–1.56 guide and limits](docs/1.51-1.56.md)
 
-**Not tested in Minecraft.** Selected poses were checked in Blockbench 5.2.4 desktop. Byte-exact source recovery does not guarantee in-game physics, sound, particles or shading. End-to-end testing in the public Web editor is still pending.
+**Not tested in Minecraft.** Earlier builds had selected poses checked in Blockbench 5.2.4 desktop. Byte-exact source recovery does not guarantee in-game physics, sound, particles or shading. End-to-end testing in the public Web editor is still pending.
 
 - Windows x64: fully extract `Windows-x64-Portable.zip` for bundled Node.js 24.24.0 and runtime dependencies. With Node.js 22+ already installed, use `Windows-offline.zip`. The smaller `Windows.zip` requires local Node.js and, for MCP installation, npm. Do not run `npm ci` inside either bundled package.
-- **Just converting YSM?** Extract `YSM-to-BBModel-1.57.0-Windows-x64.zip` and drop files or a folder onto its single `.cmd` launcher. In the full MCP package use `YSM-Drop.cmd`. Results go under `导出/`. No game, mod, relay or token required. For output next to the input, use `YSM-Export.cmd` or `YSM-Batch.cmd` in the full package.
+- **Just converting YSM?** Extract `YSM-to-BBModel-1.58.0-Windows-x64.zip` and drop files or a folder onto its single `.cmd` launcher. In the full MCP package use `YSM-Drop.cmd`. Results go under `导出/`. No game, mod, relay or token required. For output next to the input, use `YSM-Export.cmd` or `YSM-Batch.cmd` in the full package.
 - `FX.html` shows the character, emitter estimates, reference frame differences and clip volumes. Place measured `*.reference.json` files next to the original project and drop them on `YSM-Compare.cmd` for hash-bound comparison. This does not record gameplay.
+- **Drive estimates:** eligible input-only and timeline-linked clips are saved separately in `DRIVE.bbmodel` when space permits. Form examples and time-zero constants are estimates, never edits to the source. Use `PLAY.html` to locate events.
 - **Preview:** search `PLAY.html` by action name, label or UUID. Open `PLAY.bbmodel` or the listed volume in Animate mode. Only numeric tracks are included; scripts and effects are not replayed. **Edit:** open `EDIT.bbmodel` when present, otherwise `OPEN.bbmodel`. Open one volume at a time, save separately and keep private originals local.
 - For MCP run `Blockbench-Manager.cmd`: 1 install/upgrade, 2 verify and locate the plugin, 3 roll back, 4 start the relay, 5 check the connection. Keep your private `.env` next to `active.json`. Reload the matching plugin and restart the relay after switching. This release adds native mesh edits, stance correction, UV checks, compact replies and resumable batches.
 
@@ -57,7 +58,7 @@ Update both the plugin and the relay, restart and reconnect. Keep /mcp for the f
 
 **[1.3.1](docs/OPTIMIZATION-1.3.1.md):** Faster registry rebuilds on reconnect and indexed catalog search. Animation validators compile on first use, so the first call may take slightly longer. Tool schemas, permissions and configuration are unchanged. Upgrade the plugin and relay together.
 
-**[1.3.0](docs/UPGRADE-1.3.md):** Plan parts, materials and cube budgets with `anim_plan_model`; use `anim_bevel_cubes` for stepped edges. Guided builds use passes of up to 60 cubes. Start with `anim_get_guide` (quickstart). Offline recovery now uses YSMParser v0.4.1. Upgrade the plugin and relay together.
+**[1.3.0](docs/UPGRADE-1.3.md):** Plan parts, materials and cube budgets with `anim_plan_model`; use `anim_bevel_cubes` for stepped edges. Guided builds use passes of up to 60 cubes. Start with `anim_get_guide` (quickstart). That release used YSMParser v0.4.1. Upgrade the plugin and relay together.
 
 **Retained from 1.2.0:** BetterModel export now scales explicit cube face UVs to the project resolution on a copy. It preserves PNG pixels, the open project and the separate ModelEngine variant. Inspect `report.uvRemaps` or pass `remap_uv: false` to diagnose the original coordinates. Box UV and textures shared with meshes require manual review. See [export behavior](docs/WORKFLOW-TOOLS.md#automatic-uv-export).
 
@@ -75,12 +76,12 @@ Find tools by task: call `mc_tool_catalog` with `{}` for six groups and suggeste
 
 ## Current implementation
 
-- **Upstream sync.** Jason `blockbench-mcp-plugin` v1.10.1, sosadly v0.5.0, SwagRee and OpenYSM/YSMParser v0.4.1 are pinned by commit. The vendored trees are byte-identical to those commits.
+- **Upstream sync.** The [pinned integrations](docs/UPSTREAM-SYNC.md) include Jason’s Bedrock animation exporter (`97a8a80d`), SwagRee, sosadly and a local OpenYSM Web build (`1b84f01c`, after v0.4.1). One-click export does not repack the input.
 - **Verifiable packaging.** A staged release now carries a generated dependency
   license inventory, `SHA256SUMS`, the GPL text and the third-party notices, and the
   verification gate fails if any of them is missing.
 - **Reproducible upstream pin.** `upstream-lock.json` records the upstream sources'
-  own SHA-256 over 438 files, so the snapshot can be re-checked against upstream.
+  own SHA-256 over 442 files, so the snapshot can be re-checked against upstream.
 - **Historical 1.1.0 editor, engine, upgrade and stability acceptance.** Connection, automatic reconnect,
   visual capture, undo recovery and the full authoring workflow pass against Blockbench
   5.2.1 Web and the installed Blockbench 5.1.6 Desktop; the exported models load and

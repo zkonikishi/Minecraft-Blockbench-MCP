@@ -1,17 +1,49 @@
+import {literalWrites} from './expressions.mjs';
 import {assetJson} from './json.mjs';
 import {pngDimensions} from './bindings.mjs';
+
+// Read the declared default radio option or, for demonstration only, its
+// first option. Never mix forms from a different rig or run label actions.
+export function formExamples(model,assets){
+ const result=new Map(),conflicts=new Set();
+ const config=playerConfig(model,assets);
+ if(config?.spec!==2)return result;
+ const buttons=config.properties?.extra_animation_buttons;
+ if(!buttons||typeof buttons!=='object')return result;
+ for(const button of Object.values(buttons).slice(0,64)){
+  if(!Array.isArray(button?.config_forms))continue;
+  for(const field of button.config_forms.slice(0,64)){
+   if(field?.type!=='radio'||!field.labels||typeof field.labels!=='object'||Array.isArray(field.labels)||
+      typeof field.value!=='string'||!/^v\.roaming\.[a-z_][\w.]{0,86}$/i.test(field.value))continue;
+   const labels=Object.entries(field.labels);
+   const option=labels.find(([k])=>/^(默认|default)$/i.test(k.trim()))??labels[0];
+   const writes=literalWrites(option?.[1]);
+   if(!writes?.has(field.value.toLowerCase())||[...writes.keys()].some(k=>!k.startsWith('v.roaming.')))continue;
+   for(const [name,value] of writes){
+    if(result.has(name)&&result.get(name)!==value)conflicts.add(name);
+    if(result.size<64)result.set(name,value);
+   }
+  }
+ }
+ for(const name of conflicts)result.delete(name);
+ return result;
+}
+
+function playerConfig(model,assets){
+ const configs=assets.filter(a=>/(^|\/)ysm\.json$/i.test(a.path));
+ if(configs.length!==1||!model.ysm_recovery?.source)return;
+ let config;
+ try{config=assetJson(configs[0].data);}catch{return;}
+ if(config?.files?.player?.model?.main===model.ysm_recovery.source)return config;
+}
 
 // Only a spec-2 player's main model can inherit the player presentation.
 // A missing, ambiguous or dynamic setting must not change other rigs.
 export function presentationFor(model,assets,ids){
  const empty={preview:null,hidden:[],labels:new Map(),variants:[]};
- const configs=assets.filter(a=>/(^|\/)ysm\.json$/i.test(a.path));
- if(configs.length!==1||!model.ysm_recovery?.source)return empty;
- const [file]=configs;
- let config;
- try{config=assetJson(file.data);}catch{return empty;}
- const player=config?.files?.player,props=config?.properties;
- if(player?.model?.main!==model.ysm_recovery.source)return empty;
+ const config=playerConfig(model,assets);
+ if(!config)return empty;
+ const player=config.files.player,props=config.properties;
  const labels=new Map(),matches=[];
  for(const clip of model.animations){
   if(clip.name&&clip.name===props?.preview_animation)matches.push(clip.uuid);

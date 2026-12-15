@@ -49,7 +49,7 @@ function brief(s){
   a.source+=p.baked;a.external+=p.drive?.baked??0;
   a.missing+=p.detected-p.baked-(p.drive?.baked??0);return a;
  },{source:0,external:0,missing:0});
- return {output,open,...(s.playback?{play:s.playback.file,catalog:s.playback.catalog,playClips:s.playback.clips,playVolumes:s.playback.volumes}:{}),...(s.editing?{full:s.editing.full,editIndex:s.editing.index,volumes:s.editing.volumes,deferred:s.editing.deferred}:{}),models,driveMode,verifiedSource,lossless,issues,physics,report:'recovery-report.json'};
+ return {output,open,...(s.playback?{play:s.playback.file,drive:s.playback.drive,driveClips:s.playback.driveClips,catalog:s.playback.catalog,playClips:s.playback.clips,playVolumes:s.playback.volumes}:{}),...(s.editing?{full:s.editing.full,editIndex:s.editing.index,volumes:s.editing.volumes,deferred:s.editing.deferred}:{}),models,driveMode,verifiedSource,lossless,issues,physics,report:'recovery-report.json'};
 }
 
 async function readPage(inbox,request){
@@ -78,8 +78,8 @@ async function readPage(inbox,request){
     const index=JSON.parse(await readFile(p,'utf8'));
     const matches=c=>clip===undefined||c.name===clip||c.uuid===clip||play&&c.title===clip;
     data=play?index.clips.filter(matches)
-     .map(({index,name,uuid,title,file,keys,unresolved,skippedDrive,events,reason})=>
-       ({index,name,uuid,title,file,keys,unresolved,skippedDrive,events,reason})):
+     .map(({index,name,uuid,title,file,keys,unresolved,skippedDrive,events,reason,estimateKeys,signal,linkedScales,layers})=>
+       ({index,name,uuid,title,file,keys,unresolved,skippedDrive,events,reason,signal,linkedScales,layers,...(estimateKeys?{drive:'DRIVE.bbmodel',estimateKeys}:{})})):
      index.models.flatMap(m=>m.clips.filter(matches)
       .map(c=>({model:m.full,index:c.index,name:c.name,uuid:c.uuid,file:c.file,keys:c.keys})));
    }
@@ -108,7 +108,7 @@ async function operate(inbox,args){
   const {exportBatch}=await import('../src/converters/ysm/batch.mjs');
   const {items,report,...stats}=await exportBatch(inbox,inbox,args);
   const limit=args.detail==='full'?32:3;
-  return {...stats,report:relative(inbox,report),examples:items.slice(0,limit).map(r=>({name:r.name,status:r.status,open:r.open,play:r.play,catalog:r.catalog,
+  return {...stats,report:relative(inbox,report),examples:items.slice(0,limit).map(r=>({name:r.name,status:r.status,open:r.open,play:r.play,drive:r.drive,catalog:r.catalog,
    output:r.output?relative(inbox,r.output):undefined})),omitted:Math.max(0,items.length-limit)};
  }
  if((args.batch!==undefined&&args.batch!==false)||args.workers!==undefined||args.resume!==undefined)throw Error('Invalid batch options');

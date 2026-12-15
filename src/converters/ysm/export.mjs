@@ -1,5 +1,7 @@
 import {createReadStream} from 'node:fs';
 import {open} from 'node:fs/promises';
+import {formExamples} from './presentation.mjs';
+import {linkStates} from './state-links.mjs';
 import {sceneFor} from './scene.mjs';
 import {writePlayback,verifyPlayback} from './playback.mjs';
 import {playbackPage} from './play-index.mjs';
@@ -77,11 +79,13 @@ export async function exportYsm(file,parent=dirname(resolve(file)),variables){
     const sample=bakePhysics(model.animations,{roots:model.outliner});
     const curves=sample.stats.baked?'physics/'+(item===main?'OPEN':item.filename)+'.animation.json':null;
     if(curves)await save(curves,JSON.stringify(sample.document));
-    const extra=sample.stats.unresolved&&driveInputs.length?drivePhysics(model.animations,sample,driveInputs,model.outliner):null;
+    const forms=variables===undefined&&item===main?formExamples(model,assets):null;
+    const extra=driveInputs.length?drivePhysics(model.animations,sample,driveInputs,model.outliner,forms):null;
     const driveFile=extra?.stats.baked?'physics/'+(item===main?'OPEN':item.filename)+'.drive.animation.json':null;
     if(driveFile)await save(driveFile,JSON.stringify(extra.document));
     if(item===main){
       scene=sceneFor(model,sample,extra,assets);scene.path=path;scene.parts=parts;
+      if(variables===undefined)linkStates(model,scene);
     }else if(parts.length<2&&model.elements.length<=5000&&model.animations.length<=128){
       const part=sceneFor(model,sample,extra,assets);part.path=path;parts.push(part);
     }
@@ -126,11 +130,12 @@ export async function exportYsm(file,parent=dirname(resolve(file)),variables){
   await save('FX.html',fxPage(events,pivots,preview,motion,samplers,scene,edits,play?.index));
   const {movedTracks,movedKeys,supplementalClips,emptyClips}=report.repair;
   const bindingRepair={movedTracks,movedKeys,clips:supplementalClips.length,empty:emptyClips.length};
-  const summary={motion,driveMode:variables===undefined?'example':driveInputs.length?'custom':'off',physics:physics.map(({bindings,drive,failures,...stats})=>({...stats,drive:drive&&{file:drive.file,baked:drive.baked,keys:drive.keys,multiBaked:drive.multiBaked}})),diagnostics:report.repair.diagnostics,bindingRepair,output,open:editing?.open??'OPEN.bbmodel',editing,playback,models:entries.length,assets:assets.length,events:events.length,
+  const summary={motion,driveMode:variables===undefined?'example':driveInputs.length?'custom':'off',physics:physics.map(({bindings,drive,failures,...stats})=>({...stats,drive:drive&&{file:drive.file,baked:drive.baked,direct:drive.direct,keys:drive.keys,multiBaked:drive.multiBaked}})),diagnostics:report.repair.diagnostics,bindingRepair,output,open:editing?.open??'OPEN.bbmodel',editing,playback,models:entries.length,assets:assets.length,events:events.length,
     inventory:metric,preview,controllers:entries.reduce((n,r)=>n+r.controllers,0),verifiedSource:true,sourceSHA256:sha(input),lossless:false,clientVerified:false,issues:report.issues.length};
   const first=editing?('Start: '+editing.open+' | First open ONE volume. All animations and controllers: OPEN.bbmodel (large, may exceed editor memory). See edit-index.json.\r\n先打开 '+editing.open+'，一次只开一个分卷。查动作看 edit-index.json；完整工程 OPEN.bbmodel 可能超出编辑器内存。控制器只在完整工程。\r\n'):'';
   const playNote=playback?('Animation guide: PLAY.html / play-index.json. Numeric previews only. No scripts, controllers or effects.\r\n'+
-    '用浏览器打开 PLAY.html 搜索动作、分卷和未收录原因。主模型共 '+playback.clips+' 个数值预览（含 '+playback.partial+' 个部分轨道），'+playback.skipped+' 个仅保留原动作。\r\n'+
+    '用浏览器打开 PLAY.html 搜索动作、分卷和未收录原因。主模型共 '+playback.clips+' 个数值预览（含 '+playback.partial+' 个部分轨道），'+playback.skipped+' 个不在 PLAY 分卷。\r\n'+
+    (playback.drive?'DRIVE.bbmodel：'+playback.driveClips+' 个驱动或联动估算动作，非原作，假设值见本目录报告。\r\n':'')+
     (playback.file?'先用 Blockbench 打开 PLAY.bbmodel，进入动画模式，选动作并播放。首卷 '+playback.firstClips+' 个，共 '+playback.volumes+' 卷，逐卷打开。预览不含脚本、事件、控制器和未解析通道。\r\n':'')):'';
   await save('README.txt',playNote+first+'Full project: OPEN.bbmodel. Save edits as a new project. Keep original.ysm and the entire folder. The embedded source may be dropped on re-save. See events.json and recovery-report.json. Runtime controllers, scripts, sound and particles are not guaranteed to play.\r\n完整主工程为 OPEN.bbmodel，修改后请另存。原容器和所有提取资源已校验；重新保存可能丢失内嵌原件。用浏览器打开 FX.html 看人物与粒子轨迹估算；可保存单动作数值预览副本（不含脚本和控制器）；若配置可识别，可返回默认展示、切换人物贴图或关闭前置隐藏；physics 目录（如有）仅供另行导入预览，其中 .drive.animation.json 为示例或自定义变量驱动，不是源动画或完整模拟，事件见 events.json，未还原项见 recovery-report.json。切勿将含原始资源的工程公开分发。');
   await writeFile(join(output,'recovery-report.json'),JSON.stringify({...report,inventory:metric,preview,motion,scene:{groups:scene.groups.length,cubes:scene.cubes.length,clips:scene.clips.length,limit:scene.limit,
@@ -189,7 +194,7 @@ export async function verifyExport(directory,expectedSource){
    ...report.physics.flatMap(p=>[p.curves,p.drive?.file].filter(Boolean))]){
   if(!hashes.has(path))throw Error('File absent from manifest: '+path);
  }
- if(report.playback?.index||hashes.has('play-index.json')||hashes.has('PLAY.html')||[...hashes.keys()].some(k=>k.startsWith('play/'))){
+ if(report.playback?.index||hashes.has('DRIVE.bbmodel')||hashes.has('play-index.json')||hashes.has('PLAY.html')||[...hashes.keys()].some(k=>k.startsWith('play/'))){
   const path=join(root,'play-index.json');
   if(!hashes.has('play-index.json')||(await lstat(path)).size>32*1024*1024)throw Error('Missing playback index');
   verifyPlayback(JSON.parse(await readFile(path,'utf8')),report.playback,new Map(report.manifest.map(f=>[f.path,f.bytes])),original);
@@ -207,7 +212,7 @@ export async function verifyExport(directory,expectedSource){
      report.editing?.volumes!==index.models.reduce((n,m)=>n+m.volumes.length,0)||
      report.editing?.deferred!==index.models.reduce((n,m)=>n+m.deferred,0))throw Error('Edit summary mismatch');
  }
- return {files:names.size,open:openPath,play:report.playback?.file,catalog:report.playback?.catalog,sourceSHA256:source,verifiedSource:true,clientVerified:false};
+ return {files:names.size,open:openPath,play:report.playback?.file,drive:report.playback?.drive,catalog:report.playback?.catalog,sourceSHA256:source,verifiedSource:true,clientVerified:false};
 }
 // Serialize in stable property order, in bounded array windows. Do not hold
 // two stringified projects, a parsed copy and a read-back Buffer at once.

@@ -46,8 +46,8 @@ async function findCached(root,key,hash){
    const report=join(output,'recovery-report.json');
    if(!(await lstat(report)).isFile()||await hashFile(report)!==info.report)continue;
    // Never reuse a directory whose contents were edited after conversion.
-   const {open,play,catalog}=await verifyExport(output,hash);
-   return {output,open,play,catalog};
+   const {open,play,drive,catalog}=await verifyExport(output,hash);
+   return {output,open,play,drive,catalog};
   }catch{ /* Interrupted, stale or modified: start a new generation. */ }
  }
 }
@@ -71,19 +71,19 @@ export async function exportBatch(folder,parent,{variables,workers=1,resume=true
     const st=await lstat(file);
     if(!st.isFile()||st.size<1||st.size>33554432)throw Error('Expected 1 byte to 32 MiB');
     const hash=await hashFile(file);
-    const key=digest(JSON.stringify([version,'volume-1-play-2',name,hash,variables??null]));
+    const key=digest(JSON.stringify([version,'volume-1-play-5',name,hash,variables??null]));
     const root=await directory(join(base,key),true);
     const previous=resume?await findCached(root,key,hash):null;
     const cached=!!previous;
-    let {output,open,play,catalog}=previous??{};
+    let {output,open,play,drive,catalog}=previous??{};
     if(!cached){
      const result=await convert(file,root,variables);
-     output=result.output;open=result.open;play=result.play;catalog=result.catalog;
+     output=result.output;open=result.open;play=result.play;drive=result.drive;catalog=result.catalog;
      if(result.hash!==hash)throw Error('Input changed during conversion');
      await writeFile(join(result.item,'completed.json'),JSON.stringify({key,output:basename(output),
        report:await hashFile(join(output,'recovery-report.json'))}),{flag:'wx'});
     }
-    job={name,status:cached?'cached':'converted',output,open,play,catalog,sha256:hash};
+    job={name,status:cached?'cached':'converted',output,open,play,drive,catalog,sha256:hash};
    }catch(e){job={name,status:'failed',error:String(e.message).slice(0,256)};}
    job.ms=Math.round(performance.now()-start);
    jobs[index]=job;

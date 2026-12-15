@@ -7,7 +7,7 @@ an official Blockbench, BetterModel or ModelEngine project.
 ## Jason J. Gardner — blockbench-mcp-plugin
 
 - Source: https://github.com/jasonjgardner/blockbench-mcp-plugin
-- Commit: `97a8a80d3a37bf95c5e136d93d2c7da399fff753` (v1.10.1)
+- Commit: `97a8a80d3a37bf95c5e136d93d2c7da399fff753` (four commits after v1.10.1)
 - License: GPL-3.0-only. In this repository the original license is at
   `vendor/jason/LICENSE`, with the project's own copy at root `LICENSE`; the
   distributed package carries the GPL text as `LICENSE` (`dist/LICENSE` in a
@@ -68,8 +68,8 @@ an official Blockbench, BetterModel or ModelEngine project.
   time; replace HTTP forwarding with direct in-process calls. Do not start its
   original bridge or register its original plugin.
 
-`upstream-lock.json` records 438 selected upstream files and the pinned sources'
-own SHA-256 hashes across the three source trees above: jason 328, SwagRee 96 and
+`upstream-lock.json` records 442 selected upstream files and the pinned sources'
+own SHA-256 hashes across the three source trees above: jason 332, SwagRee 96 and
 sosadly 14. Vendored sources are stored with LF line endings and are byte-identical
 to those commits. The fourth source, OpenYSM/YSMParser, is pinned by
 `vendor/ysmparser/provenance.json` instead of the lock. Local integration changes
@@ -85,18 +85,21 @@ files and `package-lock.json` for the exact dependency graph.
 
 ## OpenYSM — YSMParser (optional offline recovery runtime)
 
-- Source: https://github.com/OpenYSM/YSMParser/tree/v0.4.1
-- Commit: `5245d2b3c72be7a22c9693c4236d8bb27446bd80`.
+- Source: https://github.com/OpenYSM/YSMParser/tree/1b84f01c48f2ed9ae53cd64fb0f85a0f663ca4e9
+- Commit: `1b84f01c48f2ed9ae53cd64fb0f85a0f663ca4e9` (after v0.4.1).
 - License: MIT; preserved in `vendor/ysmparser/LICENSE.txt`.
-- The unmodified Web WASM release is pinned in `vendor/ysmparser/provenance.json` by
-  the SHA-256 of the release archive and of each extracted file. It runs locally in a
+- The local Web build uses the unmodified upstream sources, Emscripten 7.0.5
+  and the wasm-web-release preset. The JS glue is normalized to LF. Build details
+  and hashes are recorded in `vendor/ysmparser/provenance.json`. It runs in a
   worker with a virtual filesystem, without Minecraft, the Mod, or a browser/editor.
 - Recovery does not grant permission to redistribute third-party model assets.
 
 ## Modifications to vendored sources
 
-The files under `vendor/` are byte-identical to the pinned upstream commits and are
-not edited on disk. The distributed bundle is nonetheless a **modified build**, which
+The three source snapshots (excluding the generated OpenYSM artifacts above)
+are byte-identical to their pinned commits. The optional Bedrock animation CLI
+bundles Jason’s headless codec, Molang and legacy modules with a local wrapper. `scripts/build-bedrock.mjs` replaces the codec's
+variadic maximum with a streaming maximum at build time for large animations. The distributed bundle is nonetheless a **modified build**, which
 GPL-3.0 section 5(a) requires be stated. `scripts/bundle-options.mjs` rewrites these
 vendored sources in memory while bundling:
 

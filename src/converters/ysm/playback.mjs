@@ -1,11 +1,27 @@
 import {previewMotion} from './preview-model.mjs';
 
+const DRIVE='DRIVE.bbmodel',DRIVE_BYTES=64*1024*1024;
 const FIRST=80000,NORMAL=140000,SINGLE=150000,CLIPS=128,PAGES=16;
 const volumeName=i=>i===0?'PLAY.bbmodel':'play/part-'+String(i+1).padStart(2,'0')+'.bbmodel';
 const priority=(c,preview)=>c.name==='walk'?0:c.name==='run'?1:c.name==='extra1'?2:
  c.uuid===preview?3:c.name==='idle'?4:/^(jump|fly|swim|sneak|extra\d+)$/.test(c.name)?5:6;
 const partial=c=>c.unresolved>0||c.skippedDrive>0;
 const reasons=['empty','events','runtime','unsupported','drive','geometry','scene-limit','channel-limit','clip-limit','oversize','budget'];
+
+// A zero-padded variable assignment on a helper bone is a signal,
+// not an authored rotation. Report it but never use its RHS as a pose.
+function signalsOnly(animators){
+ let writes=0;
+ for(const [id,t] of Object.entries(animators)){
+  if(id==='effects')continue;
+  for(const k of t.keyframes)for(const p of k.data_points)for(const v of [p.x,p.y,p.z]){
+   if(v===0)continue;
+   if(typeof v!=='string'||!/^\s*(?:v|variable)\.[a-z_][\w.]*\s*=(?!=)[^;]+;?\s*$/i.test(v))return false;
+   writes++;
+  }
+ }
+ return writes>0;
+}
 
 function excluded(a,clip,scene){
  if(!clip)return 'clip-limit';
@@ -31,7 +47,11 @@ export function planPlayback(model,scene,{firstKeys=FIRST,maxKeys=NORMAL,maxClip
   const row={index,uuid:a.uuid,name:a.name,title:clip?.title,file:null,keys:0,baked:0,hidden:0,
    unresolved:clip?.omitted??0,skippedDrive:clip?.driven??0,events:a.animators.effects?.keyframes.length??0};
   const reason=excluded(a,clip,scene);
-  if(reason)return {...row,reason};
+  if(reason)return {...row,reason,...(reason==='runtime'&&signalsOnly(a.animators)?{signal:true}:{})};
+  if(clip.stateLinks?.length){
+   row.linkedScales=clip.stateLinks.length;
+   row.layers=[...new Set(clip.stateLinks.map(s=>s.layer))];
+  }
   try{
    const {keys,baked,hidden}=previewMotion(scene,clip,{countOnly:true},SINGLE).data;
    return {...row,keys,baked,hidden};
@@ -64,30 +84,32 @@ export function planPlayback(model,scene,{firstKeys=FIRST,maxKeys=NORMAL,maxClip
 
 // Share the unmodified geometry but do not copy scripts, effects, controllers
 // or the source archive. IDs are deterministic even across volume boundaries.
-export function playbackFor(model,scene,page,volume=1){
+export function playbackFor(model,scene,page,volume=1,drive=false){
  if(!page?.rows.length)return null;
  const source=new Map(scene.clips.map(c=>[c.id,c]));
  const animations=[],stats={version:2,full:'OPEN.bbmodel',volume,index:'play-index.json',
   clientVerified:false,complete:false,keys:0,sampleHz:120,adaptive:true,baked:0,hidden:scene.hidden.length,
   clips:[],skipped:model.animations.length-page.rows.length};
- let serial=(volume-1)*SINGLE;
+ if(drive)Object.assign(stats,{drive:true,estimated:true,inputHz:20});
+ let serial=(drive?PAGES:volume-1)*SINGLE;
  const uuid=()=>'00000000-0000-4000-8100-'+(++serial).toString(16).padStart(12,'0');
  for(const row of page.rows){
-  const {animation,data}=previewMotion(scene,source.get(row.uuid),{},SINGLE,uuid);
+  const {animation,data}=previewMotion(scene,source.get(row.uuid),{drive},SINGLE,uuid);
   if(data.keys!==row.keys)throw Error('Playback key count changed');
   animation.name=row.name;
   animations.push(animation);stats.keys+=data.keys;stats.baked+=data.baked;
   stats.clips.push({id:row.uuid,keys:data.keys,baked:data.baked,hidden:data.hidden,
+   ...(drive&&row.linkedScales?{linkedScales:row.linkedScales,layers:row.layers}:{}),
    unresolved:data.unresolved,skippedDrive:data.skippedDrive});
  }
  const {meta,name,model_identifier,resolution,elements,outliner,textures}=model;
- return {meta,name:'PLAY · '+name,model_identifier,resolution,elements,outliner,textures,animations,
+ return {meta,name:(drive?'DRIVE · 估算 · ':'PLAY · ')+name,model_identifier,resolution,elements,outliner,textures,animations,
   ysm_numeric_preview:stats};
 }
 
 function summary(index){
  const selected=index.clips.filter(c=>c.file);
- return {file:index.volumes[0]?.file??null,index:'play-index.json',catalog:'PLAY.html',
+ return {file:index.volumes[0]?.file??null,...(index.drive?{drive:DRIVE,driveClips:index.drive.clips}:{}),index:'play-index.json',catalog:'PLAY.html',
   volumes:index.volumes.length,firstClips:index.volumes[0]?.clips??0,clips:selected.length,
   keys:selected.reduce((n,c)=>n+c.keys,0),baked:selected.reduce((n,c)=>n+c.baked,0),hidden:index.hidden,
   partial:selected.filter(partial).length,skipped:index.clips.length-selected.length};
@@ -111,6 +133,35 @@ export async function writePlayback(model,scene,save,measure,{maxBytes=512*1024*
   await save(file,project);remaining-=bytes;
   volumes.push({file,bytes,keys:page.keys,clips:page.rows.length});
   for(const row of page.rows)row.file=file;
+ }
+ // Previously excluded drive-only clips get their own clearly labelled
+ // project. Never spend space needed for an ordinary playback volume.
+ const available=Math.min(remaining,DRIVE_BYTES);
+ if(available>0&&clips.some(c=>c.reason==='drive'||c.linkedScales&&c.file)){
+  const byId=new Map(scene.clips.map(c=>[c.id,c]));
+  const primary=clips.filter(c=>c.reason==='drive');
+  const linked=clips.filter(c=>c.linkedScales&&c.file);
+  const rows=[];let keys=0;
+  for(const row of [...primary,...linked]){
+   if(rows.length>=CLIPS)break;
+   try{
+    const n=previewMotion(scene,byId.get(row.uuid),{drive:true,countOnly:true},SINGLE-keys).data.keys;
+    rows.push({...row,keys:n});keys+=n;
+   }catch(e){if(!(e instanceof RangeError))throw e;}
+  }
+  // Never let added mixed previews evict the original drive-only set.
+  while(rows.length){
+   const project=playbackFor(model,scene,{rows},1,true),bytes=measure(project);
+   if(bytes<=available){
+    await save(DRIVE,project);
+    index.drive={file:DRIVE,bytes,keys,clips:rows.length};
+    for(const r of rows)clips[r.index].estimateKeys=r.keys;
+    break;
+   }
+   const mixed=rows.findIndex(r=>r.file);
+   if(mixed<=0)break;
+   for(const r of rows.splice(mixed))keys-=r.keys;
+  }
  }
  return {index,playback:summary(index)};
 }
@@ -142,6 +193,23 @@ export function verifyPlayback(index,playback,sizes,original){
  }
  for(const v of index.volumes)if(v.clips!==totals.get(v.file).clips||v.keys!==totals.get(v.file).keys)
   throw Error('Playback volume count mismatch');
+ for(const c of index.clips){
+  if(c.signal!==undefined&&(c.signal!==true||c.reason!=='runtime'))throw Error('Invalid playback signal');
+  if(c.layers!==undefined||c.linkedScales!==undefined){
+   if(!nat(c.linkedScales)||!c.linkedScales||c.linkedScales>c.skippedDrive||!Array.isArray(c.layers)||
+      !c.layers.length||c.layers.length>c.linkedScales||new Set(c.layers).size!==c.layers.length||
+      c.layers.some(id=>!ids.has(id)||id===c.uuid))throw Error('Invalid playback layer link');
+  }
+ }
+ const estimates=index.clips.filter(c=>c.estimateKeys!==undefined);
+ if(index.drive!==undefined||sizes.has(DRIVE)||estimates.length||playback?.drive!==undefined||playback?.driveClips!==undefined){
+  const d=index.drive;
+  if(d?.file!==DRIVE||!nat(d.bytes)||!d.bytes||d.bytes>DRIVE_BYTES||sizes.get(DRIVE)!==d.bytes||
+     !nat(d.keys)||!d.keys||d.keys>SINGLE||d.clips!==estimates.length||!d.clips||d.clips>CLIPS||
+     estimates.some(c=>!nat(c.estimateKeys)||!c.estimateKeys||!c.skippedDrive||
+      !(c.reason==='drive'&&c.file===null||c.file&&c.linkedScales))||
+     estimates.reduce((s,c)=>s+c.estimateKeys,0)!==d.keys)throw Error('Invalid playback drive project');
+ }
  for(const [key,value] of Object.entries(summary(index)))if(playback?.[key]!==value)
   throw Error('Playback summary mismatch');
 }
