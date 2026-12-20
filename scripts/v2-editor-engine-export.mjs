@@ -34,13 +34,22 @@ try {
   const evaluate = async expression => { const r = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw Error('CDP evaluate failed ' + JSON.stringify(r.exceptionDetails).slice(0, 500)); return r.result.value; };
   await send('Runtime.enable');
   evidence.application = await evaluate('({version:Blockbench.version,isApp,platform:Blockbench.platform})');
-  await evaluate(`new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false);true`);
+  await evaluate(`Promise.resolve(new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false)).then(()=>true)`);
   await waitUntil(() => evaluate('Boolean(BarItems.minecraft_blockbench_mcp_connect && settings.minecraft_blockbench_mcp_token && settings.minecraft_blockbench_mcp_relay)'), 15000, 'plugin settings');
   await evaluate(`settings.minecraft_blockbench_mcp_token.value=${JSON.stringify(token)};settings.minecraft_blockbench_mcp_relay.value=${JSON.stringify(`ws://127.0.0.1:${relay.port}/bridge`)};settings.minecraft_blockbench_mcp_autoconnect.value=true;BarItems.minecraft_blockbench_mcp_connect.trigger();true`);
   await waitUntil(() => relay.connected(), 20000, 'editor relay connection');
   client = new Client({name: 'v2-editor-engine-export', version: '2'});
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`), {requestInit: {headers: {Authorization: `Bearer ${token}`}}}));
   const parse = result => JSON.parse(result.content.find(part => part.type === 'text').text);
+  // The relay hello precedes the first completed editor round trip. Only
+  // poll a read-only probe here. Never replay a project mutation on failure.
+  const active = await waitUntil(async () => {
+    const response = await client.callTool({name:'mc_status',arguments:{action:'status'}});
+    const state = JSON.parse(response.content.find(c=>c.type==='text').text).data;
+    const editor = state?.editors?.[0];
+    return state?.status === 'ready' && Number.isFinite(editor?.latencyMs) && editor;
+  }, 15000, 'first editor heartbeat');
+  evidence.heartbeatConfirmed = active.latencyMs >= 0;
   const record = async (name, args, options = {}) => {
     const started = Date.now(); const result = await client.callTool({name, arguments: args}); const env = parse(result);
     evidence.calls.push({tool: name, action: args.action, ok: env.ok, code: env.code, ms: Date.now() - started});

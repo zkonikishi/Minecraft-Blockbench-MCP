@@ -61,7 +61,7 @@ try {
   report.application = await evaluate('({version:Blockbench.version,isApp,platform:Blockbench.platform})');
   if (!report.application?.isApp) throw new Error('Target is not the installed Blockbench application');
   await evaluate(`globalThis.__v2SmokeMessages=[];globalThis.__v2SmokeOriginalMessage??=Blockbench.showQuickMessage;Blockbench.showQuickMessage=function(...args){globalThis.__v2SmokeMessages.push(String(args[0]));return globalThis.__v2SmokeOriginalMessage.apply(this,args)};true`);
-  await evaluate(`new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false);true`);
+  await evaluate(`Promise.resolve(new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false)).then(()=>true)`);
   await waitUntil(() => evaluate('Boolean(BarItems.minecraft_blockbench_mcp_connect && settings.minecraft_blockbench_mcp_token && settings.minecraft_blockbench_mcp_relay)'), 15000, 'plugin settings and action');
   await evaluate(`settings.minecraft_blockbench_mcp_token.value=${JSON.stringify(token)};settings.minecraft_blockbench_mcp_relay.value=${JSON.stringify(`ws://127.0.0.1:${relay.port}/bridge`)};settings.minecraft_blockbench_mcp_autoconnect.value=true;BarItems.minecraft_blockbench_mcp_connect.trigger();true`);
   await waitUntil(() => relay.connected(), 20000, 'plugin connection to Relay');
@@ -71,6 +71,15 @@ try {
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`), {
     requestInit: {headers: {Authorization: `Bearer ${token}`}},
   }));
+  // The relay hello precedes the first completed editor round trip. Only
+  // poll a read-only probe here. Never replay a project mutation on failure.
+  const active = await waitUntil(async () => {
+    const response = await client.callTool({name:'mc_status',arguments:{action:'status'}});
+    const state = JSON.parse(response.content.find(c=>c.type==='text').text).data;
+    const editor = state?.editors?.[0];
+    return state?.status === 'ready' && Number.isFinite(editor?.latencyMs) && editor;
+  }, 15000, 'first editor heartbeat');
+  report.heartbeatConfirmed = active.latencyMs >= 0;
   report.tools = (await client.listTools()).tools.map(tool => tool.name);
   const parse = result => {
     const text = result.content?.find(part => part.type === 'text')?.text;

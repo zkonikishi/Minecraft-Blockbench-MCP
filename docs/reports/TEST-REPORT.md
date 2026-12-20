@@ -4,7 +4,7 @@ Windows · Node 24.24.0 · Blockbench Desktop 5.2.4 · 协议 2。可用源码�
 
 | 检查 | 本地结果 |
 |---|---|
-| TypeScript --noEmit，node scripts/test.mjs | 373/373 |
+| TypeScript --noEmit，node scripts/test.mjs | 374/374 |
 | node scripts/upstream-tests.mjs | 228/228 |
 | node scripts/jason-tests.mjs（Bun） | 1057/1057 |
 | node scripts/build.mjs，node scripts/verify-build.mjs | 108 文件，pairVerified=true |

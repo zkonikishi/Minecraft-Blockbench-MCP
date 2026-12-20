@@ -1,6 +1,6 @@
 # 2.0.0 功能覆盖与验证矩阵
 
-**2026-12-20 更新**：[本轮 373 项项目测试及 228 + 1057 项上游测试](reports/TEST-REPORT.md)通过；窗口隔离、批处理返回、过期请求与构建配对见[迁移说明](MIGRATION-V2.md)。本轮桌面实测见 [Desktop](reports/EDITOR-SMOKE.md)，Windows Relay 可选 DPAPI。以下为此前开发版验收范围，保留历史实机记录，不将其视为新构建实测。
+**2026-12-20 更新**：[本轮 374 项项目测试及 228 + 1057 项上游测试](reports/TEST-REPORT.md)通过；窗口隔离、批处理返回、过期请求与构建配对见[迁移说明](MIGRATION-V2.md)。本轮桌面实测见 [Desktop](reports/EDITOR-SMOKE.md)，Windows Relay 可选 DPAPI。以下为此前开发版验收范围，保留历史实机记录，不将其视为新构建实测。
 
 生成时间：2026-12-16 · 版本 `2.0.0-dev` · 协议 2
 

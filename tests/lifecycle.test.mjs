@@ -77,3 +77,17 @@ test('late close of a retired bridge leaves the new connection intact; stale req
  assert.match(answer.result.content[0].text,/expired/i);
  h.context.plugin.onunload();
 });
+
+test('duplicate load and unchanged settings do not interrupt the first editor writes',async()=>{
+ const h=host();vm.runInContext(code,h.context);
+ h.context.plugin.onload();await settle();
+ const ws=h.sockets[0];h.context.plugin.onload();
+ h.settings.minecraft_blockbench_mcp_relay.onChange();await settle();
+ assert.equal(h.sockets.length,1);assert(!ws.closed);
+ ws.readyState=1;ws.onopen();
+ for(const entry of Object.values(h.settings))entry.onChange();
+ assert(!ws.closed);
+ h.settings.minecraft_blockbench_mcp_advanced.value=true;
+ h.settings.minecraft_blockbench_mcp_advanced.onChange();
+ assert(ws.closed);h.context.plugin.onunload();
+});

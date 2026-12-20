@@ -8,7 +8,7 @@
 > - **多 AI / 多编辑器 Relay**：兼容的客户端可复用同一 loopback Relay，各自 token 与权限（`read`、`edit`、`export`、`filesystem`、`advanced`、`admin`）。多个 Blockbench 窗口有独立编辑器 ID，写操作按工程加锁且不猜测目标。旧共享 `MINECRAFT_BLOCKBENCH_TOKEN` 仍兼容。
 > - **版本/协议**：`package.json` 是唯一版本源（`2.0.0`、`mcpProtocol=2`）；`node scripts/build.mjs` 生成并校验 `dist/build-info.json`，`node scripts/verify-build.mjs` 校验产物。`/mcp` 状态与握手会明确诊断 `version_mismatch`、`unresponsive`、`degraded` 等。
 > - **安装**：`Blockbench-Manager.cmd` 支持安装/升级、检查、回滚、启动、连接诊断和修复；`scripts/manage.mjs` 逐版本目录校验并原子切换，升级失败不替换活动版本。
-> - **2.0.0 桌面验收**：[373 项项目测试、228 + 1057 项上游回归](docs/reports/TEST-REPORT.md)。[真实 Blockbench 5.2.4](docs/reports/EDITOR-SMOKE.md) 已验证双客户端权限、动画撤销重做、UV、预览、双引擎导出与磁盘重开，不代表游戏内实测。用 Node 22+，插件和 Relay 同包升级。Windows 可选 DPAPI；多客户端权限见迁移指南。
+> - **2.0.0 桌面验收**：[374 项项目测试、228 + 1057 项上游回归](docs/reports/TEST-REPORT.md)。[真实 Blockbench 5.2.4](docs/reports/EDITOR-SMOKE.md) 已验证双客户端权限、动画撤销重做、UV、预览、双引擎导出与磁盘重开，不代表游戏内实测。用 Node 22+，插件和 Relay 同包升级。Windows 可选 DPAPI；多客户端权限见迁移指南。
 > - **历史验证范围（12 月 16–17 日）**：离线自动测试（356 项）、loopback Relay/MCP SDK、暂存包离线验证、隔离 profile 的**真实 Blockbench 5.2.4 Desktop v2 冒烟（22 个调用）**、真实 Server MCP **3.0.0** 的离线预检（26.3/26.4 兼容，15/15），以及 E 盘独立 **Paper 26.4 + ModelEngine R4.2.0** 的真实导入与召唤观察（`serverVerified=true` 仅此服务端范围）已通过。没有图形客户端渲染确认：`visualVerified=false`、`runtimeVerified=false`；BetterModel 未通过实机；多级 LOD 仅有体积阈值副本生成。见[编辑器冒烟](docs/reports/EDITOR-SMOKE.md)、[Server 预检](docs/reports/SERVER-LINK-PREFLIGHT.md)、[隔离服务端验收](docs/reports/LIVE-SERVER-ACCEPTANCE.md)。
 
 ## 1.58.0 历史说明

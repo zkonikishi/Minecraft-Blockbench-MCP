@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "testedAt": "2026-12-20T00:01:12.598Z",
+  "testedAt": "2026-12-20T00:12:27.954Z",
   "version": "2.0.0",
   "editorVerified": true,
   "runtimeVerified": false,
@@ -10,7 +10,7 @@
       "action": "status",
       "ok": true,
       "code": "OK",
-      "ms": 6,
+      "ms": 3,
       "dataKeys": [
         "status",
         "relayVersion",
@@ -32,7 +32,7 @@
       "action": "create",
       "ok": true,
       "code": "OK",
-      "ms": 100,
+      "ms": 101,
       "dataKeys": [
         "result",
         "target",
@@ -45,7 +45,7 @@
       "action": "scaffold_creature",
       "ok": true,
       "code": "OK",
-      "ms": 46,
+      "ms": 51,
       "dataKeys": [
         "result",
         "stage",
@@ -58,7 +58,7 @@
       "action": "create_animation_set",
       "ok": true,
       "code": "OK",
-      "ms": 88,
+      "ms": 107,
       "dataKeys": [
         "created",
         "preserved",
@@ -71,7 +71,7 @@
       "action": "transform_keyframes",
       "ok": true,
       "code": "OK",
-      "ms": 19,
+      "ms": 38,
       "dataKeys": [
         "written",
         "node"
@@ -83,7 +83,7 @@
       "action": "optimize",
       "ok": true,
       "code": "OK",
-      "ms": 4,
+      "ms": 7,
       "dataKeys": [
         "animation",
         "length",
@@ -105,7 +105,7 @@
       "action": "optimize",
       "ok": true,
       "code": "OK",
-      "ms": 3,
+      "ms": 15,
       "dataKeys": [
         "animation",
         "length",
@@ -127,7 +127,7 @@
       "action": "optimize",
       "ok": true,
       "code": "OK",
-      "ms": 3,
+      "ms": 5,
       "dataKeys": [
         "animation",
         "length",
@@ -149,11 +149,47 @@
       "action": "undo",
       "ok": true,
       "code": "OK",
-      "ms": 7,
+      "ms": 9,
       "dataKeys": [
         "undone_count",
         "requested",
         "undone",
+        "new_index"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 6,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_project_save",
+      "action": "redo",
+      "ok": true,
+      "code": "OK",
+      "ms": 7,
+      "dataKeys": [
+        "redone_count",
+        "requested",
+        "redone",
         "new_index"
       ],
       "images": 0
@@ -181,42 +217,6 @@
       "images": 0
     },
     {
-      "tool": "mc_project_save",
-      "action": "redo",
-      "ok": true,
-      "code": "OK",
-      "ms": 8,
-      "dataKeys": [
-        "redone_count",
-        "requested",
-        "redone",
-        "new_index"
-      ],
-      "images": 0
-    },
-    {
-      "tool": "mc_animation_optimize",
-      "action": "optimize",
-      "ok": true,
-      "code": "OK",
-      "ms": 3,
-      "dataKeys": [
-        "animation",
-        "length",
-        "tracks",
-        "skipped",
-        "keysBefore",
-        "keysAfter",
-        "removed",
-        "loopClosed",
-        "changes",
-        "changedCount",
-        "tolerance",
-        "closeLoopTolerance"
-      ],
-      "images": 0
-    },
-    {
       "tool": "mc_animation_retarget",
       "action": "transform_keyframes",
       "ok": true,
@@ -233,7 +233,7 @@
       "action": "transition",
       "ok": true,
       "code": "OK",
-      "ms": 4,
+      "ms": 3,
       "dataKeys": [
         "name",
         "from",
@@ -277,7 +277,7 @@
       "action": "undo",
       "ok": true,
       "code": "OK",
-      "ms": 7,
+      "ms": 12,
       "dataKeys": [
         "undone_count",
         "requested",
@@ -291,7 +291,7 @@
       "action": "transition",
       "ok": true,
       "code": "OK",
-      "ms": 14,
+      "ms": 5,
       "dataKeys": [
         "name",
         "from",
@@ -313,7 +313,7 @@
       "action": "ensure_texture",
       "ok": true,
       "code": "OK",
-      "ms": 34,
+      "ms": 39,
       "dataKeys": [
         "summary",
         "result"
@@ -325,7 +325,7 @@
       "action": "pack_box_uv",
       "ok": true,
       "code": "OK",
-      "ms": 10,
+      "ms": 13,
       "dataKeys": [
         "summary",
         "result"
@@ -337,7 +337,7 @@
       "action": "quality_pass",
       "ok": true,
       "code": "OK",
-      "ms": 27,
+      "ms": 22,
       "dataKeys": [
         "target",
         "before",
@@ -357,7 +357,7 @@
       "action": "capture_views",
       "ok": true,
       "code": "OK",
-      "ms": 43,
+      "ms": 80,
       "dataKeys": [
         "summary",
         "result"
@@ -369,7 +369,7 @@
       "action": "pipeline",
       "ok": true,
       "code": "OK",
-      "ms": 5,
+      "ms": 7,
       "dataKeys": [
         "total",
         "completed",
@@ -385,6 +385,7 @@
     "platform": "win32"
   },
   "connected": true,
+  "heartbeatConfirmed": true,
   "tools": [
     "mc_status",
     "mc_tool_catalog",
@@ -464,7 +465,7 @@
   "animationTransition": {
     "tracks": 1,
     "keys": 5,
-    "createdUuid": "ca98400d-65ad-79ff-b357-5fc17afc031c",
+    "createdUuid": "421c70c5-aa92-8931-0ed9-6ade2f80f404",
     "undoRemovedThenRecreated": true
   },
   "quality": {

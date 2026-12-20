@@ -25,7 +25,11 @@ function cleanup(){loaded=false;disconnect();for(const item of disposables.splic
 G[`${ID}_cleanup`]=cleanup;
 const setting=(key:string)=>G.settings?.[`${ID}_${key}`]?.value;
 function message(text:string){G.Blockbench?.showQuickMessage?.(text,4000);}
+// Some hosts repeat the settings callback after a manual connect. Compare
+// against the active bridge, not against a previous edit or an expired socket.
+let matchesActiveSettings:(()=>boolean)|null=null;
 function disconnect(){
+  matchesActiveSettings=null;
   if(settingsTimer!==null){clearTimeout(settingsTimer);settingsTimer=null;}
   if(retry!==null){clearTimeout(retry);retry=null;}
   generation++;
@@ -37,6 +41,7 @@ function disconnect(){
 // batch settles; do not require a separate Connect action or reload.
 function settingsChanged(){
   if(!loaded)return;
+  if(socket && socket.readyState<=WebSocket.OPEN && matchesActiveSettings?.())return;
   disconnect();retryDelay=500;
   if(!setting('autoconnect'))return;
   settingsTimer=setTimeout(()=>{settingsTimer=null;if(loaded&&setting('autoconnect'))void connect();},250);
@@ -53,8 +58,11 @@ async function connect(){
   if(!['ws:','wss:'].includes(url.protocol)||url.username||url.password||url.search){message('Use ws://127.0.0.1:39800/bridge or an authenticated local WSS proxy.');return;}
   if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)){message('MCP bridge must be on loopback.');return;}
   try {
-    const current=createRuntime({desktop:G.isApp===true,advanced:setting('advanced')===true});runtime=current;
+    const advanced=setting('advanced')===true, auto=setting('autoconnect');
+    const current=createRuntime({desktop:G.isApp===true,advanced});runtime=current;
     const ws=new WebSocket(url);socket=ws;
+    matchesActiveSettings=()=>setting('token')===token && setting('relay')===address &&
+      (setting('advanced')===true)===advanced && setting('autoconnect')===auto;
     ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
     ws.onmessage=async event=>{
       if(ticket!==generation)return;
@@ -96,7 +104,7 @@ async function connect(){
       current.stop();
       if(socket!==ws||ticket!==generation)return;
       abortActiveCalls();
-      socket=null;
+      socket=null;matchesActiveSettings=null;
       const rejected=event.code===1008||event.code===4001||event.code===1013;
       message(rejected?'MCP connection rejected. Check the token, compatibility or editor admission; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
       // Policy/authentication rejection includes another editor owning the relay.
@@ -113,6 +121,7 @@ G.Plugin.register(ID,{
   description:'Unified Minecraft creature authoring for BetterModel and ModelEngine. Desktop and Web.',
   icon:'smart_toy',version:VERSION,variant:'both',min_version:'5.1.0',
   onload(){
+    if(loaded)return;
     loaded=true;
     for(const [key,options] of Object.entries({
       relay:{value:'ws://127.0.0.1:39800/bridge',type:'text',name:'Minecraft MCP bridge URL',description:'Local relay address. Automatically reconnects when auto connect is enabled.'},

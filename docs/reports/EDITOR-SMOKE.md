@@ -9,3 +9,5 @@
 - 复验：两个全新独立桌面配置，分别设置 BLOCKBENCH_CDP_URL、BLOCKBENCH_TEST_DIR 后运行 node scripts/v2-editor-smoke.mjs --confirm-isolated-desktop 及 node scripts/v2-editor-engine-export.mjs --confirm-isolated-desktop --cdp <临时回环地址> --out <空目录>。仅在专用测试实例临时打开调试端口。不要连接工作中的编辑器。
 
 不覆盖全量动作、Web、目标引擎导入或 Minecraft 游戏内渲染。runtimeVerified=false。
+
+初版 ZIP 的冷启动验收曾在两次写入时收到 EDITOR_DISCONNECTED，未重放写入，具体触发源未确定。补强相同配置重复通知及重复加载的连接保护，桌面脚本等待插件加载及首个有效心跳才发起写入。不据此承诺所有环境零断连。
