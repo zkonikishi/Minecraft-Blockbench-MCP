@@ -33,13 +33,23 @@ async function png(size:number,rows:Uint8Array<ArrayBuffer>){
   return 'data:image/png;base64,'+btoa(binary);
 }
 
-type Paint={colors?:number[];gradient:boolean;share:boolean};
-function roleOf(name:string){
+type Paint={slippers?:boolean;portrait?:boolean;colors?:number[];gradient:boolean;share:boolean};
+function roleOf(name:string,portrait=false){
   if(/^pixel[0-3]_/.test(name))return +name[5];
+  if(portrait){
+    if(name==='skull'||name==='nose')return 4;
+    if(name.endsWith('_pupil')||name.endsWith('_brow'))return 3;
+    if(name.endsWith('_eye')||name.endsWith('_glint'))return 5;
+    if(name==='cheek'||name.endsWith('_cheek'))return 6;
+    if(name==='lip')return 0;
+    if(/(^|_)locks(_|$)|^fringe$/.test(name)&&!name.endsWith('_gem'))return 3;
+    if(/_trim$|^waist_band$/.test(name))return 1;
+  }
   return /_eye$|crest|gem/.test(name)?2:/leg|jaw/.test(name)?3:/brow|cuff|ear|wing|snout|crown/.test(name)?1:0;
 }
 export async function mapDesign(model:Obj,id:string,palette:keyof typeof palettes,preview:boolean,paint?:Paint){
-  const steps=model.elements.map((c:Obj)=>({kind:'cube',reuseGroup:String(roleOf(c.name)),map:true,fields:{from:c.from,to:c.to}}));
+  const roleFor=(c:Obj)=>paint?.slippers&&c.name.endsWith('_lower_leg')?7:roleOf(c.name,paint?.portrait);
+  const steps=model.elements.map((c:Obj)=>({kind:'cube',reuseGroup:String(roleFor(c)),map:true,fields:{from:c.from,to:c.to}}));
   const colors=paint?.colors??palettes[palette];
   for(const size of [64,128,256,512]){
     const sheet:Obj={uuid:id,id:'0',name:model.name+'.png',width:size,height:size,uv_width:size,uv_height:size,
@@ -48,7 +58,7 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
       mode:'bitmap',internal:true,visible:true,saved:false};
     model.textures=[sheet];model.resolution={width:size,height:size};
     let layout;
-    try{layout=planAtlas(model,steps,id,{padding:1,reuse:paint?.share});}
+    try{layout=planAtlas(model,steps,id,{padding:1,reuse:paint?.share,density:paint?.portrait?2:1});}
     catch(e){
       if(e instanceof Error&&e.message.startsWith('Atlas has no fitting space')&&size<512)continue;
       throw e;
@@ -59,9 +69,9 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
     const painted=new Set<number>();
     for(const [i,c] of model.elements.entries()){
       layout.apply(steps[i],c);
-      const role=roleOf(c.name);
+      const role=roleFor(c);
       const material=role===3?'stone':palette==='moss'?'wood':role===0?'cloth':'metal';
-      const color=colors[role];
+      const color=role===4?0xffd4b6:role===5?0xfff5de:role===6?0xe88579:role===7?colors[3]:colors[role];
       for(const [dir,face] of Object.entries(c.faces) as [string,Obj][]){
         face.texture=0;
         const [u,v,right,bottom]=face.uv,w=right-u,h=bottom-v;
@@ -75,10 +85,14 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
         for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){
           const px=Math.max(0,Math.min(w-1,x)),py=Math.max(0,Math.min(h-1,y));
           const gradient=paint?.gradient?Math.round(28*(.5-py/Math.max(1,h-1)))+(py===0&&role===1?14:0):0;
-          const delta=gradient+light[dir]+shade(material,role*29+13,px,py,w,h);
+          const delta=gradient+light[dir]+(role>=4?0:shade(material,role*29+13,px,py,w,h));
+          // Paint footwear on the grounded leg itself so foot contact stays exact.
+          const shoe=role===7&&dir!=='up'&&(dir==='down'||py>=h-Math.max(2,Math.round(h*.13)));
+          const stitch=shoe&&dir==='north'&&py===h-2&&Math.abs(px-(w-1)/2)<=.8;
+          const ink=stitch?colors[2]:shoe?colors[0]:color;
           const k=(v+y)*stride+1+4*(u+x);
-          pixels[k]=(color>>16)+delta;pixels[k+1]=((color>>8)&255)+delta;
-          pixels[k+2]=(color&255)+delta;pixels[k+3]=255;
+          pixels[k]=(ink>>16)+delta;pixels[k+1]=((ink>>8)&255)+delta;
+          pixels[k+2]=(ink&255)+delta;pixels[k+3]=255;
         }
       }
     }

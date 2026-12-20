@@ -379,3 +379,36 @@ test('public discovery does not mutate the complete studio schema',async()=>{
   assert(JSON.stringify(row.tool.inputSchema).length<before.length/2);
   assert((await run(r,{design:{prompt:'森林龙'}})).ok);
 });
+
+test('Studio: proportional bipeds, independent looped drapes and sampled foot contacts',async()=>{
+  const r=runtime.createRuntime();
+  const hero=await run(r,{design:{prompt:'修长红嫁衣',name:'lantern_keeper'}});
+  assert(hero.ok);assert.equal(hero.figurePlan.hip,15);assert.equal(hero.figurePlan.neck,26);
+  assert.equal(hero.figurePlan.joints.length,10);
+  assert.equal(hero.gait.feet,2);assert(hero.gait.stable);
+  const {variants}=await run(r,{revision:hero.revision,action:'export'});
+  const m=variants[0].model,ids=new Set();
+  for(const a of m.animations){
+    const tracks=Object.values(a.animators);
+    if(['idle','walk','attack'].includes(a.name)){
+      for(const name of hero.figurePlan.joints){
+        const keys=tracks.find(t=>t.name===name).keyframes;
+        assert.deepEqual(keys.at(-1).data_points,keys[0].data_points);
+        assert.notDeepEqual(keys[3].data_points,keys[6].data_points);
+      }
+    }
+    for(const t of tracks)for(const k of t.keyframes){
+      assert(!ids.has(k.uuid));ids.add(k.uuid);
+    }
+  }
+  const short=await run(r,{design:{prompt:'chibi',motion:0,drapes:['hair']}});
+  assert.equal(short.figurePlan.hip,9);assert.equal(short.figurePlan.neck,21);
+  const off=await run(r,{revision:short.revision,action:'export'});
+  for(const a of off.variants[0].model.animations)
+    assert(!Object.values(a.animators).some(t=>t.name?.includes('locks')));
+  for(const [prompt,n] of [['四足',4],['六足',6]]){
+    const {gait}=await run(r,{design:{prompt}});
+    assert.equal(gait.feet,n);assert(gait.stable);
+    await assert.rejects(run(r,{design:{prompt,drapes:['hair']}}),/biped/);
+  }
+});

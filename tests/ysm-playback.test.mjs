@@ -438,3 +438,15 @@ test('1.57 standalone staging copies only converter files; single, batch, cache 
  await assert.rejects(stageConverter(out),/EEXIST/);
  await assert.rejects(stageConverter(join(base,'bad'),input),/node\.exe/);
 });
+
+test('Blockbench split group definitions survive scene construction and playback volumes',async()=>{
+ const m=model(),inline=sceneFor(m);
+ const [{children,...rest}]=m.outliner;
+ m.groups=[rest];m.outliner=[{uuid:bone,children}];
+ const scene=sceneFor(m);
+ assert.deepEqual(scene.groups,inline.groups);assert.deepEqual(scene.cubes,inline.cubes);
+ const {saved}=await produce(m);
+ assert.deepEqual(saved.get('PLAY.bbmodel').groups,m.groups);
+ assert.throws(()=>sceneFor({...m,groups:[rest,rest]}),/Ambiguous/);
+ assert.throws(()=>sceneFor({...m,outliner:[...m.outliner,...m.outliner]}),/Repeated/);
+});

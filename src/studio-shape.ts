@@ -15,6 +15,8 @@ const piece=z.object({
 }).strict();
 export const style=z.object({
   prompt:z.string().trim().min(1).max(512),name:label,
+  figure:z.enum(['classic','hero','chibi']),
+  drapes:z.array(z.enum(['hair','sleeves','skirt'])).max(3),
   stretch:z.tuple([z.number(),z.number(),z.number()]),
   colors:z.tuple([color,color,color,color]),reference,
   geometry:z.enum(['preset','free','hull']),

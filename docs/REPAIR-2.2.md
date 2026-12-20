@@ -1,6 +1,6 @@
-# 2.2.0-dev · 可撤销修复
+# 2.2.0 · 可撤销修复
 
-这是开发分支，不替换已安装的正式版。保持 57 个公开工具；新增动作 mc_model_optimize.repair，须有 edit 权限。
+保持 57 个公开工具；新增动作 mc_model_optimize.repair，须有 edit 权限。
 对当前 Generic/free 工程使用，在 Edit 模式停止播放。其它质检仍可用只读的 mc_validate_project.quality_pass。
 
 ## 第一步：预览
@@ -35,7 +35,7 @@ uv 默认为 true，deduplicate 默认为 false。只想清除重复方块时设
 
 运行 node scripts/test.mjs、node scripts/benchmark-v2.mjs。相同六步模拟建模任务，o200k_base 分词，2.1.0 → 本轮：
 
-|指标|2.1.0|2.2.0-dev|
+|指标|2.1.0|2.2.0|
 |---|---:|---:|
 |首次工具清单|10889|7081|
 |清单 + 六步逐个调用|11584|7776|

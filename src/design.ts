@@ -1,3 +1,4 @@
+import {dress,type Look} from './studio-figure.js';
 import {mapDesign} from './design-atlas.js';
 import {z} from './schema.js';
 import {zodTool} from './registry.js';
@@ -18,7 +19,7 @@ const options=z.object({
 type Options=z.infer<typeof options>;
 
 // Author a new, deterministic model, never touch the user's current project.
-export async function design(a:Options,scaffold:Scaffold,paint?:Parameters<typeof mapDesign>[4],stretch:number[]=[1,1,1]){
+export async function design(a:Options,scaffold:Scaffold,paint?:Parameters<typeof mapDesign>[4],stretch:number[]=[1,1,1],look?:Look){
   const {name,archetype,scale,build,detail}=a;
   const seed=await fingerprint('design:'+name+':'+archetype);
   let index=0;
@@ -42,6 +43,7 @@ export async function design(a:Options,scaffold:Scaffold,paint?:Parameters<typeo
     if(upright)parts.push({name:'crest',parent:'body',from:[-2,18,-3],to:[2,22,-2]});
     else parts.push({name:'snout',parent:'head',from:[-2,16,-19],to:[2,18,-17]});
   }
+  if(look)dress(bones,parts,look);
   const roots:Obj[]=[],nodes=new Map<string,Obj>();
   function children(parent:string){return parent?nodes.get(parent)!.children:roots;}
   const groups=bones.map(b=>{

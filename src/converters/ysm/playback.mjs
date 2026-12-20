@@ -103,7 +103,7 @@ export function playbackFor(model,scene,page,volume=1,drive=false){
    unresolved:data.unresolved,skippedDrive:data.skippedDrive});
  }
  const {meta,name,model_identifier,resolution,elements,outliner,textures}=model;
- return {meta,name:(drive?'DRIVE · 估算 · ':'PLAY · ')+name,model_identifier,resolution,elements,outliner,textures,animations,
+ return {meta,name:(drive?'DRIVE · 估算 · ':'PLAY · ')+name,model_identifier,resolution,elements,outliner,...(Array.isArray(model.groups)?{groups:model.groups}:{}),textures,animations,
   ysm_numeric_preview:stats};
 }
 

@@ -241,6 +241,30 @@ try {
   report.sharedRelay.statusAfterRead = after.data.status;
   if (!parse(outline).ok || !['busy','ready'].includes(during) || after.data.status !== 'ready') throw Error('Shared relay read failed: ' + JSON.stringify({outline:parse(outline).code, status:parse(brief).data?.status}));
   report.sharedRelay.concurrentRead = true;
+  // Real readback: native transaction, multi-view rig generation, loop verification.
+  const groups=Array.from({length:2},(_,j)=>Array.from({length:60},(_,k)=>({
+    kind:'cube',name:'tile_'+j+'_'+k,parent:'body',from:[k,30+j,0],to:[k+1,31+j,1]
+  })));
+  const tileCount=()=>evaluate('Cube.all.filter(c=>c.name.startsWith("tile_")).length');
+  const batch=await fromOperation('mc_build_batch',{chunks:groups},{detail:'full'});
+  if(!batch.env.data.ticket||await tileCount()!==0)throw Error('Bad chunk preview');
+  await fromOperation('mc_build_batch',{ticket:batch.env.data.ticket,commit:true},{detail:'full'});
+  const applied=await tileCount();
+  await record('mc_project_save',{action:'undo'});
+  const reverted=await tileCount();
+  if(applied!==120||reverted!==0)throw Error('Native multi-chunk undo failed');
+  report.chunked={applied,reverted};
+  const make=async design=>(await fromOperation('mc_studio',{action:'review',design},{detail:'full'})).env.data;
+  const creature=await make({name:'ember_fox',prompt:'冰霜四足'});
+  const hero=await make({name:'lantern_keeper',prompt:'修长 红嫁衣'});
+  const readback=await evaluate('(()=>{const clip=Project.animations.find(a=>a.name==="walk");return {parts:Cube.all.length,bones:Group.all.length,tracks:Object.values(clip.animators).filter(a=>/locks|sleeve|hem/.test(a.name)&&a.keyframes.length>0).length}})()');
+  report.studio={readback,hero:hero.figurePlan,biped:hero.gait,quadruped:creature.gait,views:hero.check,beastViews:creature.check};
+  if(hero.issues.errors!==0||creature.issues.errors!==0||hero.check?.metrics?.length!==4||creature.check?.metrics?.length!==4||
+    !hero.gait.stable||!creature.gait.stable||creature.gait.feet!==4||readback.tracks!==10||
+    hero.check?.error||creature.check?.error||hero.check?.needsReview||creature.check?.needsReview)
+    throw Error('Studio readback or review failed: '+JSON.stringify(report.studio));
+  const portraits=await fromOperation('craft_capture_views',{views:['north','iso'],max_edge:720,format:'png'},{expectImage:true});
+  portraits.images.forEach((image,i)=>writeFileSync(resolve(output,'figure-'+i+'.png'),Buffer.from(image.data,'base64')));
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;
