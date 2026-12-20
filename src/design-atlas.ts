@@ -33,7 +33,7 @@ async function png(size:number,rows:Uint8Array<ArrayBuffer>){
   return 'data:image/png;base64,'+btoa(binary);
 }
 
-type Paint={slippers?:boolean;portrait?:boolean;colors?:number[];gradient:boolean;share:boolean};
+type Paint={flat?:boolean;fine?:boolean;glow?:(png:string)=>void;slippers?:boolean;portrait?:boolean;colors?:number[];gradient:boolean;share:boolean};
 function roleOf(name:string,portrait=false){
   if(/^pixel[0-3]_/.test(name))return +name[5];
   if(portrait){
@@ -41,7 +41,8 @@ function roleOf(name:string,portrait=false){
     if(name.endsWith('_pupil')||name.endsWith('_brow'))return 3;
     if(name.endsWith('_eye')||name.endsWith('_glint'))return 5;
     if(name==='cheek'||name.endsWith('_cheek'))return 6;
-    if(name==='lip')return 0;
+    if(name==='lip'||name==='lip_shade')return 0;
+    if(name.endsWith('_lash'))return 3;
     if(/(^|_)locks(_|$)|^fringe$/.test(name)&&!name.endsWith('_gem'))return 3;
     if(/_trim$|^waist_band$/.test(name))return 1;
   }
@@ -66,6 +67,7 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
     const summary={palette,size,faces:layout.summary.faces,padding:1,...(paint?{colors,shared:layout.summary.reused,coverage:+(layout.regions.reduce((n,r)=>n+r.w*r.h,0)/(size*size)).toFixed(4)}:{})};
     if(preview)return summary;
     const stride=4*size+1,pixels=new Uint8ClampedArray(size*stride);
+    const mask=paint?.glow?new Uint8Array(size*stride):null;
     const painted=new Set<number>();
     for(const [i,c] of model.elements.entries()){
       layout.apply(steps[i],c);
@@ -85,17 +87,23 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
         for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){
           const px=Math.max(0,Math.min(w-1,x)),py=Math.max(0,Math.min(h-1,y));
           const gradient=paint?.gradient?Math.round(28*(.5-py/Math.max(1,h-1)))+(py===0&&role===1?14:0):0;
-          const delta=gradient+light[dir]+(role>=4?0:shade(material,role*29+13,px,py,w,h));
+          const delta=paint?.flat?0:gradient+light[dir]+(role>=4?0:shade(material,role*29+13,px,py,w,h));
+          const brocade=paint?.fine&&role===0&&w>=6&&h>=4&&
+            (dir==='north'||dir==='south')&&(py===h-2||Math.abs(px%8-4)+Math.abs(py%8-4)===2);
           // Paint footwear on the grounded leg itself so foot contact stays exact.
           const shoe=role===7&&dir!=='up'&&(dir==='down'||py>=h-Math.max(2,Math.round(h*.13)));
           const stitch=shoe&&dir==='north'&&py===h-2&&Math.abs(px-(w-1)/2)<=.8;
-          const ink=stitch?colors[2]:shoe?colors[0]:color;
+          const ink=stitch?colors[2]:brocade?colors[1]:shoe?colors[0]:color;
           const k=(v+y)*stride+1+4*(u+x);
+          if(mask&&(role===2||stitch)&&x===px&&y===py){
+            mask[k]=ink>>16;mask[k+1]=(ink>>8)&255;mask[k+2]=ink&255;mask[k+3]=255;
+          }
           pixels[k]=(ink>>16)+delta;pixels[k+1]=((ink>>8)&255)+delta;
           pixels[k+2]=(ink&255)+delta;pixels[k+3]=255;
         }
       }
     }
+    if(mask&&mask.some(v=>v))paint!.glow!(await png(size,mask));
     sheet.source=await png(size,new Uint8Array(pixels.buffer));
     return summary;
   }

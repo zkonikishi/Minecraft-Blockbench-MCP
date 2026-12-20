@@ -55,6 +55,11 @@ function plan(g:Host,ops:Op[],model:Host,options?:z.infer<typeof atlas>,prior?:P
   const groups:any[]=g.Group.all,cubes:any[]=g.Cube.all;
   const names=new Set<string>(),pending=new Set<string>(),edited=new Set<any>();
   for(const n of [...groups,...cubes]){names.add(n.name);names.add(n.uuid);}
+  // Index by both identity and display name, but never resolve a collision.
+  const byRef=new Map<string,Host|null>();
+  if(ops.length>=16)for(const c of cubes)for(const key of [c.uuid,c.name]){
+    byRef.set(key,byRef.has(key)&&byRef.get(key)!==c?null:c);
+  }
   const shift=(v:number[],by:number[])=>v.map((x,i)=>x+by[i]);
   const steps=ops.map((op,index)=>{
     const fail=(reason:string):never=>{throw Error('ops['+index+']: '+reason);};
@@ -66,7 +71,8 @@ function plan(g:Host,ops:Op[],model:Host,options?:z.infer<typeof atlas>,prior?:P
     let existing:any,owner:any,textureId:string|undefined;
     if(kind==='edit'){
       if(parent||texture)fail('parent and texture are creation-only');
-      existing=resolveOne(cubes,name,'cube');
+      existing=byRef.size?byRef.get(name):resolveOne(cubes,name,'cube');
+      if(!existing)fail('Missing or ambiguous cube: '+name);
       unlocked(existing);
       if(edited.has(existing))fail('Combine edits to the same cube');
       edited.add(existing);
@@ -95,7 +101,7 @@ function plan(g:Host,ops:Op[],model:Host,options?:z.infer<typeof atlas>,prior?:P
     }
     if(kind!=='group'){
       if(!from||!to||from.some((v,i)=>v>to![i]))fail('Inverted cube bounds');
-      if([from,to,origin].some(v=>v&&!xyz.safeParse(v).success))fail('Cube outside coordinate range');
+      if([from,to,origin].some(v=>v&&(!Array.isArray(v)||v.length!==3||![0,1,2].every(i=>Number.isFinite(v[i])&&Math.abs(v[i])<=1e6))))fail('Cube outside coordinate range');
     }
     const fields:Record<string,number[]>={};
     if(from)fields.from=[...from];

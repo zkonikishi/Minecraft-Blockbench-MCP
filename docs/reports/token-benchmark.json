@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "protocolVersion": 2,
   "apiVersion": "2",
-  "measuredAt": "2026-12-20T06:15:50.130Z",
+  "measuredAt": "2026-12-20T06:44:57.786Z",
   "tokenizer": "gpt-tokenizer 4.1.2 default o200k_base",
   "baseline": {
     "gitTag": "v1.58.0",
@@ -28,8 +28,8 @@
   },
   "toolSchemaTokens": {
     "baseline": 86981,
-    "v2": 7081,
-    "reductionPercent": 91.86
+    "v2": 5488,
+    "reductionPercent": 93.69
   },
   "responseTokens": {
     "legacy": 367,
@@ -47,14 +47,14 @@
   },
   "completeTaskTokens": {
     "legacy": 87525,
-    "v2Direct": 7776,
-    "v2Pipeline": 7379,
-    "directReductionPercent": 91.12,
-    "pipelineReductionPercent": 91.57
+    "v2Direct": 6183,
+    "v2Pipeline": 5786,
+    "directReductionPercent": 92.94,
+    "pipelineReductionPercent": 93.39
   },
   "discovery": {
     "status": {
-      "regular": 307,
+      "regular": 309,
       "brief": 71
     },
     "actions": {

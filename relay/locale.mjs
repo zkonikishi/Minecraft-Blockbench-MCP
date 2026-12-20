@@ -4,64 +4,64 @@ export function language(value) {
   return ['zh','ja','en'].includes(code)?code:'en';
 }
 
-const labels = new Map(`status|Relay and editor status|リレーとエディターの状態
-tool_catalog|Find actions and provider schemas|操作と引数を検索
-workflow|Plan or run a sequence of operations|作業手順の計画と実行
-diagnose|Inspect editor health and model nodes|エディターとノードの診断
-project_create|Create a project|プロジェクトを作成
-project_open|Open or close a project|プロジェクトを開く・閉じる
-project_save|Save, undo or redo|保存・元に戻す・やり直し
-project_manage|Project metadata and collections|プロジェクトとコレクションの管理
-project_admin|Advanced plugin and UI operations|プラグインと高度な操作
-model_create|Create cubes, groups and meshes|キューブ・グループ・メッシュを作成
-model_edit|Edit or remove geometry|形状を編集・削除
-model_batch|Batch geometry operations|形状の一括操作
-model_query|Read the outline, elements and selection|階層・要素・選択を取得
-model_mesh|Edit mesh vertices and faces|メッシュの頂点・面を編集
-model_optimize|Optimize geometry and generate LOD|形状を最適化・LOD 作成
-model_measure|Measure geometry|モデルの計測
-model_plan|Plan a model|モデルを設計
-texture_create|Create and manage textures|テクスチャを作成・管理
-texture_apply|Assign textures|テクスチャを適用
-texture_paint|Paint or resize textures|テクスチャの描画・サイズ変更
-texture_query|Read textures, palettes and UV|テクスチャ・パレット・UV を取得
-uv_edit|Edit UV mapping|UV を編集
-uv_optimize|Pack UV islands|UV を配置
-bone_create|Create bones and rigs|ボーンとリグを作成
-bone_edit|Edit bones and hierarchy|ボーン階層を編集
-bone_bind|Set skin weights and IK|ウェイト・IK を設定
-bone_query|Inspect bones and rigging|ボーンとリグを検査
-rig_scaffold|Build a creature scaffold|生物の骨格を生成
-animation_create|Create clips and keyframes|アニメーション・キーフレーム作成
-animation_edit|Edit animation tracks and timing|アニメーションを編集
-animation_query|Read animations and easing|アニメーションを取得
-animation_preview|Preview animation|アニメーションをプレビュー
-animation_generate|Generate motion|モーションを生成
-animation_retarget|Transform keyframes|キーフレーム変換
-animation_optimize|Simplify animation curves|アニメーションを最適化
-animation_transition|Create a transition clip|遷移アニメーション作成
-material_pbr|Configure PBR materials|PBR マテリアルを設定
-material_assign|Assign material instances|マテリアルを適用
-display_edit|Edit display transforms|表示位置を編集
-effect_manage|Render modes and material sets|描画モードと材質
-import_model|Import model files|モデルをインポート
-import_asset|Import textures|テクスチャをインポート
-export_model|Export model variants|モデルを書き出す
-export_animation|Export animation|アニメーションを書き出す
-export_pack|Plan and export resource packs|リソースパック生成
-export_texture|Export PNG textures|テクスチャを書き出す
-ysm_inspect|Inspect YSM metadata|YSM の情報を確認
-ysm_convert|Convert YSM assets|YSM を変換
-ysm_preview|Preview YSM actions and effects|YSM をプレビュー
-validate_project|Check UV and engine compatibility|UV と互換性を検査
-review_model|Inspect model quality|モデルの品質検査
-review_animation|Review animation quality|アニメーションの品質検査
-review_visual|Capture views and compare references|画像を撮影・比較
-server_preflight|Check server integration offline|サーバー連携をオフライン検査
-server_package|Prepare engine handoff|引き渡しデータ作成
-server_validate|Validate handoff files|引き渡しファイル検査
-server_feedback|Interpret runtime feedback|実行結果を分析`.split('\n').map(line=>{
-  const [key,en,ja]=line.split('|'); return ['mc_'+key,{en,ja}];
+const labels = new Map(`status|Relay and editor status|リレーとエディターの状態|连接
+tool_catalog|Find actions and provider schemas|操作と引数を検索|工具目录
+workflow|Plan or run a sequence of operations|作業手順の計画と実行|流程
+diagnose|Inspect editor health and model nodes|エディターとノードの診断|诊断
+project_create|Create a project|プロジェクトを作成|新建
+project_open|Open or close a project|プロジェクトを開く・閉じる|打开关闭
+project_save|Save, undo or redo|保存・元に戻す・やり直し|保存撤销
+project_manage|Project metadata and collections|プロジェクトとコレクションの管理|工程
+project_admin|Advanced plugin and UI operations|プラグインと高度な操作|高级
+model_create|Create cubes, groups and meshes|キューブ・グループ・メッシュを作成|创建
+model_edit|Edit or remove geometry|形状を編集・削除|修改
+model_batch|Batch geometry operations|形状の一括操作|批量建模
+model_query|Read the outline, elements and selection|階層・要素・選択を取得|查询
+model_mesh|Edit mesh vertices and faces|メッシュの頂点・面を編集|网格
+model_optimize|Optimize geometry and generate LOD|形状を最適化・LOD 作成|修复优化
+model_measure|Measure geometry|モデルの計測|测量
+model_plan|Plan a model|モデルを設計|规划
+texture_create|Create and manage textures|テクスチャを作成・管理|新贴图
+texture_apply|Assign textures|テクスチャを適用|贴图应用
+texture_paint|Paint or resize textures|テクスチャの描画・サイズ変更|绘制
+texture_query|Read textures, palettes and UV|テクスチャ・パレット・UV を取得|查贴图
+uv_edit|Edit UV mapping|UV を編集|编辑UV
+uv_optimize|Pack UV islands|UV を配置|打包UV
+bone_create|Create bones and rigs|ボーンとリグを作成|建骨骼
+bone_edit|Edit bones and hierarchy|ボーン階層を編集|改骨骼
+bone_bind|Set skin weights and IK|ウェイト・IK を設定|绑定
+bone_query|Inspect bones and rigging|ボーンとリグを検査|查骨骼
+rig_scaffold|Build a creature scaffold|生物の骨格を生成|角色生成
+animation_create|Create clips and keyframes|アニメーション・キーフレーム作成|新动画
+animation_edit|Edit animation tracks and timing|アニメーションを編集|改动画
+animation_query|Read animations and easing|アニメーションを取得|查动画
+animation_preview|Preview animation|アニメーションをプレビュー|预览
+animation_generate|Generate motion|モーションを生成|动作生成
+animation_retarget|Transform keyframes|キーフレーム変換|关键帧
+animation_optimize|Simplify animation curves|アニメーションを最適化|曲线
+animation_transition|Create a transition clip|遷移アニメーション作成|过渡
+material_pbr|Configure PBR materials|PBR マテリアルを設定|PBR材质
+material_assign|Assign material instances|マテリアルを適用|材质
+display_edit|Edit display transforms|表示位置を編集|显示变换
+effect_manage|Render modes and material sets|描画モードと材質|渲染效果
+import_model|Import model files|モデルをインポート|模型导入
+import_asset|Import textures|テクスチャをインポート|贴图导入
+export_model|Export model variants|モデルを書き出す|模型导出
+export_animation|Export animation|アニメーションを書き出す|动画导出
+export_pack|Plan and export resource packs|リソースパック生成|导出资源包
+export_texture|Export PNG textures|テクスチャを書き出す|导出PNG
+ysm_inspect|Inspect YSM metadata|YSM の情報を確認|检查YSM
+ysm_convert|Convert YSM assets|YSM を変換|转换YSM
+ysm_preview|Preview YSM actions and effects|YSM をプレビュー|预览YSM
+validate_project|Check UV and engine compatibility|UV と互換性を検査|工程校验
+review_model|Inspect model quality|モデルの品質検査|模型质检
+review_animation|Review animation quality|アニメーションの品質検査|动作质检
+review_visual|Capture views and compare references|画像を撮影・比較|截图对比
+server_preflight|Check server integration offline|サーバー連携をオフライン検査|服务端预检
+server_package|Prepare engine handoff|引き渡しデータ作成|引擎交付
+server_validate|Validate handoff files|引き渡しファイル検査|交付校验
+server_feedback|Interpret runtime feedback|実行結果を分析|运行反馈`.split('\n').map(line=>{
+  const [key,en,ja,short]=line.split('|'); return ['mc_'+key,{en,ja,short}];
 }));
 export function descriptionFor(name,zh,lang) {
   return labels.get(name)?.[language(lang)] ?? zh;
@@ -72,14 +72,13 @@ export function toolSummary(name,zh,count,lang) {
     const hint=lang==='zh'?'用 actions 查动作，describe 查参数。fields 支持点路径，editor 指定窗口。':
       lang==='ja'?'actions で操作、describe で引数を検索。fields はドット区切り、editor は対象ウィンドウ。':
       'Use actions for discovery, describe for args. fields uses dot paths; editor selects a window.';
-    return title+' '+hint;
+    return lang==='zh'?hint:title+' '+hint;
   }
-  if(lang==='ja')return title+'（'+count+' 操作：mc_tool_catalog）';
-  if(lang==='zh')return title+'（'+count+' 项操作，见 mc_tool_catalog）';
-  return title+' ('+count+' actions; see mc_tool_catalog)';
+  return lang==='zh'?labels.get(name)?.short??title:title;
 }
 
 const terms={
+  'mc_rig_scaffold.studio':'vanilla outfit plan studio finish 原版风格 嫁衣 团扇 角色生成 自动验收 バニラ 衣装',
   'mc_model_optimize.repair':'repair model fix uv bounds deduplicate 修复模型 自动修复 UV越界 修复UV 重复方块 モデル修復 重複削除',
   'mc_model_create.cube':'new cube add cube 新建方块 创建方块 添加方块 创建立方体 キューブを作成',
   'mc_model_create.group':'new group 创建组 新建分组 グループを作成',

@@ -255,16 +255,31 @@ try {
   if(applied!==120||reverted!==0)throw Error('Native multi-chunk undo failed');
   report.chunked={applied,reverted};
   const make=async design=>(await fromOperation('mc_studio',{action:'review',design},{detail:'full'})).env.data;
+  const flat=await make({name:'moss_watch',prompt:'原版风格 森林 四足'});
+  if(!flat.plan||flat.detail||flat.check?.needsReview)throw Error('Vanilla review failed');
+  report.vanilla={parts:flat.cubes,bones:flat.bones,views:flat.check.metrics.length};
   const creature=await make({name:'ember_fox',prompt:'冰霜四足'});
-  const hero=await make({name:'lantern_keeper',prompt:'修长 红嫁衣'});
+  const deliver=async design=>(await fromOperation('mc_studio',{action:'deliver',design},{detail:'full'})).env.data;
+  const boss=await deliver({name:'aurora',prompt:'大型 冰霜 龙',accessories:['crown','middle_legs','pincers'],performance:true});
+  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
+  const checks=[boss,hero].map(x=>({walk:x.walk,run:x.runGait,views:x.check?.metrics,bones:x.bones,
+    clips:x.clips,needsReview:x.needsReview,glowReady:x.glowReady}));
+  report.delivery=checks;report.adjustment=hero.adjustment;
+  if(!hero.glowReady||checks.some(x=>x.walk.frames.length!==4||x.views.length!==5||
+    x.walk.frames.some(f=>f.state!=='clear')||!x.run?.stable))throw Error('Studio delivery validation failed');
   const readback=await evaluate('(()=>{const clip=Project.animations.find(a=>a.name==="walk");return {parts:Cube.all.length,bones:Group.all.length,tracks:Object.values(clip.animators).filter(a=>/locks|sleeve|hem/.test(a.name)&&a.keyframes.length>0).length}})()');
   report.studio={readback,hero:hero.figurePlan,biped:hero.gait,quadruped:creature.gait,views:hero.check,beastViews:creature.check};
-  if(hero.issues.errors!==0||creature.issues.errors!==0||hero.check?.metrics?.length!==4||creature.check?.metrics?.length!==4||
+  if(hero.issues.errors!==0||creature.issues.errors!==0||hero.check?.metrics?.length!==5||creature.check?.metrics?.length!==4||
     !hero.gait.stable||!creature.gait.stable||creature.gait.feet!==4||readback.tracks!==10||
     hero.check?.error||creature.check?.error||hero.check?.needsReview||creature.check?.needsReview)
     throw Error('Studio readback or review failed: '+JSON.stringify(report.studio));
   const portraits=await fromOperation('craft_capture_views',{views:['north','iso'],max_edge:720,format:'png'},{expectImage:true});
   portraits.images.forEach((image,i)=>writeFileSync(resolve(output,'figure-'+i+'.png'),Buffer.from(image.data,'base64')));
+  if(!hero.adjustment?.accepted||hero.adjustment.before<1||hero.adjustment.after!==0||
+    hero.needsReview||boss.needsReview)throw Error('Clearance regression');
+  const ref=(await fromOperation('mc_studio_reference',{current:true,size:192},{detail:'full'})).env.data;
+  if(ref.design?.colors.length!==4||ref.design?.reference?.side.length!==32)throw Error('Missing reference');
+  report.reference={edge:ref.edge,swatches:ref.swatches};
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;

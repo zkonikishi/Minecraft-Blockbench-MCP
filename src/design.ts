@@ -60,7 +60,7 @@ export async function design(a:Options,scaffold:Scaffold,paint?:Parameters<typeo
   const model:Obj={name,model_identifier:name,meta:{format_version:'5.0',model_format:'free',box_uv:false},
     resolution:{width:128,height:128},groups,elements,outliner:roots,textures:[],animations:[]};
   const atlas=a.palette?await mapDesign(model,uid(),a.palette,a.brief,paint):undefined;
-  const summary={...(atlas?{atlas}:{}),name,archetype,scale,build,detail,bones:groups.length,cubes:elements.length};
+  const summary={...(paint?.flat?{parents:bones.map(b=>[b.name,b.parent??null])}:{}),...(atlas?{atlas}:{}),name,archetype,scale,build,detail,bones:groups.length,cubes:elements.length};
   return a.brief?{summary}:{summary,model};
 }
 export function designTool(scaffold:Scaffold){

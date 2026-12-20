@@ -15,6 +15,8 @@ const piece=z.object({
 }).strict();
 export const style=z.object({
   prompt:z.string().trim().min(1).max(512),name:label,
+  finish:z.enum(['vanilla','embroidered']),props:z.array(z.enum(['fan','bell','blade','cape'])).max(4),
+  clearance:z.boolean(),performance:z.boolean(),glow:z.boolean(),
   figure:z.enum(['classic','hero','chibi']),
   drapes:z.array(z.enum(['hair','sleeves','skirt'])).max(3),
   stretch:z.tuple([z.number(),z.number(),z.number()]),

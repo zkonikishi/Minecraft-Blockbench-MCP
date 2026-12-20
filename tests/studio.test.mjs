@@ -412,3 +412,35 @@ test('Studio: proportional bipeds, independent looped drapes and sampled foot co
     await assert.rejects(run(r,{design:{prompt,drapes:['hair']}}),/biped/);
   }
 });
+
+test('2.3: flat plan, embroidered sidecar and synchronised performance clips',async()=>{
+  const r=runtime.createRuntime();
+  const v=await run(r,{design:{prompt:'原版风格 四足'}});
+  assert.equal(v.plan.style,'vanilla');assert(!v.detail);assert(v.plan.parts.length>0);
+  assert(v.plan.motion.includes('walk'));
+  await assert.rejects(run(r,{design:{prompt:'biped',finish:'vanilla',gradient:true}}),/Vanilla/);
+  await assert.rejects(run(r,{design:{prompt:'biped',props:['fan','blade']}}),/right hand/);
+  const d={prompt:'修长 红嫁衣',finish:'embroidered',props:['fan','bell','cape'],performance:true,glow:true};
+  const info=await run(r,{design:d});
+  assert(info.glowReady&&info.gait.stable&&info.runGait.stable);
+  assert(!JSON.stringify(info).includes('base64'));
+  const out=await run(r,{revision:info.revision,action:'export'});
+  assert.match(out.emissive.source,/^data:image\/png;base64,/);
+  const m=out.variants[0].model;
+  const readSize=s=>Buffer.from(s.split(',')[1],'base64').readUInt32BE(16);
+  assert.equal(readSize(out.emissive.source),readSize(m.textures[0].source));
+  assert.notEqual(out.emissive.source,m.textures[0].source);
+  const clips=new Map(m.animations.map(c=>[c.name,c]));
+  const ids=new Set();
+  for(const c of m.animations){
+    assert(!ids.has(c.uuid));ids.add(c.uuid);
+    for(const t of Object.values(c.animators))for(const k of t.keyframes){
+      assert(!ids.has(k.uuid));ids.add(k.uuid);assert(k.time<=c.length+1e-6);
+    }
+  }
+  assert(clips.get('run').length<clips.get('walk').length);assert(clips.has('turn'));
+  for(const n of ['fan','wrist_bell','cape','cape_tip'])
+    for(const a of ['walk','run','attack','hurt','death'])
+      assert(Object.values(clips.get(a).animators).some(t=>t.name===n),a+' '+n);
+  await assert.rejects(run(r,{action:'deliver',design:d}),/Model format is missing or not installed/);
+});
