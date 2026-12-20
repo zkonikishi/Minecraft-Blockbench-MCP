@@ -33,7 +33,8 @@ async function png(size:number,rows:Uint8Array<ArrayBuffer>){
   return 'data:image/png;base64,'+btoa(binary);
 }
 
-type Paint={flat?:boolean;fine?:boolean;glow?:(png:string)=>void;slippers?:boolean;portrait?:boolean;colors?:number[];gradient:boolean;share:boolean};
+export type Maps={normal:string;orm:string};
+type Paint={materials?:{strength:number;cloth:number;metal:number;emit:(maps:Maps)=>void};flat?:boolean;fine?:boolean;glow?:(png:string)=>void;slippers?:boolean;portrait?:boolean;colors?:number[];gradient:boolean;share:boolean};
 function roleOf(name:string,portrait=false){
   if(/^pixel[0-3]_/.test(name))return +name[5];
   if(portrait){
@@ -68,6 +69,9 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
     if(preview)return summary;
     const stride=4*size+1,pixels=new Uint8ClampedArray(size*stride);
     const mask=paint?.glow?new Uint8Array(size*stride):null;
+    const materialMaps=paint?.materials;
+    const orm=materialMaps?new Uint8Array(size*stride):undefined;
+    const normal=materialMaps?new Uint8Array(size*stride):undefined;
     const painted=new Set<number>();
     for(const [i,c] of model.elements.entries()){
       layout.apply(steps[i],c);
@@ -98,12 +102,33 @@ export async function mapDesign(model:Obj,id:string,palette:keyof typeof palette
           if(mask&&(role===2||stitch)&&x===px&&y===py){
             mask[k]=ink>>16;mask[k+1]=(ink>>8)&255;mask[k+2]=ink&255;mask[k+3]=255;
           }
+          if(orm&&materialMaps){
+            const metal=role===1||!!brocade||stitch;
+            const roughness=metal?materialMaps.metal:role===2?.12:materialMaps.cloth;
+            orm[k]=255;orm[k+1]=Math.round(255*roughness);orm[k+2]=metal?255:0;orm[k+3]=255;
+          }
           pixels[k]=(ink>>16)+delta;pixels[k+1]=((ink>>8)&255)+delta;
           pixels[k+2]=(ink&255)+delta;pixels[k+3]=255;
+        }
+        if(normal&&materialMaps){
+          // Height derivatives never sample a neighbouring UV island.
+          const height=(x:number,y:number)=>{
+            const k=(v+Math.min(h-1,Math.max(0,y)))*stride+1+4*(u+Math.min(w-1,Math.max(0,x)));
+            return (.2126*pixels[k]+.7152*pixels[k+1]+.0722*pixels[k+2])/255;
+          };
+          for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){
+            const i=Math.min(w-1,Math.max(0,x)),j=Math.min(h-1,Math.max(0,y));
+            const dx=(height(i-1,j)-height(i+1,j))*materialMaps.strength;
+            const dy=(height(i,j+1)-height(i,j-1))*materialMaps.strength;
+            const scale=127.5/Math.hypot(dx,dy,1),k=(v+y)*stride+1+4*(u+x);
+            normal[k]=Math.round(127.5+scale*dx);normal[k+1]=Math.round(127.5+scale*dy);
+            normal[k+2]=Math.round(127.5+scale);normal[k+3]=255;
+          }
         }
       }
     }
     if(mask&&mask.some(v=>v))paint!.glow!(await png(size,mask));
+    if(normal&&orm)materialMaps!.emit({normal:await png(size,normal),orm:await png(size,orm)});
     sheet.source=await png(size,new Uint8Array(pixels.buffer));
     return summary;
   }

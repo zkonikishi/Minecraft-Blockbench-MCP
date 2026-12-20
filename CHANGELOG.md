@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 · 像素材质与贴图输出
+
+studio 新增 design.materials，按实际 UV 岛输出同尺寸法线与 ORM 贴图。通过材质角色区分织物、刺绣、金属和宝石。studio_pack 统一输出原色、法线、ORM 和可用的发光图及材质说明，沿用哈希、冲突和去重检查。
+
+法线为切线空间 +Y，ORM 的 R 为常量 255、G 为粗糙度、B 为金属度。是独立资源，不自动安装着色器，不保证引擎自动识别。
+
+[API](docs/V2.5.md)
+
 ## 2.4.0 · 图片建模与面部轮廓
 
 mc_rig_scaffold.studio_reference 新增 hullBudget（8–256），生成能直接传给 studio 的轮廓建模配方。单张正面图可用 relief（1–16）生成逐层变化的厚度。人形搭配 hair 可用 face:tapered 收窄下颌。

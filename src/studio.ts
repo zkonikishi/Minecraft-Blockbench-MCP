@@ -41,7 +41,7 @@ async function compile(a:Style,scaffold:Scaffold){
   const ceremonial=!flat&&/嫁衣|花嫁|bridal/i.test(prompt);
   const props=[...new Set(a.props??[])];
   if(props.includes('fan')&&props.includes('blade'))throw Error('Only one right hand prop');
-  let glow:string|undefined;
+  let glow:string|undefined,maps:import('./design-atlas.js').Maps|undefined;
   const figure=a.figure??(/长腿|修长|heroic|長身/i.test(prompt)?'hero':/大头|Q版|ちび|chibi/i.test(prompt)?'chibi':'classic');
   const drapes=a.drapes??([
     ...(/长发|長髪|long hair/i.test(prompt)||ceremonial?['hair' as const]:[]),
@@ -69,7 +69,7 @@ async function compile(a:Style,scaffold:Scaffold){
   const hull=a.geometry==='hull'?builder!.reconstruct(a):undefined;
   const source=custom?builder!.freeForm(a,hull?.boxes??[]):scaffold;
   const built=await design({...base,palette:a.palette??base.palette,name:a.name??'walker',brief:false},
-    customScaffold(source,{...a,accessories}),{flat,fine,glow:a.glow?(data:string)=>{glow=data;}:undefined,slippers:ceremonial,portrait:look?.drapes.includes('hair'),colors:a.colors?.map(c=>parseInt(c.slice(1),16))??(ceremonial?[0xb52036,0xe9973d,0xffda89,0x281633]:undefined),
+    customScaffold(source,{...a,accessories}),{flat,fine,materials:a.materials?{...a.materials,emit:value=>{maps=value;}}:undefined,glow:a.glow?(data:string)=>{glow=data;}:undefined,slippers:ceremonial,portrait:look?.drapes.includes('hair'),colors:a.colors?.map(c=>parseInt(c.slice(1),16))??(ceremonial?[0xb52036,0xe9973d,0xffda89,0x281633]:undefined),
       gradient:!flat&&(a.gradient??true),share:a.share??true},stretch,look);
   const names=new Set();
   for(const c of built.model!.elements){
@@ -95,12 +95,12 @@ async function compile(a:Style,scaffold:Scaffold){
   const plan=flat?{style:'vanilla',parts:built.model!.elements.map((c:Obj)=>[c.name,...c.to.map((v:number,i:number)=>+(v-c.from[i]).toFixed(2))]),
     hierarchy:built.summary.parents,motion:ready.animations.map((a:Obj)=>a.name)}:undefined;
   const {parents,...designSummary}=built.summary;
-  const summary={...designSummary,plan,glowReady:!!glow,runGait:a.performance?stanceReport(ready,'run'):undefined,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
+  const summary={...designSummary,plan,...(maps?{materialMaps:['normal','orm']}:{}),glowReady:!!glow,runGait:a.performance?stanceReport(ready,'run'):undefined,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
     score,issues,motionHints:motion.counts,warnings:engine.warnings.counts,ok:engine.ok,runtimeVerified:false,visualVerified:false,
     ...(reference?{reference:Object.fromEntries(Object.entries(reference).filter(([,v])=>v)
       .map(([k,v])=>[k,[v!.width,v!.height]]))}:{}),
     ...(engine.ok?{}:{examples:engine.errors.examples})};
-  return {design:a,model:ready,summary,glow};
+  return {design:a,model:ready,summary,glow,maps};
 }
 type Snapshot=Awaited<ReturnType<typeof compile>>;
 
@@ -134,7 +134,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds a separate PNG to export. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds an emissive PNG. materials:{strength,cloth,metal} adds normal + ORM to export and studio_pack. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
     if(action==='history')return {events:log.slice()};
     const start=Date.now();
@@ -273,7 +273,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
       if(action==='export'){
         const result=engineVariants(snap.model,true,false,3,undefined,target);
         if(!result.variants.every(v=>v.report.ok))throw Error('Target audit failed');
-        return {...header,...result,...(snap.glow?{emissive:{file:snap.model.name+'_e.png',source:snap.glow}}:{})};
+        return {...header,...result,...(snap.maps?{maps:snap.maps}:{}),...(snap.glow?{emissive:{file:snap.model.name+'_e.png',source:snap.glow}}:{})};
       }
       if(!header.ok)throw Error('Fix preview errors before opening');
       if(g.Project!==previous)throw Error('Project changed during generation');

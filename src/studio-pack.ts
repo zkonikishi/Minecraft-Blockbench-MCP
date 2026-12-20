@@ -288,6 +288,16 @@ export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition
       if(a.controller)await file('integration/'+name+'/registerControllers.java.txt',controller(model));
       reports.geckolib={ok:true,experimental:true,validation:validateGeometry(model,geometry,animation)};
     }
+    if(snap.maps||snap.glow){
+      const dir='materials/'+name+'/';
+      const maps:Obj={base:model.textures[0].source,...snap.maps,...(snap.glow?{emissive:snap.glow}:{})};
+      for(const [key,source] of Object.entries(maps)){
+        if(!/^data:image\/png;base64,iVBORw0KGgo/.test(source))throw Error('Invalid material PNG');
+        await file(dir+key+'.png',source.split(',')[1],true);
+      }
+      await file(dir+'material.json',{name,size:snap.summary.atlas.size,
+        maps:Object.keys(maps).map(k=>k+'.png'),...(snap.maps?{normal:'tangent +Y',orm:['constant 1','roughness','metalness']}:{})});
+    }
     const byHash=new Map<string,string>();
     for(const item of [...a.existing,...files]){
       const prior=byHash.get(item.sha256);
