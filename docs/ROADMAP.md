@@ -1,6 +1,6 @@
 # 后续开发计划
 
-**开发中：[2.1.0](V2.1.md)**，优先动作去重、跨平台入口和多语言。下方为已发布基线。
+**正式版：[2.1.0](V2.1.md)**，完成动作去重、跨平台入口和多语言支持。下方为历史基线。
 
 **当前桌面版本：2.0.0**。见 [迁移指南](MIGRATION-V2.md)、[功能覆盖与验证矩阵](V2-FEATURE-MATRIX.md)、[Token 报告](reports/TOKEN-OPTIMIZATION.md)、[性能报告](reports/PERFORMANCE.md) 与 [CHANGELOG](../CHANGELOG.md)。旧版本线：1.58.0 [基岩动画导出、YSMWriter 与参考项目同步](UPSTREAM-SYNC.md)、[YSM 一键转换、动作目录与数值分卷](FX-REFERENCE.md)、[1.51–1.56 功能范围](1.51-1.56.md)。
 
