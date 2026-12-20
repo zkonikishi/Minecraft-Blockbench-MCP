@@ -21,6 +21,10 @@ export const style=z.object({
   drapes:z.array(z.enum(['hair','sleeves','skirt'])).max(3),
   stretch:z.tuple([z.number(),z.number(),z.number()]),
   colors:z.tuple([color,color,color,color]),reference,
+  combo:z.object({
+    steps:z.array(z.enum(['attack','hurt','turn','ik_reach'])).min(2).max(6),
+    blend:z.number().min(.05).max(.6).default(.15),follow:z.number().min(0).max(1).default(.6)
+  }).strict(),
   materials:z.object({strength:z.number().min(0).max(4).default(1),
     cloth:z.number().min(0).max(1).default(.82),metal:z.number().min(0).max(1).default(.24)}).strict(),
   hullBudget:z.number().int().min(8).max(256),relief:z.number().int().min(1).max(16),

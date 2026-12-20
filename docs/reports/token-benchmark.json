@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "2.5.0",
+  "version": "2.6.0",
   "protocolVersion": 2,
   "apiVersion": "2",
-  "measuredAt": "2026-12-20T07:12:13.293Z",
+  "measuredAt": "2026-12-20T07:14:56.316Z",
   "tokenizer": "gpt-tokenizer 4.1.2 default o200k_base",
   "baseline": {
     "gitTag": "v1.58.0",
@@ -54,7 +54,7 @@
   },
   "discovery": {
     "status": {
-      "regular": 304,
+      "regular": 306,
       "brief": 71
     },
     "actions": {
