@@ -216,6 +216,7 @@ const input=z.object({
   existing:z.array(z.object({path:z.string().min(1).max(260),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).strict()).max(2048).default([]),
   deduplicate:z.boolean().default(false),include_files:z.boolean().default(false)
 }).strict();
+export const production=input.omit({revision:true}).extend({check:z.boolean().default(true)}).strict();
 export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition>){
   return zodTool('mc_studio_pack','handoff:true emits a dual-engine server manifest. Optional playback:{inventory,exclusions} from a converted play-index. Optional cues: clip, at (seconds), bone, sound / particle / camera. Plan per-target files and compare existing SHA-256 paths. CraftEngine furniture references BetterModel; GeckoLib is experimental. include_files returns a conflict-free payload.',input,async raw=>{
     const a=raw as z.infer<typeof input>,snap=fetch(a.revision),model=snap.model,name=model.name;

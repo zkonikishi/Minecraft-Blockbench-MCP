@@ -538,3 +538,23 @@ test('2.8: native handoff verifier accepts studio files and detects changes, no 
  await assert.rejects(pack({targets:['modelengine']}),/both engines/);
  await assert.rejects(pack({playback:{inventory,exclusions:{events:5}}}),/totals/);
 });
+
+test('2.9: compact production, duplicate guard and failed-item isolation',async()=>{
+ const r=runtime.createRuntime(),variants=[{name:'ember'},{name:'frost',prompt:'冰霜 四足'}];
+ const build=(opts={},extra={})=>run(r,{action:'produce',variants,production:{check:false,handoff:true,...opts},...extra});
+ const plan=await build();
+ assert.equal(plan.counts.ready,2);assert(plan.items.every(i=>!i.files&&!i.editorChecked));
+ const full=await build({include_files:true});
+ assert(full.items.every(i=>i.files.length===3&&i.manifest.schema===1));
+ assert(JSON.stringify(plan).length<JSON.stringify(full).length/5);
+ const existing=full.items[0].files.map(({path,sha256})=>({path,sha256}));
+ const delta=await build({existing,include_files:true});
+ assert.equal(delta.items[0].bytes,0);assert.equal(delta.items[0].files.length,0);
+ existing[0].sha256='0'.repeat(64);
+ const conflict=await build({existing,include_files:true});
+ assert(!conflict.ok);assert.equal(conflict.counts.ready,1);
+ assert(!conflict.items[0].files);assert.equal(conflict.items[1].state,'ready');
+ await assert.rejects(build({},{variants:[variants[0],variants[0]]}),/unique/);
+ await assert.rejects(build({},{variants:[...variants,...variants]}),/at most/);
+ await assert.rejects(run(r,{action:'preview',production:{}}),/requires produce/);
+});

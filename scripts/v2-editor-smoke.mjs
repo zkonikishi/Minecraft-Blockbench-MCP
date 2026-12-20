@@ -301,6 +301,12 @@ try {
     [n,JSON.parse(handoff.files.find(f=>f.path.startsWith(n+'/')).content)]));
   await record('mc_server_validate',{action:'validate',args:{manifest:handoff.manifest,models},detail:'full'});
   report.handoff={files:handoff.manifest.inventory.length,gecko:handoff.reports.geckolib.validation};
+  const resultBatch=(await fromOperation('mc_studio',{action:'produce',
+    design:{performance:true},variants:[{name:'pine',prompt:'森林 四足'},{name:'ice',prompt:'冰霜 四足'}],
+    production:{handoff:true}},{detail:'full'})).env.data;
+  report.production=resultBatch.counts;
+  if(resultBatch.counts.ready!==2||!resultBatch.items.every(i=>i.editorChecked&&i.total===3&&!i.files))
+    throw Error('Studio production failed: '+JSON.stringify(resultBatch));
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;

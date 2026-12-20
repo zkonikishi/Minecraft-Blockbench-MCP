@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "2.8.0",
+  "version": "2.9.0",
   "protocolVersion": 2,
   "apiVersion": "2",
-  "measuredAt": "2026-12-20T07:16:49.340Z",
+  "measuredAt": "2026-12-20T07:17:38.702Z",
   "tokenizer": "gpt-tokenizer 4.1.2 default o200k_base",
   "baseline": {
     "gitTag": "v1.58.0",

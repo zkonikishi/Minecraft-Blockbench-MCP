@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0 · 一键生产、批量交付与增量输出
+
+在 mc_rig_scaffold.studio 调用 produce，使用 design 加可选 variants（最多 3 个具名预设）和 production。默认先实机复核再打包；高级选项复用 studio_pack。按条目分离输出，失败或需复核的条目不交付文件。默认仅返回计数与 revision，include_files:true 才带文件内容；existing 可按 SHA-256 跳过相同文件。
+
+默认会打开新标签；不自动关闭标签，不写本地磁盘或服务器。production.check:false 仅运行静态预检，editorChecked 将为 false。批量产物按名称分目录独立使用。动作采样不等于完整游戏实测。
+
+[API](docs/V2.9.md)
+
 ## 2.8.0 · 多格式资源与离线交接
 
 studio_pack 的 handoff:true 生成与 mc_server_validate 兼容的双引擎 SHA-256 清单，并列出本次所有材质、特效与 GeckoLib 文件。可选 playback 输入为已转换模型 play-index.json 的 inventory、exclusions 摘要，原样保留来源统计，与当前工程数量分开。

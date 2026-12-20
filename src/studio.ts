@@ -12,15 +12,16 @@ import {loadModel} from './import-tools.js';
 import {engineVariants} from './brief-review.js';
 import {qualityPass} from './quality-pass.js';
 import {customScaffold,proportions,secondary,reach,style,type Style} from './studio-shape.js';
-import {packTool,editTool} from './studio-pack.js';
+import {produce} from './studio-production.js';
+import {production,packTool,editTool} from './studio-pack.js';
 import {reviewViews,reviewWalk} from './studio-review.js';
 import {frameSchema} from './visual-detail.js';
 
 type Obj=Record<string,any>;
 const id=z.string().regex(/^[a-f0-9]{24}$/);
 const schema=z.object({
-  action:z.enum(['preview','open','export','diff','batch','restore','recipe','review','review_current','save','resume','slots','remove','graft','history','refine','deliver']).default('preview'),
-  slot:label.optional(),transfer:transfer.optional(),
+  action:z.enum(['preview','open','export','diff','batch','restore','recipe','review','review_current','save','resume','slots','remove','graft','history','refine','deliver','produce']).default('preview'),
+  production:production.optional(),slot:label.optional(),transfer:transfer.optional(),
   review_frame:frameSchema.optional(),revision:id.optional(),since:id.optional(),design:style.optional(),
   variants:z.array(style).min(1).max(4).optional(),
   target:z.enum(['bettermodel','modelengine','both']).default('both')
@@ -135,8 +136,15 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; combo:{steps,blend,follow} assembles attack, hurt, turn, ik_reach; glow adds an emissive PNG. materials:{strength,cloth,metal} adds normal + ORM to export and studio_pack. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','produce: design + up to 3 named variants; production.check defaults true (NEW tabs), include_files defaults false. Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; combo:{steps,blend,follow} assembles attack, hurt, turn, ik_reach; glow adds an emissive PNG. materials:{strength,cloth,metal} adds normal + ORM to export and studio_pack. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
+    const settings=(raw as z.infer<typeof schema>).production;
+    if(action==='produce'){
+      if(revision||since||raw.slot||raw.transfer||review_frame||target!=='both')
+        throw Error('Use only design, variants and production with produce');
+      return produce(tools,patch??{},variants,settings??production.parse({}));
+    }
+    if(settings)throw Error('production requires produce');
     if(action==='history')return {events:log.slice()};
     const start=Date.now();
     const record=(step:string)=>{
