@@ -1,8 +1,8 @@
-# Minecraft Blockbench MCP · 2.3.0
+# Minecraft Blockbench MCP · 2.4.0
 
-[2.3 使用指南](docs/V2.3.md)：原版建模规划、刺绣服饰、取色、步态和实机多视角复核。
+[2.4.0](docs/V2.4.md) · 图片建模与面部轮廓
 
-**当前正式版：2.3.0。下文 2.0.0 为历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)
+**当前正式版：2.4.0。下文 2.0.0 为历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)
 
 - 57 个工具，302 个默认动作；46 个旧动作名合并为 21 组。已删除旧端点和别名，请用 /mcp 的统一动作。通过 `mc_tool_catalog` 发送 `{"action":"actions","args":{"query":"创建方块","brief":true}}` 只返回一个入口。
 - Windows 运行 `Blockbench-Manager.cmd info --lang zh`；Linux 和 macOS 运行 `sh ./Blockbench-Manager.sh info --lang zh`。要求 Node 22+。用 `inspect model.bbmodel` 只读检查已保存文件，不触碰活动工程。

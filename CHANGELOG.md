@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 · 图片建模与面部轮廓
+
+mc_rig_scaffold.studio_reference 新增 hullBudget（8–256），生成能直接传给 studio 的轮廓建模配方。单张正面图可用 relief（1–16）生成逐层变化的厚度。人形搭配 hair 可用 face:tapered 收窄下颌。
+
+轮廓相交不是隐藏结构还原。超预算按 2 倍降采样，细节可能合并，hull.scale 和 approximated 标明近似。
+
+[API](docs/V2.4.md)
+
 ## 2.3.0 · 正式版
 
 - 延续 57 个公开工具、302 个动作。通过 mc_rig_scaffold 的 studio 选择原版低细节或刺绣风格，studio_reference 可直接从活动模型提取三视图轮廓与四种颜色。

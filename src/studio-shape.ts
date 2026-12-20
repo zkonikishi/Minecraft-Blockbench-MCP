@@ -21,6 +21,8 @@ export const style=z.object({
   drapes:z.array(z.enum(['hair','sleeves','skirt'])).max(3),
   stretch:z.tuple([z.number(),z.number(),z.number()]),
   colors:z.tuple([color,color,color,color]),reference,
+  hullBudget:z.number().int().min(8).max(256),relief:z.number().int().min(1).max(16),
+  face:z.enum(['square','tapered']),
   geometry:z.enum(['preset','free','hull']),
   joints:z.array(z.object({name:label,parent:label,origin:vec}).strict()).max(40),
   ik:z.union([

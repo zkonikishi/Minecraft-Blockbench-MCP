@@ -37,7 +37,7 @@ type Paint={flat?:boolean;fine?:boolean;glow?:(png:string)=>void;slippers?:boole
 function roleOf(name:string,portrait=false){
   if(/^pixel[0-3]_/.test(name))return +name[5];
   if(portrait){
-    if(name==='skull'||name==='nose')return 4;
+    if(name==='skull'||name==='face_chin'||name==='face_jaw'||name==='nose')return 4;
     if(name.endsWith('_pupil')||name.endsWith('_brow'))return 3;
     if(name.endsWith('_eye')||name.endsWith('_glint'))return 5;
     if(name==='cheek'||name.endsWith('_cheek'))return 6;

@@ -35,6 +35,7 @@ function cues(prompt:string){
 
 async function compile(a:Style,scaffold:Scaffold){
   const prompt=a.prompt??'机器人';
+  if((a.hullBudget||a.relief)&&a.geometry!=='hull')throw Error('hullBudget and relief require hull geometry');
   const flat=a.finish==='vanilla'||(!a.finish&&/原版风格|バニラ|vanilla/i.test(prompt));
   const fine=a.finish==='embroidered';
   const ceremonial=!flat&&/嫁衣|花嫁|bridal/i.test(prompt);
@@ -47,7 +48,8 @@ async function compile(a:Style,scaffold:Scaffold){
     ...(/水袖|长袖|振袖|long sleeves/i.test(prompt)||ceremonial?['sleeves' as const]:[]),
     ...(/裙摆|长裙|スカート|skirt/i.test(prompt)||ceremonial?['skirt' as const]:[])
   ]);
-  const look:Look|undefined=figure!=='classic'||drapes.length||props.length?{figure,drapes:[...new Set(drapes)],props,fine,clearance:!!a.clearance}:undefined;
+  if(a.face==='tapered'&&!drapes.includes('hair'))throw Error('Tapered face requires hair');
+  const look:Look|undefined=figure!=='classic'||drapes.length||props.length?{figure,drapes:[...new Set(drapes)],props,fine,tapered:a.face==='tapered',clearance:!!a.clearance}:undefined;
   const accessories=a.accessories??cues(prompt);
   const {ticks,...base}=recipe((look&&!/双足|人形|机器人|四足|龙|龍|robot|biped|humanoid|quadruped|dragon|六足|six.legged/i.test(prompt)?'biped '+prompt:prompt).replace(/六足|\bsix.legged\b/gi,' quadruped '));
   const custom=a.geometry==='hull'||a.geometry==='free';
@@ -132,7 +134,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds a separate PNG to export. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds a separate PNG to export. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
     if(action==='history')return {events:log.slice()};
     const start=Date.now();

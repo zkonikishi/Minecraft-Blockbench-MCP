@@ -261,7 +261,7 @@ try {
   const creature=await make({name:'ember_fox',prompt:'冰霜四足'});
   const deliver=async design=>(await fromOperation('mc_studio',{action:'deliver',design},{detail:'full'})).env.data;
   const boss=await deliver({name:'aurora',prompt:'大型 冰霜 龙',accessories:['crown','middle_legs','pincers'],performance:true});
-  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
+  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',face:'tapered',props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
   const checks=[boss,hero].map(x=>({walk:x.walk,run:x.runGait,views:x.check?.metrics,bones:x.bones,
     clips:x.clips,needsReview:x.needsReview,glowReady:x.glowReady}));
   report.delivery=checks;report.adjustment=hero.adjustment;
@@ -280,6 +280,9 @@ try {
   const ref=(await fromOperation('mc_studio_reference',{current:true,size:192},{detail:'full'})).env.data;
   if(ref.design?.colors.length!==4||ref.design?.reference?.side.length!==32)throw Error('Missing reference');
   report.reference={edge:ref.edge,swatches:ref.swatches};
+  const hull=await make({...ref.design,geometry:'hull',hullBudget:96,name:'cast'});
+  if(hull.issues?.errors!==0||!hull.hull?.merged||hull.hull.merged>96||hull.check?.needsReview)throw Error('Reference hull failed');
+  report.hull=hull.hull;
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;
