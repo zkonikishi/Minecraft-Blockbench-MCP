@@ -13,9 +13,10 @@ if not exist "%ROOT%manifest.json" (
 )
 echo Minecraft Blockbench MCP
 echo Home: "%HOME_MCP%"
-echo 1 Install or upgrade   2 Check   3 Rollback   4 Start relay   5 Test connection   6 Exit
-choice /C 123456 /N
-if errorlevel 6 exit /b
+echo 1 Install or upgrade   2 Check   3 Rollback   4 Start relay   5 Test connection   6 Repair   7 Exit
+choice /C 1234567 /N
+if errorlevel 7 exit /b
+if errorlevel 6 (set "ACTION=repair"&goto run)
 if errorlevel 5 (set "ACTION=doctor"&goto run)
 if errorlevel 4 (set "ACTION=run"&goto run)
 if errorlevel 3 (set "ACTION=rollback"&goto run)

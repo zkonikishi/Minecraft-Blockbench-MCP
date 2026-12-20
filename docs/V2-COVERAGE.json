@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "version": "2.0.0",
+  "protocolVersion": 2,
+  "counts": {
+    "publicTools": 57,
+    "actions": 326,
+    "legacyMapped": 320,
+    "mappedLegacyUnique": 320,
+    "oldCatalogNames": 323,
+    "unmappedLegacy": 0
+  },
+  "internalTargets": [
+    "mc2_animation_optimize",
+    "mc2_animation_transition",
+    "mc2_model_lod"
+  ],
+  "unmappedLegacy": [],
+  "verification": {
+    "staticVerified": true,
+    "editorVerified": false,
+    "runtimeVerified": false
+  }
+}

@@ -135,6 +135,7 @@ async function run(script,args,cwd,inherit=false){
   const env={...process.env};
   if(!inherit){
    delete env.BLOCKBENCH_YSM_INBOX;delete env.MINECRAFT_BLOCKBENCH_TOKEN;
+   delete env.MINECRAFT_BLOCKBENCH_CLIENTS;delete env.MINECRAFT_BLOCKBENCH_CLIENTS_DPAPI;
    env.npm_config_cache??=join(cwd,'..','..','npm-cache');
   }
   const child=spawn(process.execPath,[script,...args],{cwd,env,stdio:'inherit',windowsHide:true});
@@ -169,21 +170,27 @@ async function switchState(home,current,previous,old){
  await rename(tmp,target);
 }
 
-export async function manage(action,home,{source=here,offline=false}={}){
- if(!['install','upgrade','rollback','status','doctor','run'].includes(action)||!home)throw Error('Expected install|upgrade|rollback|status|doctor|run HOME [--offline]');
+export async function manage(action,home,{source=here,offline=false,verifyRelease=true}={}){
+ if(!['install','upgrade','repair','rollback','status','doctor','run'].includes(action)||!home)throw Error('Expected install|upgrade|repair|rollback|status|doctor|run HOME [--offline]');
  if(Number(process.versions.node.split('.')[0])<22)throw Error('Node.js 22 or newer is required');
  home=resolve(home);source=resolve(source);
  const versions=join(home,'versions');
- if(['install','upgrade'].includes(action)&&(inside(source,home)||inside(home,source)))throw Error('Install beside, not inside, the unzipped package');
+ if(['install','upgrade','repair'].includes(action)&&(inside(source,home)||inside(home,source)))throw Error('Install beside, not inside, the unzipped package');
  await folder(home,action==='install');
- await folder(versions,action==='install');
+ const initial=await readState(home,true);
+ if(action==='install'&&initial)throw Error('Already installed; choose upgrade');
+ if((action==='upgrade'||action==='repair')&&!initial)throw Error('Choose install first');
+ if(action==='rollback'&&!initial?.previous)throw Error('No previous verified build');
+ if(action==='install')await folder(versions,true);
+ if(['status','doctor','run','upgrade','repair','rollback'].includes(action))await folder(versions);
  if(['status','doctor','run'].includes(action)){
   const state=await readState(home),info=await inspect(home,state.current);
   if(action==='status')return {...info,previous:state.previous?.version??null,node:process.version};
   const config=join(home,'.env');
   try{if(!(await lstat(config)).isFile())throw Error('Invalid private configuration');process.loadEnvFile(config);}
   catch(e){if(e.code!=='ENOENT')throw e;}
-  if(!process.env.MINECRAFT_BLOCKBENCH_TOKEN||process.env.MINECRAFT_BLOCKBENCH_TOKEN.length<16)
+  if(!process.env.MINECRAFT_BLOCKBENCH_CLIENTS && !process.env.MINECRAFT_BLOCKBENCH_CLIENTS_DPAPI &&
+     (!process.env.MINECRAFT_BLOCKBENCH_TOKEN||process.env.MINECRAFT_BLOCKBENCH_TOKEN.length<16))
    throw Error('Set a private MINECRAFT_BLOCKBENCH_TOKEN in the home .env or process environment. Do not share it.');
   await run(join(info.path,action==='run'?'relay/cli.mjs':'scripts/doctor.mjs'),[],info.path,true);
   return {version:info.version};
@@ -198,7 +205,8 @@ export async function manage(action,home,{source=here,offline=false}={}){
    await switchState(home,state.previous,state.current,true);
    return {action,...info};
   }
-  if((action==='install')===!!state)throw Error(state?'Already installed; choose upgrade':'Choose install first');
+  if(action==='install'&&state)throw Error('Already installed; choose upgrade');
+  if((action==='upgrade'||action==='repair')&&!state)throw Error('Choose install first');
   const directory='build-'+randomUUID(),next=join(versions,directory);
   await mkdir(next);
   const {version,portable,fingerprint}=await verifyTree(source,next);
@@ -209,10 +217,23 @@ export async function manage(action,home,{source=here,offline=false}={}){
   }
   const current={version,directory,fingerprint};
   const info=await inspect(home,current);
-  // Use the manager's verifier, never a command from a manifest field.
-  await run(join(here,'scripts','verify-release.mjs'),[next],next);
-  await switchState(home,current,state?.current??null,!!state);
-  return {action,...info,previous:state?.current?.version??null};
+  if(verifyRelease){
+   // Use the manager's verifier, never a command from a manifest field.
+   await run(join(here,'scripts','verify-release.mjs'),[next],next);
+  }
+  // A repair refreshes the active build while preserving the last known-good
+  // rollback target. Install/upgrade make the old active build the rollback.
+  const previousRef=action==='repair'?(state?.previous??null):(state?.current??null);
+  let switched=false;
+  try{
+   await switchState(home,current,previousRef,!!state);
+   switched=true;
+   const checked=await inspect(home,current);
+   return {action,...checked,previous:previousRef?.version??null};
+  }catch(error){
+   if(switched&&state){try{await switchState(home,state.current,state.previous??null,false);}catch{}}
+   throw error;
+  }
  }finally{await unlink(lockPath);}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

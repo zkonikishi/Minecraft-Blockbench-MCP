@@ -31,10 +31,10 @@ try {
  await evaluate(`settings.minecraft_blockbench_mcp_token.value=${JSON.stringify(token)};settings.minecraft_blockbench_mcp_relay.value='ws://127.0.0.1:39802/bridge';BarItems.minecraft_blockbench_mcp_connect.trigger();true`);
  await new Promise(r=>setTimeout(r,5000));
  report.messages=await evaluate('acceptanceMessages');
- await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:39802/mcp'),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
+  await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:39802/mcp/legacy'),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
  report.tools=(await client.listTools()).tools.length;
  for(const name of ['mc_status','mc_workflow_capabilities']){report[name]=await client.callTool({name,arguments:{}});if(report[name].isError)throw Error(`${name} failed`)}
- const child=spawn(process.execPath,['scripts/live-workflow.mjs','--confirm-disposable'],{cwd:new URL('..',import.meta.url),env:{...process.env,MINECRAFT_BLOCKBENCH_URL:'http://127.0.0.1:39802/mcp',MINECRAFT_BLOCKBENCH_TOKEN:token},stdio:['ignore','pipe','pipe'],windowsHide:true});
+  const child=spawn(process.execPath,['scripts/live-workflow.mjs','--confirm-disposable'],{cwd:new URL('..',import.meta.url),env:{...process.env,MINECRAFT_BLOCKBENCH_URL:'http://127.0.0.1:39802/mcp/legacy',MINECRAFT_BLOCKBENCH_TOKEN:token},stdio:['ignore','pipe','pipe'],windowsHide:true});
  report.workflowLog='';for(const stream of [child.stdout,child.stderr])stream.on('data',b=>report.workflowLog+=String(b));
  report.workflowExit=await new Promise((r,j)=>{child.once('exit',r);child.once('error',j)});if(report.workflowExit!==0)throw Error('Desktop workflow failed');
  report.accepted=true;

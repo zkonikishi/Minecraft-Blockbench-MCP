@@ -1,3 +1,4 @@
+import {configuredClients} from '../relay/client-config.mjs';
 import {readFileSync} from 'node:fs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -8,7 +9,8 @@ const client=new Client({name:'minecraft-blockbench-doctor',version:'1'});
 // from "an editor exists but the plugin never connected".
 const editorHost=process.env.MINECRAFT_BLOCKBENCH_EDITOR_URL||'http://127.0.0.1:39801/';
 try{
- const token=process.env.MINECRAFT_BLOCKBENCH_TOKEN;
+ const clients=Object.values(configuredClients()??{});
+ const token=process.env.MINECRAFT_BLOCKBENCH_TOKEN??clients[0]?.token;
  if(!token||token.length<16||token==='REPLACE_WITH_YOUR_RANDOM_TOKEN')throw Error('Set a private random MINECRAFT_BLOCKBENCH_TOKEN in your env file');
  const url=new URL(process.env.MINECRAFT_BLOCKBENCH_URL||`http://127.0.0.1:${process.env.MINECRAFT_BLOCKBENCH_PORT||39800}/mcp`);
  if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.protocol!=='http:'||url.username||url.password)throw Error('Doctor accepts only loopback HTTP endpoints without URL credentials');
@@ -30,21 +32,34 @@ try{
 
  await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));report.initialized=true;report.relayVersion=client.getServerVersion()?.version;
  const list=await client.listTools();report.toolCount=list.tools.length;
- const required=['mc_status','mc_visual_capture','mc_visual_animation','mc_animation_diagnose','mc_animation_chain'];
- report.missingTools=required.filter(name=>!list.tools.some(t=>t.name===name));
- if(!list.tools.some(t=>t.name==='mc_status')){
+ const required=['mc_status','mc_tool_catalog','mc_project_create','mc_model_create','mc_validate_project','mc_export_model','mc_review_visual','mc_animation_preview'];
+ const result=await client.callTool({name:'mc_status',arguments:{action:'status'}},undefined,{timeout:15000});
+ if(result.isError)throw Error('Relay status call failed');
+ const envelope=JSON.parse(result.content.find(c=>c.type==='text')?.text);
+ if(!envelope.ok)throw Error(`Relay status failed: ${envelope.code}`);
+ const status=envelope.data;
+ report.relayStatus=status.status;report.apiVersion=status.apiVersion;report.protocolVersion=status.protocolVersion;
+ report.editorCount=status.editors?.length??0;
+ report.editorConnected=status.editors?.some(e=>e.compatible)??false;
+ if(status.status==='version_mismatch'){
+  report.pluginVersion=status.pluginVersion??status.editors?.[0]?.pluginVersion??null;
+  throw Error(`Version mismatch: relay ${report.relayVersion??'unknown'}, plugin ${report.pluginVersion??'unknown'}. ${status.suggestion??'Update the Blockbench plugin or relay.'}`);
+ }
+ if(!report.editorConnected){
   const cause=report.editorHost?.status===null
    ? `No editor page is being served at ${report.editorHost.url}. Serve a local Web editor host, or open the official editor and load minecraft_blockbench_mcp.js from file.`
-   : `An editor host answered at ${report.editorHost.url}, but no editor is connected to the relay. Load minecraft_blockbench_mcp.js in the editor, set the same token there, and choose Tools > Connect Minecraft MCP.`;
+   : `An editor host answered at ${report.editorHost.url}, but no compatible editor is connected to the relay. Load minecraft_blockbench_mcp.js in the editor, set the same token there, and choose Tools > Connect Minecraft MCP.`;
   throw Error(`Editor bridge is disconnected. ${cause}`);
  }
- const result=await client.callTool({name:'mc_status',arguments:{}},undefined,{timeout:15000});
- if(result.isError)throw Error('Editor status call failed; inspect the editor bridge');
- const status=JSON.parse(result.content.find(c=>c.type==='text')?.text);report.editorConnected=true;report.version=status.version;report.mode=status.mode;report.projectOpen=!!status.project;
- report.versionsMatch=report.installedVersion===report.relayVersion&&report.version===report.relayVersion;
- if(!report.versionsMatch)throw Error('Version mismatch: reload the plugin from the same build as the running relay, then restart the relay.');
+ report.editorConnected=true;report.version=status.pluginVersion??status.editors?.[0]?.pluginVersion??null;report.mode=status.mode??status.editors?.[0]?.mode??null;report.projectOpen=!!(status.project??status.editors?.[0]?.project);
+ report.versionsMatch=report.installedVersion===report.relayVersion&&status.compatible&&status.editors.every(e=>e.compatible);
+ if(!report.versionsMatch){
+  const bad=status.editors.find(e=>!e.compatible);
+  throw Error(`Version mismatch: relay ${report.relayVersion??'unknown'}, plugin ${bad?.pluginVersion??'unknown'}. ${bad?.suggestion??'Reload the matching plugin and relay.'}`);
+ }
+ report.missingTools=required.filter(name=>!list.tools.some(t=>t.name===name));
  report.ready=report.missingTools.length===0;
- if(!report.ready)report.error='Editor plugin is outdated or required tools are missing';
+ if(!report.ready)report.error='Required v2 public tools are missing';
 }catch(error){report.error=error.message;}
 finally{await client.close();}
 console.log(JSON.stringify(report,null,2));if(!report.ready)process.exitCode=1;

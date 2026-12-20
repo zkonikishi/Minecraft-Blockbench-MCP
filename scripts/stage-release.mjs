@@ -1,3 +1,4 @@
+import {verifyBuild} from './build-info.mjs';
 import {mkdir,lstat,readdir,copyFile,readFile,writeFile} from 'node:fs/promises';
 import {resolve,join,relative,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -19,6 +20,7 @@ export async function stageRelease(output,build=resolve(root,'dist')){
  if(isInside(build,output)||isInside(output,build))throw Error('Build directory and staging directory must not contain each other');
  try{await lstat(join(build,'minecraft_blockbench_mcp.js'));}
  catch{throw Error(`Build output is missing minecraft_blockbench_mcp.js: ${build}`);}
+ await verifyBuild(build,{pairRoot:root});
  await mkdir(output);const manifest=[];
  async function copy(source,destination){
   const stat=await lstat(source);if(stat.isSymbolicLink())throw Error(`Symlinks are not allowed in release sources: ${relative(root,source)}`);
@@ -26,10 +28,11 @@ export async function stageRelease(output,build=resolve(root,'dist')){
   if(!stat.isFile())throw Error('Unsupported release file type');
   await copyFile(source,destination);const bytes=await readFile(destination);manifest.push({path:relative(output,destination).replaceAll('\\','/'),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
  }
- for(const name of ['Blockbench-Manager.cmd','YSM-Drop.cmd','YSM-Compare.cmd','YSM-Batch.cmd','YSM-Export.cmd','package.json','package-lock.json','.env.example','README.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','relay','scripts','docs'])await copy(join(root,name),join(output,name));
+ for(const name of ['Blockbench-Manager.cmd','YSM-Drop.cmd','YSM-Compare.cmd','YSM-Batch.cmd','YSM-Export.cmd','package.json','package-lock.json','.env.example','README.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','CHANGELOG.md','relay','scripts','docs'])await copy(join(root,name),join(output,name));
  await mkdir(join(output,'src'));await copy(join(root,'src/converters'),join(output,'src/converters'));
  await mkdir(join(output,'vendor'));await copy(join(root,'vendor/ysmparser'),join(output,'vendor/ysmparser'));
  await copy(build,join(output,'dist'));
+ await verifyBuild(join(output,'dist'),{pairRoot:output});
  await writeFile(join(output,'manifest.json'),JSON.stringify({version:JSON.parse(await readFile(join(root,'package.json'),'utf8')).version,files:manifest},null,2),{flag:'wx'});
  return {output,files:manifest.length};
 }

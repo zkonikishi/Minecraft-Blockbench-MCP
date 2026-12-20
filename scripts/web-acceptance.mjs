@@ -106,7 +106,7 @@ try{
  console.log('running scripts/live-workflow.mjs against the connected editor\n'+'-'.repeat(64));
  summary.workflowExit=await new Promise(resolveClose=>{
   const child=spawn(process.execPath,['scripts/live-workflow.mjs','--confirm-disposable'],{cwd:root,stdio:['ignore','inherit','inherit'],
-   env:{...process.env,MINECRAFT_BLOCKBENCH_TOKEN:token,MINECRAFT_BLOCKBENCH_URL:`http://127.0.0.1:${port}/mcp`,BLOCKBENCH_TEST_DIR:process.env.BLOCKBENCH_TEST_DIR||resolve(root,'.test-output')}});
+    env:{...process.env,MINECRAFT_BLOCKBENCH_TOKEN:token,MINECRAFT_BLOCKBENCH_URL:`http://127.0.0.1:${port}/mcp/legacy`,BLOCKBENCH_TEST_DIR:process.env.BLOCKBENCH_TEST_DIR||resolve(root,'.test-output')}});
   child.on('close',resolveClose);
  });
  console.log('-'.repeat(64));
@@ -150,7 +150,7 @@ async function mcpClient(){
   const {Client}=await import('@modelcontextprotocol/sdk/client/index.js');
   const {StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
   const client=new Client({name:'web-acceptance',version:'1'});
-  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
+   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/legacy`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
   return client;
  }catch{return null;}
 }

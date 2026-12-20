@@ -1,17 +1,18 @@
 # Third-party notices
 
-Minecraft Blockbench MCP is distributed under **GPL-3.0-only**. This repository
+Minecraft Blockbench MCP is distributed under **AGPL-3.0-only**. This repository
 integrates code from four independently maintained upstream projects. It is not
-an official Blockbench, BetterModel or ModelEngine project.
+an official Blockbench, BetterModel or ModelEngine project. The upstream projects'
+own license texts remain in `vendor/` and their notices are preserved below.
 
 ## Jason J. Gardner — blockbench-mcp-plugin
 
 - Source: https://github.com/jasonjgardner/blockbench-mcp-plugin
 - Commit: `97a8a80d3a37bf95c5e136d93d2c7da399fff753` (four commits after v1.10.1)
-- License: GPL-3.0-only. In this repository the original license is at
-  `vendor/jason/LICENSE`, with the project's own copy at root `LICENSE`; the
-  distributed package carries the GPL text as `LICENSE` (`dist/LICENSE` in a
-  build tree) and does not include `vendor/`.
+- License: GPL-3.0-only (upstream). In this repository the original license is at
+  `vendor/jason/LICENSE`. The combined project is distributed under
+  AGPL-3.0-only; root `LICENSE` and `dist/LICENSE` carry the AGPL text and the
+  upstream license remains available in `vendor/jason/LICENSE`.
 - Contribution: core studio modeling, mesh, paint, material, camera, UV, animation,
   history and UI tools, schema utilities and authoring skills.
 - Integration: replace its registration factory with the common registry; retain
@@ -127,8 +128,8 @@ The `vendor/jason` tree also carries 92 third-party agent skill files under
 `.agents/skills/`. They are reference documentation for coding agents, they are not
 loaded at build or run time, and they are redistributed verbatim as part of the
 pinned snapshot. The upstream repository publishes them under its own
-GPL-3.0-only `LICENSE` (`vendor/jason/LICENSE`, identical in text to the root
-`LICENSE`) at commit `97a8a80d3a37bf95c5e136d93d2c7da399fff753`. Their individual
+  GPL-3.0-only `LICENSE` (`vendor/jason/LICENSE`; the combined project's root
+  `LICENSE` is AGPL-3.0-only) at commit `97a8a80d3a37bf95c5e136d93d2c7da399fff753`. Their individual
 licensors are:
 
 - `mcp-builder/` (10 files) and `skill-creator/` (7 files): Apache-2.0, each with its

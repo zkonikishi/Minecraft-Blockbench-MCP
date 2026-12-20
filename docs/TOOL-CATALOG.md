@@ -1,5 +1,11 @@
 # MCP 任务目录 / Task catalog
 
+## 2.0.0 默认 v2 目录
+
+默认 `/mcp` 的公开工具、动作与参数发现以 [TOOL-CATALOG-V2.md](TOOL-CATALOG-V2.md) 和自动生成的 [api-v2-map.json](api-v2-map.json) 为准；57 个任务工具映射旧目录全部 320 个能力，旧 `mc_tool_catalog`（本文下方描述）仍可在 `/mcp/legacy` 使用。迁移说明见 [MIGRATION-V2.md](MIGRATION-V2.md)。
+
+## 旧 /mcp/legacy 任务目录（仍保留）
+
 [1.58.0 一键转换与预览分卷](FX-REFERENCE.md)：`mc_ysm_export` 返回 `play`、`catalog`、`playClips` 和 `playVolumes`（主模型有动作时）。`page:{output,section:"play",clip:"walk"}` 查预览文件或未收录原因。`section:"clips"` 仍查编辑卷。`section:"play"` 可查看 `events`、`linkedScales` 和估算副本的 `drive`、`estimateKeys`。基岩动画导出与重封装为独立命令行操作，不增加 MCP 工具。
 
 [1.56.0 使用说明](1.51-1.56.md)：mc_ysm_export（收件箱、批量、分页及对照）、mc_ysm_director（重放和采样）、mc_ysm_fx、mc_blockbench_52（能力查询及原生编辑）、mc_quality_pass（足部接触和 UV）。[一键还原与预览](YSM-51.md)

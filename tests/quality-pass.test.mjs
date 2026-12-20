@@ -204,3 +204,18 @@ test('report-only track edits never write the input and UV previews match copy e
   assert.deepEqual(await check(m,opt),expected);
   assert.deepEqual(m,src);assert.notDeepEqual(model,m);
 });
+
+test('atlas synchronization is restricted to full Generic cube repacks with one texture',()=>{
+  const tex={uuid:'a',width:128,height:64};
+  const Project={format:{id:'free'},elements:[{uuid:'x'},{uuid:'y'}]};
+  const Texture={all:[tex]}, host={Project,Texture}, both=new Set(['x','y']);
+  assert.equal(runtime.repackAtlas('a',both,true,host),tex);
+  assert.equal(runtime.repackAtlas('b',both,true,host),undefined);
+  assert.equal(runtime.repackAtlas('a',both,false,host),undefined);
+  assert.equal(runtime.repackAtlas('a',new Set(['x']),true,host),undefined);
+  assert.equal(runtime.repackAtlas('a',new Set(['x','z']),true,host),undefined);
+  Texture.all.push({...tex,uuid:'b'});
+  assert.equal(runtime.repackAtlas('a',both,true,host),undefined);
+  Texture.all.pop(); Project.format.id='bedrock';
+  assert.equal(runtime.repackAtlas('a',both,true,host),undefined);
+});

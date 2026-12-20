@@ -1,0 +1,5154 @@
+{
+  "schema": 1,
+  "version": "2.0.0",
+  "protocolVersion": 2,
+  "apiVersion": "2",
+  "counts": {
+    "publicTools": 57,
+    "actions": 326,
+    "legacyMapped": 320,
+    "mappedLegacyUnique": 320,
+    "oldCatalogNames": 323,
+    "unmappedLegacy": 0
+  },
+  "categories": [
+    {
+      "id": "status",
+      "label": "状态与诊断",
+      "title": "Status & diagnostics",
+      "tools": [
+        "mc_status",
+        "mc_tool_catalog",
+        "mc_workflow",
+        "mc_diagnose"
+      ]
+    },
+    {
+      "id": "project",
+      "label": "工程管理",
+      "title": "Project management",
+      "tools": [
+        "mc_project_create",
+        "mc_project_open",
+        "mc_project_save",
+        "mc_project_manage",
+        "mc_project_admin"
+      ]
+    },
+    {
+      "id": "model",
+      "label": "几何建模",
+      "title": "Modeling & geometry",
+      "tools": [
+        "mc_model_create",
+        "mc_model_edit",
+        "mc_model_batch",
+        "mc_model_query",
+        "mc_model_mesh",
+        "mc_model_optimize",
+        "mc_model_measure",
+        "mc_model_plan"
+      ]
+    },
+    {
+      "id": "texture",
+      "label": "纹理与 UV",
+      "title": "Textures & UV",
+      "tools": [
+        "mc_texture_create",
+        "mc_texture_apply",
+        "mc_texture_paint",
+        "mc_texture_query",
+        "mc_uv_edit",
+        "mc_uv_optimize"
+      ]
+    },
+    {
+      "id": "rig",
+      "label": "骨骼与绑定",
+      "title": "Rigging & binding",
+      "tools": [
+        "mc_bone_create",
+        "mc_bone_edit",
+        "mc_bone_bind",
+        "mc_bone_query",
+        "mc_rig_scaffold"
+      ]
+    },
+    {
+      "id": "animation",
+      "label": "动画制作",
+      "title": "Animation",
+      "tools": [
+        "mc_animation_create",
+        "mc_animation_edit",
+        "mc_animation_query",
+        "mc_animation_preview",
+        "mc_animation_generate",
+        "mc_animation_retarget",
+        "mc_animation_optimize",
+        "mc_animation_transition"
+      ]
+    },
+    {
+      "id": "material",
+      "label": "材质与特效",
+      "title": "Materials & effects",
+      "tools": [
+        "mc_material_pbr",
+        "mc_material_assign",
+        "mc_display_edit",
+        "mc_effect_manage"
+      ]
+    },
+    {
+      "id": "io",
+      "label": "导入导出",
+      "title": "Import & export",
+      "tools": [
+        "mc_import_model",
+        "mc_import_asset",
+        "mc_export_model",
+        "mc_export_animation",
+        "mc_export_pack",
+        "mc_export_texture"
+      ]
+    },
+    {
+      "id": "ysm",
+      "label": "YSM 转换",
+      "title": "YSM conversion",
+      "tools": [
+        "mc_ysm_inspect",
+        "mc_ysm_convert",
+        "mc_ysm_preview"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "质量检查",
+      "title": "Quality validation",
+      "tools": [
+        "mc_validate_project",
+        "mc_review_model",
+        "mc_review_animation",
+        "mc_review_visual"
+      ]
+    },
+    {
+      "id": "server",
+      "label": "Server MCP 联动",
+      "title": "Server MCP link",
+      "tools": [
+        "mc_server_preflight",
+        "mc_server_package",
+        "mc_server_validate",
+        "mc_server_feedback"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "mc_status",
+      "category": "status",
+      "categoryTitle": "Status & diagnostics",
+      "description": "连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。",
+      "actions": [
+        {
+          "name": "status",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_status"
+          ]
+        },
+        {
+          "name": "get_status",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_status"
+          ]
+        },
+        {
+          "name": "context",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_context"
+          ]
+        },
+        {
+          "name": "get_project_info",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_project_info"
+          ]
+        },
+        {
+          "name": "get_undo_stack",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_undo_stack"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_tool_catalog",
+      "category": "status",
+      "categoryTitle": "Status & diagnostics",
+      "description": "按分类发现公开工具和动作，按需读取动作参数说明与新旧工具映射。",
+      "actions": [
+        {
+          "name": "list",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_tool_catalog"
+          ]
+        },
+        {
+          "name": "actions",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        },
+        {
+          "name": "describe",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        },
+        {
+          "name": "legacy",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        },
+        {
+          "name": "coverage",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        }
+      ]
+    },
+    {
+      "name": "mc_workflow",
+      "category": "status",
+      "categoryTitle": "Status & diagnostics",
+      "description": "制作流程、指南、Blockbench 能力和目标引擎能力资料（只读）。",
+      "actions": [
+        {
+          "name": "get_workflow",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_get_workflow"
+          ]
+        },
+        {
+          "name": "anim_get_guide",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_guide"
+          ]
+        },
+        {
+          "name": "craft_get_guide",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_guide"
+          ]
+        },
+        {
+          "name": "workflow_capabilities",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_workflow_capabilities"
+          ]
+        },
+        {
+          "name": "visual_capabilities",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_capabilities"
+          ]
+        },
+        {
+          "name": "engine_profile",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_engine_profile"
+          ]
+        },
+        {
+          "name": "modelengine_features",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_modelengine_features"
+          ]
+        },
+        {
+          "name": "craftengine_profile",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_craftengine_profile"
+          ]
+        },
+        {
+          "name": "anim_list_formats",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_formats"
+          ]
+        },
+        {
+          "name": "craft_list_formats",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_list_formats"
+          ]
+        },
+        {
+          "name": "list_export_formats",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "studio_list_export_formats"
+          ]
+        },
+        {
+          "name": "list_plugins",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_plugins"
+          ]
+        },
+        {
+          "name": "geckolib_get_format_info",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_geckolib_get_format_info"
+          ]
+        },
+        {
+          "name": "geckolib_list_easings",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_geckolib_list_easings"
+          ]
+        },
+        {
+          "name": "list_molang_variables",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_molang_variables"
+          ]
+        },
+        {
+          "name": "pipeline",
+          "permissions": [],
+          "legacy": []
+        }
+      ]
+    },
+    {
+      "name": "mc_diagnose",
+      "category": "status",
+      "categoryTitle": "Status & diagnostics",
+      "description": "节点、动画、Blockbench 5.2 原生能力与工程健康诊断。",
+      "actions": [
+        {
+          "name": "inspect_nodes",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_inspect_nodes"
+          ]
+        },
+        {
+          "name": "blockbench_52",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_blockbench_52"
+          ]
+        },
+        {
+          "name": "health",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_health"
+          ]
+        },
+        {
+          "name": "animation_diagnose",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_animation_diagnose"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_project_create",
+      "category": "project",
+      "categoryTitle": "Project management",
+      "description": "创建新工程；统一 create 入口，可通过 args.provider 选择 mc/anim/craft/studio 实现。",
+      "actions": [
+        {
+          "name": "create",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_create_project",
+            "anim_new_project",
+            "craft_create_project",
+            "studio_create_project"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_project_open",
+      "category": "project",
+      "categoryTitle": "Project management",
+      "description": "打开或关闭工程；不会静默覆盖当前工程。",
+      "actions": [
+        {
+          "name": "load_project",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "anim_load_project"
+          ]
+        },
+        {
+          "name": "close_project",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_close_project"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_project_save",
+      "category": "project",
+      "categoryTitle": "Project management",
+      "description": "保存工程、保存检查点以及撤销/重做。写文件动作需要 filesystem 权限。",
+      "actions": [
+        {
+          "name": "save_checkpoint",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "studio_save_checkpoint"
+          ]
+        },
+        {
+          "name": "undo",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_undo"
+          ]
+        },
+        {
+          "name": "redo",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_redo"
+          ]
+        },
+        {
+          "name": "save",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "anim_save_project",
+            "craft_save_project"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_project_manage",
+      "category": "project",
+      "categoryTitle": "Project management",
+      "description": "工程信息、元数据、集合、作用域目录和工程级配置。",
+      "actions": [
+        {
+          "name": "get_project_summary",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_project_summary"
+          ]
+        },
+        {
+          "name": "collection",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_collection"
+          ]
+        },
+        {
+          "name": "propose_scoped_directory",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "craft_propose_scoped_directory"
+          ]
+        },
+        {
+          "name": "geckolib_set_project_settings",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_geckolib_set_project_settings"
+          ]
+        },
+        {
+          "name": "variable_placeholders",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_variable_placeholders"
+          ]
+        },
+        {
+          "name": "set_project_meta",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_set_project_meta",
+            "craft_set_project_meta"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_project_admin",
+      "category": "project",
+      "categoryTitle": "Project management",
+      "description": "高级管理操作：脚本、UI 触发和插件管理；默认不向普通客户端开放。",
+      "actions": [
+        {
+          "name": "execute_script",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "anim_execute_script"
+          ]
+        },
+        {
+          "name": "install_plugin",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "anim_install_plugin"
+          ]
+        },
+        {
+          "name": "uninstall_plugin",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "anim_uninstall_plugin"
+          ]
+        },
+        {
+          "name": "emulate_clicks",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "studio_emulate_clicks"
+          ]
+        },
+        {
+          "name": "fill_dialog",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "studio_fill_dialog"
+          ]
+        },
+        {
+          "name": "trigger_action",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "studio_trigger_action"
+          ]
+        },
+        {
+          "name": "risky_eval",
+          "permissions": [
+            "advanced",
+            "edit"
+          ],
+          "legacy": [
+            "studio_risky_eval"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_create",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "创建方块、网格、基础几何体、组、绑定盒和挂点；批量创建优先用 mc_model_batch。",
+      "actions": [
+        {
+          "name": "add_cube",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_cube"
+          ]
+        },
+        {
+          "name": "add_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_cubes"
+          ]
+        },
+        {
+          "name": "add_cylinder",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_cylinder"
+          ]
+        },
+        {
+          "name": "add_flare",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_flare"
+          ]
+        },
+        {
+          "name": "add_gear",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_gear"
+          ]
+        },
+        {
+          "name": "anim_add_group",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_group"
+          ]
+        },
+        {
+          "name": "add_groups",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_groups"
+          ]
+        },
+        {
+          "name": "add_hair",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_hair"
+          ]
+        },
+        {
+          "name": "add_hollow_volume",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_hollow_volume"
+          ]
+        },
+        {
+          "name": "add_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_mesh"
+          ]
+        },
+        {
+          "name": "add_meshes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_meshes"
+          ]
+        },
+        {
+          "name": "add_pipe",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_pipe"
+          ]
+        },
+        {
+          "name": "add_plane",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_plane"
+          ]
+        },
+        {
+          "name": "add_wing",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_wing"
+          ]
+        },
+        {
+          "name": "extrude_chain",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_extrude_chain"
+          ]
+        },
+        {
+          "name": "voxelize_matrix",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_voxelize_matrix"
+          ]
+        },
+        {
+          "name": "bounding_box",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_bounding_box"
+          ]
+        },
+        {
+          "name": "convert_hitbox",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_convert_hitbox"
+          ]
+        },
+        {
+          "name": "control_node",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_control_node"
+          ]
+        },
+        {
+          "name": "studio_add_group",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_add_group"
+          ]
+        },
+        {
+          "name": "create_cylinder",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_cylinder"
+          ]
+        },
+        {
+          "name": "create_mesh_face",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_mesh_face"
+          ]
+        },
+        {
+          "name": "create_polyhedron",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_polyhedron"
+          ]
+        },
+        {
+          "name": "create_sphere",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_sphere"
+          ]
+        },
+        {
+          "name": "place_cube",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_place_cube"
+          ]
+        },
+        {
+          "name": "place_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_place_mesh"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_edit",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "修改或删除已有几何对象，移动、旋转、缩放、重命名、镜像和翻转。",
+      "actions": [
+        {
+          "name": "delete_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_delete_element"
+          ]
+        },
+        {
+          "name": "edit_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_edit_element"
+          ]
+        },
+        {
+          "name": "mirror_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_mirror_element"
+          ]
+        },
+        {
+          "name": "transform_elements",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_transform_elements"
+          ]
+        },
+        {
+          "name": "update_elements",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_update_elements"
+          ]
+        },
+        {
+          "name": "flip_in_place",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_flip_in_place"
+          ]
+        },
+        {
+          "name": "modify_cube",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_modify_cube"
+          ]
+        },
+        {
+          "name": "remove_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_remove_element"
+          ]
+        },
+        {
+          "name": "rename_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_rename_element"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_batch",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "批量生成、复制、几何补丁和事务建模；mc_build_batch 默认只预检，commit:true 才写入。",
+      "actions": [
+        {
+          "name": "generate_array",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_generate_array"
+          ]
+        },
+        {
+          "name": "build_batch",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_build_batch"
+          ]
+        },
+        {
+          "name": "apply_geometry_batch",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_apply_geometry_batch"
+          ]
+        },
+        {
+          "name": "array_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_array_cubes"
+          ]
+        },
+        {
+          "name": "duplicate_hierarchy",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_duplicate_hierarchy"
+          ]
+        },
+        {
+          "name": "mirror_elements",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_mirror_elements"
+          ]
+        },
+        {
+          "name": "radial_array_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_radial_array_cubes"
+          ]
+        },
+        {
+          "name": "duplicate_element",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_duplicate_element"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_query",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "查询元素、轮廓、选择和筛选结果（只读）。",
+      "actions": [
+        {
+          "name": "get_element",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_element"
+          ]
+        },
+        {
+          "name": "list_outliner",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_outliner"
+          ]
+        },
+        {
+          "name": "get_elements",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_elements"
+          ]
+        },
+        {
+          "name": "find_elements_by_criteria",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_find_elements_by_criteria"
+          ]
+        },
+        {
+          "name": "get_selection",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_selection"
+          ]
+        },
+        {
+          "name": "list_outline",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_outline"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_mesh",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "网格专用操作：挤出、细分、切割、环切、合并顶点和面选择。",
+      "actions": [
+        {
+          "name": "delete_mesh_elements",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_delete_mesh_elements"
+          ]
+        },
+        {
+          "name": "extrude_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_extrude_mesh"
+          ]
+        },
+        {
+          "name": "knife_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_knife_tool"
+          ]
+        },
+        {
+          "name": "loop_cut_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_loop_cut_mesh"
+          ]
+        },
+        {
+          "name": "merge_mesh_vertices",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_merge_mesh_vertices"
+          ]
+        },
+        {
+          "name": "move_mesh_vertices",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_move_mesh_vertices"
+          ]
+        },
+        {
+          "name": "select_all_of_type",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_select_all_of_type"
+          ]
+        },
+        {
+          "name": "select_mesh_elements",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_select_mesh_elements"
+          ]
+        },
+        {
+          "name": "subdivide_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_subdivide_mesh"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_optimize",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。",
+      "actions": [
+        {
+          "name": "audit_complexity",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_audit_complexity"
+          ]
+        },
+        {
+          "name": "bevel_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_bevel_cubes"
+          ]
+        },
+        {
+          "name": "fix_z_fighting",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_fix_z_fighting"
+          ]
+        },
+        {
+          "name": "lod",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [],
+          "internal": true,
+          "target": "mc2_model_lod"
+        }
+      ]
+    },
+    {
+      "name": "mc_model_measure",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。",
+      "actions": [
+        {
+          "name": "anim_measure_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_measure_model"
+          ]
+        },
+        {
+          "name": "craft_measure_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_measure_model"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_model_plan",
+      "category": "model",
+      "categoryTitle": "Modeling & geometry",
+      "description": "根据目标生成立体模型规划（只读指南性质）。",
+      "actions": [
+        {
+          "name": "plan_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_plan_model"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_texture_create",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "创建、调整参数、删除和生成调色板/贴图；导入素材见 mc_import_asset。",
+      "actions": [
+        {
+          "name": "anim_create_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_create_texture"
+          ]
+        },
+        {
+          "name": "create_textures",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_create_textures"
+          ]
+        },
+        {
+          "name": "create_vfx_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_create_vfx_texture"
+          ]
+        },
+        {
+          "name": "make_palette",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_make_palette"
+          ]
+        },
+        {
+          "name": "ensure_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_ensure_texture"
+          ]
+        },
+        {
+          "name": "studio_create_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_texture"
+          ]
+        },
+        {
+          "name": "delete_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_delete_texture"
+          ]
+        },
+        {
+          "name": "texture_workflow",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_texture_workflow"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_texture_apply",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "把已有纹理应用到元素/面，或激活纹理。",
+      "actions": [
+        {
+          "name": "anim_apply_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_apply_texture"
+          ]
+        },
+        {
+          "name": "assign_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_assign_texture"
+          ]
+        },
+        {
+          "name": "studio_apply_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_apply_texture"
+          ]
+        },
+        {
+          "name": "activate_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_activate_texture"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_texture_paint",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "像素、形状、填充、渐变、画笔、图层和选区等绘制操作。",
+      "actions": [
+        {
+          "name": "detail_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_detail_cubes"
+          ]
+        },
+        {
+          "name": "paint_face",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_paint_face"
+          ]
+        },
+        {
+          "name": "paint_faces",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_paint_faces"
+          ]
+        },
+        {
+          "name": "paint_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_paint_texture"
+          ]
+        },
+        {
+          "name": "anim_resize_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_resize_texture"
+          ]
+        },
+        {
+          "name": "copy_face_pixels",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_copy_face_pixels"
+          ]
+        },
+        {
+          "name": "edit_texture_pixels",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_edit_texture_pixels"
+          ]
+        },
+        {
+          "name": "flood_fill_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_flood_fill_texture"
+          ]
+        },
+        {
+          "name": "paint_face_feature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_paint_face_feature"
+          ]
+        },
+        {
+          "name": "paint_face_features",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_paint_face_features"
+          ]
+        },
+        {
+          "name": "paint_face_grid",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_paint_face_grid"
+          ]
+        },
+        {
+          "name": "paint_pixel_batch",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_paint_pixel_batch"
+          ]
+        },
+        {
+          "name": "replace_texture_color",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_replace_texture_color"
+          ]
+        },
+        {
+          "name": "craft_resize_texture",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_resize_texture"
+          ]
+        },
+        {
+          "name": "shade_model_base",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_shade_model_base"
+          ]
+        },
+        {
+          "name": "color_picker_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_color_picker_tool"
+          ]
+        },
+        {
+          "name": "copy_brush_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_copy_brush_tool"
+          ]
+        },
+        {
+          "name": "create_brush_preset",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_brush_preset"
+          ]
+        },
+        {
+          "name": "draw_shape_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_draw_shape_tool"
+          ]
+        },
+        {
+          "name": "eraser_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_eraser_tool"
+          ]
+        },
+        {
+          "name": "gradient_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_gradient_tool"
+          ]
+        },
+        {
+          "name": "load_brush_preset",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_load_brush_preset"
+          ]
+        },
+        {
+          "name": "paint_fill_tool",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_paint_fill_tool"
+          ]
+        },
+        {
+          "name": "paint_settings",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_paint_settings"
+          ]
+        },
+        {
+          "name": "paint_with_brush",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_paint_with_brush"
+          ]
+        },
+        {
+          "name": "texture_layer_management",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_texture_layer_management"
+          ]
+        },
+        {
+          "name": "texture_selection",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_texture_selection"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_texture_query",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "查询纹理、像素区域、调色板、UV 布局和修订版本（只读）。",
+      "actions": [
+        {
+          "name": "anim_list_textures",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_textures"
+          ]
+        },
+        {
+          "name": "anim_get_texture",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_texture"
+          ]
+        },
+        {
+          "name": "get_palette",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_palette"
+          ]
+        },
+        {
+          "name": "analyze_texture_palette",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_analyze_texture_palette"
+          ]
+        },
+        {
+          "name": "get_face_grid",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_face_grid"
+          ]
+        },
+        {
+          "name": "craft_get_texture",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_texture"
+          ]
+        },
+        {
+          "name": "get_texture_region",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_texture_region"
+          ]
+        },
+        {
+          "name": "get_texture_revision",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_texture_revision"
+          ]
+        },
+        {
+          "name": "get_uv_layout",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_uv_layout"
+          ]
+        },
+        {
+          "name": "get_uv_map",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_get_uv_map"
+          ]
+        },
+        {
+          "name": "craft_list_textures",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_list_textures"
+          ]
+        },
+        {
+          "name": "studio_get_texture",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_texture"
+          ]
+        },
+        {
+          "name": "studio_list_textures",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_textures"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_uv_edit",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "设置或变换面/网格 UV。",
+      "actions": [
+        {
+          "name": "set_cube_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_set_cube_uv"
+          ]
+        },
+        {
+          "name": "set_face_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_set_face_uv"
+          ]
+        },
+        {
+          "name": "transform_texture_region",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_transform_texture_region"
+          ]
+        },
+        {
+          "name": "transform_uv_islands",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_transform_uv_islands"
+          ]
+        },
+        {
+          "name": "rotate_mesh_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_rotate_mesh_uv"
+          ]
+        },
+        {
+          "name": "set_mesh_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_mesh_uv"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_uv_optimize",
+      "category": "texture",
+      "categoryTitle": "Textures & UV",
+      "description": "自动排布、打包和修复 UV，减少重叠与浪费。",
+      "actions": [
+        {
+          "name": "pack_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_pack_uv"
+          ]
+        },
+        {
+          "name": "auto_uv_cubes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_auto_uv_cubes"
+          ]
+        },
+        {
+          "name": "pack_box_uv",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_pack_box_uv"
+          ]
+        },
+        {
+          "name": "auto_uv_mesh",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_auto_uv_mesh"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_bone_create",
+      "category": "rig",
+      "categoryTitle": "Rigging & binding",
+      "description": "创建骨骼、骨架、肢体和骨架绑定。",
+      "actions": [
+        {
+          "name": "create_rig",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_create_rig"
+          ]
+        },
+        {
+          "name": "create_limb",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_create_limb"
+          ]
+        },
+        {
+          "name": "add_armature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_add_armature"
+          ]
+        },
+        {
+          "name": "add_armature_bone",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_add_armature_bone"
+          ]
+        },
+        {
+          "name": "bone_rigging",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_bone_rigging"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_bone_edit",
+      "category": "rig",
+      "categoryTitle": "Rigging & binding",
+      "description": "修改、重命名、重挂父级、删除骨骼和设置骨骼行为标签。",
+      "actions": [
+        {
+          "name": "reparent_bone",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_reparent_bone"
+          ]
+        },
+        {
+          "name": "set_bone_behavior",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_set_bone_behavior"
+          ]
+        },
+        {
+          "name": "remove_armature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_remove_armature"
+          ]
+        },
+        {
+          "name": "remove_armature_bone",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_remove_armature_bone"
+          ]
+        },
+        {
+          "name": "select_armature_bones",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_select_armature_bones"
+          ]
+        },
+        {
+          "name": "update_armature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_update_armature"
+          ]
+        },
+        {
+          "name": "update_armature_bone",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_update_armature_bone"
+          ]
+        },
+        {
+          "name": "update_armature_bones_batch",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_update_armature_bones_batch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_bone_bind",
+      "category": "rig",
+      "categoryTitle": "Rigging & binding",
+      "description": "顶点权重、蒙皮、IK 控制器等骨骼绑定操作。",
+      "actions": [
+        {
+          "name": "clear_vertex_weights",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_clear_vertex_weights"
+          ]
+        },
+        {
+          "name": "set_ik_controller",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_ik_controller"
+          ]
+        },
+        {
+          "name": "set_vertex_weight",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_vertex_weight"
+          ]
+        },
+        {
+          "name": "set_vertex_weights_batch",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_vertex_weights_batch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_bone_query",
+      "category": "rig",
+      "categoryTitle": "Rigging & binding",
+      "description": "查询骨架、骨骼、权重、左右侧和绑定质量（只读）。",
+      "actions": [
+        {
+          "name": "check_rig",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_check_rig"
+          ]
+        },
+        {
+          "name": "check_sides",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_check_sides"
+          ]
+        },
+        {
+          "name": "get_orientation",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_orientation"
+          ]
+        },
+        {
+          "name": "get_rig",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_rig"
+          ]
+        },
+        {
+          "name": "which_side",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_which_side"
+          ]
+        },
+        {
+          "name": "get_armature",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_armature"
+          ]
+        },
+        {
+          "name": "get_armature_bone",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_armature_bone"
+          ]
+        },
+        {
+          "name": "get_vertex_weights",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_vertex_weights"
+          ]
+        },
+        {
+          "name": "list_armature_bones",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_armature_bones"
+          ]
+        },
+        {
+          "name": "list_armatures",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_armatures"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_rig_scaffold",
+      "category": "rig",
+      "categoryTitle": "Rigging & binding",
+      "description": "高层角色设计/搭骨架：mc_studio、模板生物、自定义骨架和比例生成。",
+      "actions": [
+        {
+          "name": "scaffold_biped",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_scaffold_biped"
+          ]
+        },
+        {
+          "name": "design_creature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_design_creature"
+          ]
+        },
+        {
+          "name": "make_creature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_make_creature"
+          ]
+        },
+        {
+          "name": "scaffold_creature",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_scaffold_creature"
+          ]
+        },
+        {
+          "name": "studio",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_studio"
+          ]
+        },
+        {
+          "name": "studio_edit",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_studio_edit"
+          ]
+        },
+        {
+          "name": "studio_pack",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_studio_pack"
+          ]
+        },
+        {
+          "name": "studio_reference",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_studio_reference"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_create",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "创建动画片段和关键帧，支持批量关键帧与脚本化关键帧。",
+      "actions": [
+        {
+          "name": "add_keyframe",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_keyframe"
+          ]
+        },
+        {
+          "name": "add_keyframes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_add_keyframes"
+          ]
+        },
+        {
+          "name": "anim_create_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_create_animation"
+          ]
+        },
+        {
+          "name": "upsert_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_upsert_animation"
+          ]
+        },
+        {
+          "name": "create_animation_set",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_create_animation_set"
+          ]
+        },
+        {
+          "name": "script_keyframes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_script_keyframes"
+          ]
+        },
+        {
+          "name": "studio_create_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_animation"
+          ]
+        },
+        {
+          "name": "manage_keyframes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_manage_keyframes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_edit",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "编辑已有动画关键帧、时间轴、曲线/缓动、复制粘贴和删除。",
+      "actions": [
+        {
+          "name": "remove_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_remove_animation"
+          ]
+        },
+        {
+          "name": "delete_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_delete_animation"
+          ]
+        },
+        {
+          "name": "animation_copy_paste",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_animation_copy_paste"
+          ]
+        },
+        {
+          "name": "animation_graph_editor",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_animation_graph_editor"
+          ]
+        },
+        {
+          "name": "animation_timeline",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_animation_timeline"
+          ]
+        },
+        {
+          "name": "batch_keyframe_operations",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_batch_keyframe_operations"
+          ]
+        },
+        {
+          "name": "geckolib_reverse_keyframe_easing",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_geckolib_reverse_keyframe_easing"
+          ]
+        },
+        {
+          "name": "geckolib_set_keyframe_easing",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_geckolib_set_keyframe_easing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_query",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "查询动画列表、关键帧、缓动、Molang 变量和动画代码（只读）。",
+      "actions": [
+        {
+          "name": "anim_list_animations",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_animations"
+          ]
+        },
+        {
+          "name": "craft_list_animations",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_list_animations"
+          ]
+        },
+        {
+          "name": "geckolib_get_keyframe_easing",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_geckolib_get_keyframe_easing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_preview",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "预览/采样动画姿势，返回受控数量的视图或数值结果。",
+      "actions": [
+        {
+          "name": "anim_preview_animation",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_preview_animation"
+          ]
+        },
+        {
+          "name": "mc_preview_animation",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_preview_animation"
+          ]
+        },
+        {
+          "name": "visual_animation",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_animation"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_generate",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。",
+      "actions": [
+        {
+          "name": "animate_mechanism",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_animate_mechanism"
+          ]
+        },
+        {
+          "name": "generate_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_generate_animation"
+          ]
+        },
+        {
+          "name": "animation_chain",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_animation_chain"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_retarget",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "关键帧整体平移/缩放/镜像和骨骼动画复制到另一侧。",
+      "actions": [
+        {
+          "name": "mirror_animating",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_mirror_animating"
+          ]
+        },
+        {
+          "name": "mirror_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_mirror_animation"
+          ]
+        },
+        {
+          "name": "transform_keyframes",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_transform_keyframes"
+          ]
+        },
+        {
+          "name": "transform_animation_keys",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_transform_animation_keys"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_optimize",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "关键帧压缩、循环平滑和运动范围检查（新增内部能力，输出为诊断/可审阅结果）。",
+      "actions": [
+        {
+          "name": "optimize",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [],
+          "internal": true,
+          "target": "mc2_animation_optimize"
+        }
+      ]
+    },
+    {
+      "name": "mc_animation_transition",
+      "category": "animation",
+      "categoryTitle": "Animation",
+      "description": "自动生成或检查片段间过渡，支持循环衔接和次级运动参数。",
+      "actions": [
+        {
+          "name": "transition",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [],
+          "internal": true,
+          "target": "mc2_animation_transition"
+        }
+      ]
+    },
+    {
+      "name": "mc_material_pbr",
+      "category": "material",
+      "categoryTitle": "Materials & effects",
+      "description": "PBR 材质、通道、纹理组和材质配置管理。",
+      "actions": [
+        {
+          "name": "configure_material",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_configure_material"
+          ]
+        },
+        {
+          "name": "create_pbr_material",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_create_pbr_material"
+          ]
+        },
+        {
+          "name": "get_material_info",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_material_info"
+          ]
+        },
+        {
+          "name": "list_materials",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_materials"
+          ]
+        },
+        {
+          "name": "save_material_config",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_save_material_config"
+          ]
+        },
+        {
+          "name": "add_texture_group",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_add_texture_group"
+          ]
+        },
+        {
+          "name": "assign_texture_channel",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_assign_texture_channel"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_material_assign",
+      "category": "material",
+      "categoryTitle": "Materials & effects",
+      "description": "材质实例分配、清理和查询。",
+      "actions": [
+        {
+          "name": "bulk_set_material_instances",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_bulk_set_material_instances"
+          ]
+        },
+        {
+          "name": "clear_material_instances",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_clear_material_instances"
+          ]
+        },
+        {
+          "name": "filter_by_material",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_filter_by_material"
+          ]
+        },
+        {
+          "name": "get_face_material_instances",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_face_material_instances"
+          ]
+        },
+        {
+          "name": "list_material_instances",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_material_instances"
+          ]
+        },
+        {
+          "name": "set_face_material_instance",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_face_material_instance"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_display_edit",
+      "category": "material",
+      "categoryTitle": "Materials & effects",
+      "description": "Java 展示设置、显示模式和渲染模式。",
+      "actions": [
+        {
+          "name": "enter_display_mode",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_enter_display_mode"
+          ]
+        },
+        {
+          "name": "get_display_transform",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_get_display_transform"
+          ]
+        },
+        {
+          "name": "set_display_transform",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_set_display_transform"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_effect_manage",
+      "category": "material",
+      "categoryTitle": "Materials & effects",
+      "description": "发光/叠加等渲染模式以及材质通道集合的创建与审计。",
+      "actions": [
+        {
+          "name": "set_texture_render_mode",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_set_texture_render_mode"
+          ]
+        },
+        {
+          "name": "ensure_material_set",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_ensure_material_set"
+          ]
+        },
+        {
+          "name": "audit_material_set",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_audit_material_set"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_import_model",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "导入 BBMODEL、OptiFine CEM 或 Bedrock geo JSON 为新工程/新内容。",
+      "actions": [
+        {
+          "name": "import_bbmodel",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_import_bbmodel"
+          ]
+        },
+        {
+          "name": "import_cem",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_import_cem"
+          ]
+        },
+        {
+          "name": "from_geo_json",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_from_geo_json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_import_asset",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "导入贴图或材质纹理集到当前工程；不会执行外部路径。",
+      "actions": [
+        {
+          "name": "import_texture",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "anim_import_texture"
+          ]
+        },
+        {
+          "name": "import_texture_png",
+          "permissions": [
+            "edit",
+            "filesystem"
+          ],
+          "legacy": [
+            "craft_import_texture_png"
+          ]
+        },
+        {
+          "name": "import_texture_set",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "studio_import_texture_set"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_export_model",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "导出 BBMODEL、引擎变体、集合、GeckoLib 模型和工程原生格式。",
+      "actions": [
+        {
+          "name": "anim_export_model",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "anim_export_model"
+          ]
+        },
+        {
+          "name": "export_project",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "anim_export_project"
+          ]
+        },
+        {
+          "name": "craft_export_model",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "craft_export_model"
+          ]
+        },
+        {
+          "name": "studio_export_model",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "studio_export_model"
+          ]
+        },
+        {
+          "name": "export_bbmodel",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_export_bbmodel"
+          ]
+        },
+        {
+          "name": "export_collection",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_export_collection"
+          ]
+        },
+        {
+          "name": "export_engine_variants",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_export_engine_variants"
+          ]
+        },
+        {
+          "name": "geckolib_export_model",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "studio_geckolib_export_model"
+          ]
+        },
+        {
+          "name": "geckolib_export_display",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "studio_geckolib_export_display"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_export_animation",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "导出 GeckoLib 动画并编译动画代码。",
+      "actions": [
+        {
+          "name": "geckolib_export_animations",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "studio_geckolib_export_animations"
+          ]
+        },
+        {
+          "name": "animation_codec",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_animation_codec"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_export_pack",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "CraftEngine 资源包、打包计划和引擎导出准备。",
+      "actions": [
+        {
+          "name": "craftengine_export",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_craftengine_export"
+          ]
+        },
+        {
+          "name": "craftengine_pack_plan",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "mc_craftengine_pack_plan"
+          ]
+        },
+        {
+          "name": "prepare_variants",
+          "permissions": [
+            "export"
+          ],
+          "legacy": [
+            "mc_prepare_variants"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_export_texture",
+      "category": "io",
+      "categoryTitle": "Import & export",
+      "description": "导出原始分辨率纹理 PNG。",
+      "actions": [
+        {
+          "name": "export_texture_png",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "craft_export_texture_png"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_ysm_inspect",
+      "category": "ysm",
+      "categoryTitle": "YSM conversion",
+      "description": "离线识别 YSM 容器/格式，不启动游戏、不修改编辑器。",
+      "actions": [
+        {
+          "name": "ysm_inspect",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_ysm_inspect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_ysm_convert",
+      "category": "ysm",
+      "categoryTitle": "YSM conversion",
+      "description": "一键恢复 YSM 为 BBMODEL、导出/批量转换并返回显式损失报告；不宣称无损。",
+      "actions": [
+        {
+          "name": "ysm_recover",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "mc_ysm_recover"
+          ]
+        },
+        {
+          "name": "ysm_export",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "legacy": [
+            "mc_ysm_export"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_ysm_preview",
+      "category": "ysm",
+      "categoryTitle": "YSM conversion",
+      "description": "离线检查 YSM 控制器、动作、特效与时序采样，不执行来源脚本。",
+      "actions": [
+        {
+          "name": "ysm_director",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_ysm_director"
+          ]
+        },
+        {
+          "name": "ysm_fx",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_ysm_fx"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_validate_project",
+      "category": "quality",
+      "categoryTitle": "Quality validation",
+      "description": "整模质检、兼容性审计、双引擎预检和 GeckoLib 校验；默认不返回整份模型。",
+      "actions": [
+        {
+          "name": "quality_pass",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_quality_pass"
+          ]
+        },
+        {
+          "name": "review_batch",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_review_batch"
+          ]
+        },
+        {
+          "name": "audit_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_audit_model"
+          ]
+        },
+        {
+          "name": "geckolib_validate_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_geckolib_validate_model"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_review_model",
+      "category": "quality",
+      "categoryTitle": "Quality validation",
+      "description": "检查模型重叠、对称性、阶梯感、UV/贴图质量等（只读）。",
+      "actions": [
+        {
+          "name": "anim_check_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_check_model"
+          ]
+        },
+        {
+          "name": "inspect_model",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "anim_inspect_model"
+          ]
+        },
+        {
+          "name": "audit_symmetry",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_audit_symmetry"
+          ]
+        },
+        {
+          "name": "audit_texture_quality",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_audit_texture_quality"
+          ]
+        },
+        {
+          "name": "craft_check_model",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_check_model"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_review_animation",
+      "category": "quality",
+      "categoryTitle": "Quality validation",
+      "description": "检查关键帧、循环接缝、脚底接触/滑步、运动范围和穿模（只读）。",
+      "actions": [
+        {
+          "name": "analyze_animation",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_analyze_animation"
+          ]
+        },
+        {
+          "name": "inspect_animation",
+          "permissions": [
+            "edit"
+          ],
+          "legacy": [
+            "craft_inspect_animation"
+          ]
+        },
+        {
+          "name": "visual_motion_review",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_motion_review"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_review_visual",
+      "category": "quality",
+      "categoryTitle": "Quality validation",
+      "description": "截图、多视角对比、参考图与轮廓检查（只读；图片作为资源返回）。",
+      "actions": [
+        {
+          "name": "clear_references",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_clear_references"
+          ]
+        },
+        {
+          "name": "compare_reference",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_compare_reference"
+          ]
+        },
+        {
+          "name": "get_reference",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_get_reference"
+          ]
+        },
+        {
+          "name": "list_references",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_list_references"
+          ]
+        },
+        {
+          "name": "load_reference",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_load_reference"
+          ]
+        },
+        {
+          "name": "zoom_reference",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_zoom_reference"
+          ]
+        },
+        {
+          "name": "screenshot",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_screenshot"
+          ]
+        },
+        {
+          "name": "screenshot_views",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_screenshot_views"
+          ]
+        },
+        {
+          "name": "anim_set_camera_angle",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "anim_set_camera_angle"
+          ]
+        },
+        {
+          "name": "analyze_view_silhouette",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_analyze_view_silhouette"
+          ]
+        },
+        {
+          "name": "capture_views",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "craft_capture_views"
+          ]
+        },
+        {
+          "name": "visual_capture",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_capture"
+          ]
+        },
+        {
+          "name": "visual_compare",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_compare"
+          ]
+        },
+        {
+          "name": "visual_detail",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_detail"
+          ]
+        },
+        {
+          "name": "visual_texture",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_visual_texture"
+          ]
+        },
+        {
+          "name": "capture_app_screenshot",
+          "permissions": [
+            "read",
+            "filesystem"
+          ],
+          "legacy": [
+            "studio_capture_app_screenshot"
+          ]
+        },
+        {
+          "name": "capture_screenshot",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_capture_screenshot"
+          ]
+        },
+        {
+          "name": "create_offscreen_view",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_create_offscreen_view"
+          ]
+        },
+        {
+          "name": "delete_offscreen_view",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_delete_offscreen_view"
+          ]
+        },
+        {
+          "name": "list_views",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_list_views"
+          ]
+        },
+        {
+          "name": "resize_offscreen_view",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_resize_offscreen_view"
+          ]
+        },
+        {
+          "name": "studio_set_camera_angle",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "studio_set_camera_angle"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_server_preflight",
+      "category": "server",
+      "categoryTitle": "Server MCP link",
+      "description": "离线 Server MCP 预检；仅在操作者配置 BLOCKBENCH_SERVER_MCP_ROOT 后注册。",
+      "actions": [
+        {
+          "name": "server_preflight",
+          "permissions": [
+            "read"
+          ],
+          "legacy": [
+            "mc_server_preflight"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mc_server_package",
+      "category": "server",
+      "categoryTitle": "Server MCP link",
+      "description": "从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。",
+      "actions": [
+        {
+          "name": "package",
+          "permissions": [
+            "read",
+            "export"
+          ],
+          "legacy": []
+        }
+      ]
+    },
+    {
+      "name": "mc_server_validate",
+      "category": "server",
+      "categoryTitle": "Server MCP link",
+      "description": "校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。",
+      "actions": [
+        {
+          "name": "validate",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        }
+      ]
+    },
+    {
+      "name": "mc_server_feedback",
+      "category": "server",
+      "categoryTitle": "Server MCP link",
+      "description": "解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。",
+      "actions": [
+        {
+          "name": "feedback",
+          "permissions": [
+            "read"
+          ],
+          "legacy": []
+        }
+      ]
+    }
+  ],
+  "legacyCoverage": [
+    {
+      "legacy": "mc_status",
+      "tool": "mc_status",
+      "action": "status"
+    },
+    {
+      "legacy": "anim_get_status",
+      "tool": "mc_status",
+      "action": "get_status"
+    },
+    {
+      "legacy": "mc_context",
+      "tool": "mc_status",
+      "action": "context"
+    },
+    {
+      "legacy": "studio_get_project_info",
+      "tool": "mc_status",
+      "action": "get_project_info"
+    },
+    {
+      "legacy": "studio_get_undo_stack",
+      "tool": "mc_status",
+      "action": "get_undo_stack"
+    },
+    {
+      "legacy": "mc_tool_catalog",
+      "tool": "mc_tool_catalog",
+      "action": "list"
+    },
+    {
+      "legacy": "mc_get_workflow",
+      "tool": "mc_workflow",
+      "action": "get_workflow"
+    },
+    {
+      "legacy": "anim_get_guide",
+      "tool": "mc_workflow",
+      "action": "anim_get_guide"
+    },
+    {
+      "legacy": "craft_get_guide",
+      "tool": "mc_workflow",
+      "action": "craft_get_guide"
+    },
+    {
+      "legacy": "mc_workflow_capabilities",
+      "tool": "mc_workflow",
+      "action": "workflow_capabilities"
+    },
+    {
+      "legacy": "mc_visual_capabilities",
+      "tool": "mc_workflow",
+      "action": "visual_capabilities"
+    },
+    {
+      "legacy": "mc_engine_profile",
+      "tool": "mc_workflow",
+      "action": "engine_profile"
+    },
+    {
+      "legacy": "mc_modelengine_features",
+      "tool": "mc_workflow",
+      "action": "modelengine_features"
+    },
+    {
+      "legacy": "mc_craftengine_profile",
+      "tool": "mc_workflow",
+      "action": "craftengine_profile"
+    },
+    {
+      "legacy": "anim_list_formats",
+      "tool": "mc_workflow",
+      "action": "anim_list_formats"
+    },
+    {
+      "legacy": "craft_list_formats",
+      "tool": "mc_workflow",
+      "action": "craft_list_formats"
+    },
+    {
+      "legacy": "studio_list_export_formats",
+      "tool": "mc_workflow",
+      "action": "list_export_formats"
+    },
+    {
+      "legacy": "anim_list_plugins",
+      "tool": "mc_workflow",
+      "action": "list_plugins"
+    },
+    {
+      "legacy": "studio_geckolib_get_format_info",
+      "tool": "mc_workflow",
+      "action": "geckolib_get_format_info"
+    },
+    {
+      "legacy": "studio_geckolib_list_easings",
+      "tool": "mc_workflow",
+      "action": "geckolib_list_easings"
+    },
+    {
+      "legacy": "studio_list_molang_variables",
+      "tool": "mc_workflow",
+      "action": "list_molang_variables"
+    },
+    {
+      "legacy": "mc_inspect_nodes",
+      "tool": "mc_diagnose",
+      "action": "inspect_nodes"
+    },
+    {
+      "legacy": "mc_blockbench_52",
+      "tool": "mc_diagnose",
+      "action": "blockbench_52"
+    },
+    {
+      "legacy": "craft_health",
+      "tool": "mc_diagnose",
+      "action": "health"
+    },
+    {
+      "legacy": "mc_animation_diagnose",
+      "tool": "mc_diagnose",
+      "action": "animation_diagnose"
+    },
+    {
+      "legacy": "anim_load_project",
+      "tool": "mc_project_open",
+      "action": "load_project"
+    },
+    {
+      "legacy": "anim_close_project",
+      "tool": "mc_project_open",
+      "action": "close_project"
+    },
+    {
+      "legacy": "studio_save_checkpoint",
+      "tool": "mc_project_save",
+      "action": "save_checkpoint"
+    },
+    {
+      "legacy": "studio_undo",
+      "tool": "mc_project_save",
+      "action": "undo"
+    },
+    {
+      "legacy": "studio_redo",
+      "tool": "mc_project_save",
+      "action": "redo"
+    },
+    {
+      "legacy": "craft_get_project_summary",
+      "tool": "mc_project_manage",
+      "action": "get_project_summary"
+    },
+    {
+      "legacy": "mc_collection",
+      "tool": "mc_project_manage",
+      "action": "collection"
+    },
+    {
+      "legacy": "craft_propose_scoped_directory",
+      "tool": "mc_project_manage",
+      "action": "propose_scoped_directory"
+    },
+    {
+      "legacy": "studio_geckolib_set_project_settings",
+      "tool": "mc_project_manage",
+      "action": "geckolib_set_project_settings"
+    },
+    {
+      "legacy": "studio_variable_placeholders",
+      "tool": "mc_project_manage",
+      "action": "variable_placeholders"
+    },
+    {
+      "legacy": "anim_execute_script",
+      "tool": "mc_project_admin",
+      "action": "execute_script"
+    },
+    {
+      "legacy": "anim_install_plugin",
+      "tool": "mc_project_admin",
+      "action": "install_plugin"
+    },
+    {
+      "legacy": "anim_uninstall_plugin",
+      "tool": "mc_project_admin",
+      "action": "uninstall_plugin"
+    },
+    {
+      "legacy": "studio_emulate_clicks",
+      "tool": "mc_project_admin",
+      "action": "emulate_clicks"
+    },
+    {
+      "legacy": "studio_fill_dialog",
+      "tool": "mc_project_admin",
+      "action": "fill_dialog"
+    },
+    {
+      "legacy": "studio_trigger_action",
+      "tool": "mc_project_admin",
+      "action": "trigger_action"
+    },
+    {
+      "legacy": "studio_risky_eval",
+      "tool": "mc_project_admin",
+      "action": "risky_eval"
+    },
+    {
+      "legacy": "anim_add_cube",
+      "tool": "mc_model_create",
+      "action": "add_cube"
+    },
+    {
+      "legacy": "anim_add_cubes",
+      "tool": "mc_model_create",
+      "action": "add_cubes"
+    },
+    {
+      "legacy": "anim_add_cylinder",
+      "tool": "mc_model_create",
+      "action": "add_cylinder"
+    },
+    {
+      "legacy": "anim_add_flare",
+      "tool": "mc_model_create",
+      "action": "add_flare"
+    },
+    {
+      "legacy": "anim_add_gear",
+      "tool": "mc_model_create",
+      "action": "add_gear"
+    },
+    {
+      "legacy": "anim_add_group",
+      "tool": "mc_model_create",
+      "action": "anim_add_group"
+    },
+    {
+      "legacy": "anim_add_groups",
+      "tool": "mc_model_create",
+      "action": "add_groups"
+    },
+    {
+      "legacy": "anim_add_hair",
+      "tool": "mc_model_create",
+      "action": "add_hair"
+    },
+    {
+      "legacy": "anim_add_hollow_volume",
+      "tool": "mc_model_create",
+      "action": "add_hollow_volume"
+    },
+    {
+      "legacy": "anim_add_mesh",
+      "tool": "mc_model_create",
+      "action": "add_mesh"
+    },
+    {
+      "legacy": "anim_add_meshes",
+      "tool": "mc_model_create",
+      "action": "add_meshes"
+    },
+    {
+      "legacy": "anim_add_pipe",
+      "tool": "mc_model_create",
+      "action": "add_pipe"
+    },
+    {
+      "legacy": "anim_add_plane",
+      "tool": "mc_model_create",
+      "action": "add_plane"
+    },
+    {
+      "legacy": "anim_add_wing",
+      "tool": "mc_model_create",
+      "action": "add_wing"
+    },
+    {
+      "legacy": "anim_extrude_chain",
+      "tool": "mc_model_create",
+      "action": "extrude_chain"
+    },
+    {
+      "legacy": "anim_voxelize_matrix",
+      "tool": "mc_model_create",
+      "action": "voxelize_matrix"
+    },
+    {
+      "legacy": "mc_bounding_box",
+      "tool": "mc_model_create",
+      "action": "bounding_box"
+    },
+    {
+      "legacy": "mc_convert_hitbox",
+      "tool": "mc_model_create",
+      "action": "convert_hitbox"
+    },
+    {
+      "legacy": "mc_control_node",
+      "tool": "mc_model_create",
+      "action": "control_node"
+    },
+    {
+      "legacy": "studio_add_group",
+      "tool": "mc_model_create",
+      "action": "studio_add_group"
+    },
+    {
+      "legacy": "studio_create_cylinder",
+      "tool": "mc_model_create",
+      "action": "create_cylinder"
+    },
+    {
+      "legacy": "studio_create_mesh_face",
+      "tool": "mc_model_create",
+      "action": "create_mesh_face"
+    },
+    {
+      "legacy": "studio_create_polyhedron",
+      "tool": "mc_model_create",
+      "action": "create_polyhedron"
+    },
+    {
+      "legacy": "studio_create_sphere",
+      "tool": "mc_model_create",
+      "action": "create_sphere"
+    },
+    {
+      "legacy": "studio_place_cube",
+      "tool": "mc_model_create",
+      "action": "place_cube"
+    },
+    {
+      "legacy": "studio_place_mesh",
+      "tool": "mc_model_create",
+      "action": "place_mesh"
+    },
+    {
+      "legacy": "anim_delete_element",
+      "tool": "mc_model_edit",
+      "action": "delete_element"
+    },
+    {
+      "legacy": "anim_edit_element",
+      "tool": "mc_model_edit",
+      "action": "edit_element"
+    },
+    {
+      "legacy": "anim_mirror_element",
+      "tool": "mc_model_edit",
+      "action": "mirror_element"
+    },
+    {
+      "legacy": "craft_transform_elements",
+      "tool": "mc_model_edit",
+      "action": "transform_elements"
+    },
+    {
+      "legacy": "craft_update_elements",
+      "tool": "mc_model_edit",
+      "action": "update_elements"
+    },
+    {
+      "legacy": "studio_flip_in_place",
+      "tool": "mc_model_edit",
+      "action": "flip_in_place"
+    },
+    {
+      "legacy": "studio_modify_cube",
+      "tool": "mc_model_edit",
+      "action": "modify_cube"
+    },
+    {
+      "legacy": "studio_remove_element",
+      "tool": "mc_model_edit",
+      "action": "remove_element"
+    },
+    {
+      "legacy": "studio_rename_element",
+      "tool": "mc_model_edit",
+      "action": "rename_element"
+    },
+    {
+      "legacy": "anim_generate_array",
+      "tool": "mc_model_batch",
+      "action": "generate_array"
+    },
+    {
+      "legacy": "mc_build_batch",
+      "tool": "mc_model_batch",
+      "action": "build_batch"
+    },
+    {
+      "legacy": "craft_apply_geometry_batch",
+      "tool": "mc_model_batch",
+      "action": "apply_geometry_batch"
+    },
+    {
+      "legacy": "craft_array_cubes",
+      "tool": "mc_model_batch",
+      "action": "array_cubes"
+    },
+    {
+      "legacy": "craft_duplicate_hierarchy",
+      "tool": "mc_model_batch",
+      "action": "duplicate_hierarchy"
+    },
+    {
+      "legacy": "craft_mirror_elements",
+      "tool": "mc_model_batch",
+      "action": "mirror_elements"
+    },
+    {
+      "legacy": "craft_radial_array_cubes",
+      "tool": "mc_model_batch",
+      "action": "radial_array_cubes"
+    },
+    {
+      "legacy": "studio_duplicate_element",
+      "tool": "mc_model_batch",
+      "action": "duplicate_element"
+    },
+    {
+      "legacy": "anim_get_element",
+      "tool": "mc_model_query",
+      "action": "get_element"
+    },
+    {
+      "legacy": "anim_list_outliner",
+      "tool": "mc_model_query",
+      "action": "list_outliner"
+    },
+    {
+      "legacy": "craft_get_elements",
+      "tool": "mc_model_query",
+      "action": "get_elements"
+    },
+    {
+      "legacy": "studio_find_elements_by_criteria",
+      "tool": "mc_model_query",
+      "action": "find_elements_by_criteria"
+    },
+    {
+      "legacy": "studio_get_selection",
+      "tool": "mc_model_query",
+      "action": "get_selection"
+    },
+    {
+      "legacy": "studio_list_outline",
+      "tool": "mc_model_query",
+      "action": "list_outline"
+    },
+    {
+      "legacy": "studio_delete_mesh_elements",
+      "tool": "mc_model_mesh",
+      "action": "delete_mesh_elements"
+    },
+    {
+      "legacy": "studio_extrude_mesh",
+      "tool": "mc_model_mesh",
+      "action": "extrude_mesh"
+    },
+    {
+      "legacy": "studio_knife_tool",
+      "tool": "mc_model_mesh",
+      "action": "knife_tool"
+    },
+    {
+      "legacy": "studio_loop_cut_mesh",
+      "tool": "mc_model_mesh",
+      "action": "loop_cut_mesh"
+    },
+    {
+      "legacy": "studio_merge_mesh_vertices",
+      "tool": "mc_model_mesh",
+      "action": "merge_mesh_vertices"
+    },
+    {
+      "legacy": "studio_move_mesh_vertices",
+      "tool": "mc_model_mesh",
+      "action": "move_mesh_vertices"
+    },
+    {
+      "legacy": "studio_select_all_of_type",
+      "tool": "mc_model_mesh",
+      "action": "select_all_of_type"
+    },
+    {
+      "legacy": "studio_select_mesh_elements",
+      "tool": "mc_model_mesh",
+      "action": "select_mesh_elements"
+    },
+    {
+      "legacy": "studio_subdivide_mesh",
+      "tool": "mc_model_mesh",
+      "action": "subdivide_mesh"
+    },
+    {
+      "legacy": "anim_audit_complexity",
+      "tool": "mc_model_optimize",
+      "action": "audit_complexity"
+    },
+    {
+      "legacy": "anim_bevel_cubes",
+      "tool": "mc_model_optimize",
+      "action": "bevel_cubes"
+    },
+    {
+      "legacy": "anim_fix_z_fighting",
+      "tool": "mc_model_optimize",
+      "action": "fix_z_fighting"
+    },
+    {
+      "legacy": "anim_measure_model",
+      "tool": "mc_model_measure",
+      "action": "anim_measure_model"
+    },
+    {
+      "legacy": "craft_measure_model",
+      "tool": "mc_model_measure",
+      "action": "craft_measure_model"
+    },
+    {
+      "legacy": "anim_plan_model",
+      "tool": "mc_model_plan",
+      "action": "plan_model"
+    },
+    {
+      "legacy": "anim_create_texture",
+      "tool": "mc_texture_create",
+      "action": "anim_create_texture"
+    },
+    {
+      "legacy": "anim_create_textures",
+      "tool": "mc_texture_create",
+      "action": "create_textures"
+    },
+    {
+      "legacy": "anim_create_vfx_texture",
+      "tool": "mc_texture_create",
+      "action": "create_vfx_texture"
+    },
+    {
+      "legacy": "anim_make_palette",
+      "tool": "mc_texture_create",
+      "action": "make_palette"
+    },
+    {
+      "legacy": "craft_ensure_texture",
+      "tool": "mc_texture_create",
+      "action": "ensure_texture"
+    },
+    {
+      "legacy": "studio_create_texture",
+      "tool": "mc_texture_create",
+      "action": "studio_create_texture"
+    },
+    {
+      "legacy": "studio_delete_texture",
+      "tool": "mc_texture_create",
+      "action": "delete_texture"
+    },
+    {
+      "legacy": "mc_texture_workflow",
+      "tool": "mc_texture_create",
+      "action": "texture_workflow"
+    },
+    {
+      "legacy": "anim_apply_texture",
+      "tool": "mc_texture_apply",
+      "action": "anim_apply_texture"
+    },
+    {
+      "legacy": "craft_assign_texture",
+      "tool": "mc_texture_apply",
+      "action": "assign_texture"
+    },
+    {
+      "legacy": "studio_apply_texture",
+      "tool": "mc_texture_apply",
+      "action": "studio_apply_texture"
+    },
+    {
+      "legacy": "studio_activate_texture",
+      "tool": "mc_texture_apply",
+      "action": "activate_texture"
+    },
+    {
+      "legacy": "anim_detail_cubes",
+      "tool": "mc_texture_paint",
+      "action": "detail_cubes"
+    },
+    {
+      "legacy": "anim_paint_face",
+      "tool": "mc_texture_paint",
+      "action": "paint_face"
+    },
+    {
+      "legacy": "anim_paint_faces",
+      "tool": "mc_texture_paint",
+      "action": "paint_faces"
+    },
+    {
+      "legacy": "anim_paint_texture",
+      "tool": "mc_texture_paint",
+      "action": "paint_texture"
+    },
+    {
+      "legacy": "anim_resize_texture",
+      "tool": "mc_texture_paint",
+      "action": "anim_resize_texture"
+    },
+    {
+      "legacy": "craft_copy_face_pixels",
+      "tool": "mc_texture_paint",
+      "action": "copy_face_pixels"
+    },
+    {
+      "legacy": "craft_edit_texture_pixels",
+      "tool": "mc_texture_paint",
+      "action": "edit_texture_pixels"
+    },
+    {
+      "legacy": "craft_flood_fill_texture",
+      "tool": "mc_texture_paint",
+      "action": "flood_fill_texture"
+    },
+    {
+      "legacy": "craft_paint_face_feature",
+      "tool": "mc_texture_paint",
+      "action": "paint_face_feature"
+    },
+    {
+      "legacy": "craft_paint_face_features",
+      "tool": "mc_texture_paint",
+      "action": "paint_face_features"
+    },
+    {
+      "legacy": "craft_paint_face_grid",
+      "tool": "mc_texture_paint",
+      "action": "paint_face_grid"
+    },
+    {
+      "legacy": "craft_paint_pixel_batch",
+      "tool": "mc_texture_paint",
+      "action": "paint_pixel_batch"
+    },
+    {
+      "legacy": "craft_replace_texture_color",
+      "tool": "mc_texture_paint",
+      "action": "replace_texture_color"
+    },
+    {
+      "legacy": "craft_resize_texture",
+      "tool": "mc_texture_paint",
+      "action": "craft_resize_texture"
+    },
+    {
+      "legacy": "craft_shade_model_base",
+      "tool": "mc_texture_paint",
+      "action": "shade_model_base"
+    },
+    {
+      "legacy": "studio_color_picker_tool",
+      "tool": "mc_texture_paint",
+      "action": "color_picker_tool"
+    },
+    {
+      "legacy": "studio_copy_brush_tool",
+      "tool": "mc_texture_paint",
+      "action": "copy_brush_tool"
+    },
+    {
+      "legacy": "studio_create_brush_preset",
+      "tool": "mc_texture_paint",
+      "action": "create_brush_preset"
+    },
+    {
+      "legacy": "studio_draw_shape_tool",
+      "tool": "mc_texture_paint",
+      "action": "draw_shape_tool"
+    },
+    {
+      "legacy": "studio_eraser_tool",
+      "tool": "mc_texture_paint",
+      "action": "eraser_tool"
+    },
+    {
+      "legacy": "studio_gradient_tool",
+      "tool": "mc_texture_paint",
+      "action": "gradient_tool"
+    },
+    {
+      "legacy": "studio_load_brush_preset",
+      "tool": "mc_texture_paint",
+      "action": "load_brush_preset"
+    },
+    {
+      "legacy": "studio_paint_fill_tool",
+      "tool": "mc_texture_paint",
+      "action": "paint_fill_tool"
+    },
+    {
+      "legacy": "studio_paint_settings",
+      "tool": "mc_texture_paint",
+      "action": "paint_settings"
+    },
+    {
+      "legacy": "studio_paint_with_brush",
+      "tool": "mc_texture_paint",
+      "action": "paint_with_brush"
+    },
+    {
+      "legacy": "studio_texture_layer_management",
+      "tool": "mc_texture_paint",
+      "action": "texture_layer_management"
+    },
+    {
+      "legacy": "studio_texture_selection",
+      "tool": "mc_texture_paint",
+      "action": "texture_selection"
+    },
+    {
+      "legacy": "anim_list_textures",
+      "tool": "mc_texture_query",
+      "action": "anim_list_textures"
+    },
+    {
+      "legacy": "anim_get_texture",
+      "tool": "mc_texture_query",
+      "action": "anim_get_texture"
+    },
+    {
+      "legacy": "anim_get_palette",
+      "tool": "mc_texture_query",
+      "action": "get_palette"
+    },
+    {
+      "legacy": "craft_analyze_texture_palette",
+      "tool": "mc_texture_query",
+      "action": "analyze_texture_palette"
+    },
+    {
+      "legacy": "craft_get_face_grid",
+      "tool": "mc_texture_query",
+      "action": "get_face_grid"
+    },
+    {
+      "legacy": "craft_get_texture",
+      "tool": "mc_texture_query",
+      "action": "craft_get_texture"
+    },
+    {
+      "legacy": "craft_get_texture_region",
+      "tool": "mc_texture_query",
+      "action": "get_texture_region"
+    },
+    {
+      "legacy": "craft_get_texture_revision",
+      "tool": "mc_texture_query",
+      "action": "get_texture_revision"
+    },
+    {
+      "legacy": "craft_get_uv_layout",
+      "tool": "mc_texture_query",
+      "action": "get_uv_layout"
+    },
+    {
+      "legacy": "craft_get_uv_map",
+      "tool": "mc_texture_query",
+      "action": "get_uv_map"
+    },
+    {
+      "legacy": "craft_list_textures",
+      "tool": "mc_texture_query",
+      "action": "craft_list_textures"
+    },
+    {
+      "legacy": "studio_get_texture",
+      "tool": "mc_texture_query",
+      "action": "studio_get_texture"
+    },
+    {
+      "legacy": "studio_list_textures",
+      "tool": "mc_texture_query",
+      "action": "studio_list_textures"
+    },
+    {
+      "legacy": "anim_set_cube_uv",
+      "tool": "mc_uv_edit",
+      "action": "set_cube_uv"
+    },
+    {
+      "legacy": "craft_set_face_uv",
+      "tool": "mc_uv_edit",
+      "action": "set_face_uv"
+    },
+    {
+      "legacy": "craft_transform_texture_region",
+      "tool": "mc_uv_edit",
+      "action": "transform_texture_region"
+    },
+    {
+      "legacy": "craft_transform_uv_islands",
+      "tool": "mc_uv_edit",
+      "action": "transform_uv_islands"
+    },
+    {
+      "legacy": "studio_rotate_mesh_uv",
+      "tool": "mc_uv_edit",
+      "action": "rotate_mesh_uv"
+    },
+    {
+      "legacy": "studio_set_mesh_uv",
+      "tool": "mc_uv_edit",
+      "action": "set_mesh_uv"
+    },
+    {
+      "legacy": "anim_pack_uv",
+      "tool": "mc_uv_optimize",
+      "action": "pack_uv"
+    },
+    {
+      "legacy": "craft_auto_uv_cubes",
+      "tool": "mc_uv_optimize",
+      "action": "auto_uv_cubes"
+    },
+    {
+      "legacy": "craft_pack_box_uv",
+      "tool": "mc_uv_optimize",
+      "action": "pack_box_uv"
+    },
+    {
+      "legacy": "studio_auto_uv_mesh",
+      "tool": "mc_uv_optimize",
+      "action": "auto_uv_mesh"
+    },
+    {
+      "legacy": "anim_create_rig",
+      "tool": "mc_bone_create",
+      "action": "create_rig"
+    },
+    {
+      "legacy": "craft_create_limb",
+      "tool": "mc_bone_create",
+      "action": "create_limb"
+    },
+    {
+      "legacy": "studio_add_armature",
+      "tool": "mc_bone_create",
+      "action": "add_armature"
+    },
+    {
+      "legacy": "studio_add_armature_bone",
+      "tool": "mc_bone_create",
+      "action": "add_armature_bone"
+    },
+    {
+      "legacy": "studio_bone_rigging",
+      "tool": "mc_bone_create",
+      "action": "bone_rigging"
+    },
+    {
+      "legacy": "mc_reparent_bone",
+      "tool": "mc_bone_edit",
+      "action": "reparent_bone"
+    },
+    {
+      "legacy": "mc_set_bone_behavior",
+      "tool": "mc_bone_edit",
+      "action": "set_bone_behavior"
+    },
+    {
+      "legacy": "studio_remove_armature",
+      "tool": "mc_bone_edit",
+      "action": "remove_armature"
+    },
+    {
+      "legacy": "studio_remove_armature_bone",
+      "tool": "mc_bone_edit",
+      "action": "remove_armature_bone"
+    },
+    {
+      "legacy": "studio_select_armature_bones",
+      "tool": "mc_bone_edit",
+      "action": "select_armature_bones"
+    },
+    {
+      "legacy": "studio_update_armature",
+      "tool": "mc_bone_edit",
+      "action": "update_armature"
+    },
+    {
+      "legacy": "studio_update_armature_bone",
+      "tool": "mc_bone_edit",
+      "action": "update_armature_bone"
+    },
+    {
+      "legacy": "studio_update_armature_bones_batch",
+      "tool": "mc_bone_edit",
+      "action": "update_armature_bones_batch"
+    },
+    {
+      "legacy": "studio_clear_vertex_weights",
+      "tool": "mc_bone_bind",
+      "action": "clear_vertex_weights"
+    },
+    {
+      "legacy": "studio_set_ik_controller",
+      "tool": "mc_bone_bind",
+      "action": "set_ik_controller"
+    },
+    {
+      "legacy": "studio_set_vertex_weight",
+      "tool": "mc_bone_bind",
+      "action": "set_vertex_weight"
+    },
+    {
+      "legacy": "studio_set_vertex_weights_batch",
+      "tool": "mc_bone_bind",
+      "action": "set_vertex_weights_batch"
+    },
+    {
+      "legacy": "anim_check_rig",
+      "tool": "mc_bone_query",
+      "action": "check_rig"
+    },
+    {
+      "legacy": "anim_check_sides",
+      "tool": "mc_bone_query",
+      "action": "check_sides"
+    },
+    {
+      "legacy": "anim_get_orientation",
+      "tool": "mc_bone_query",
+      "action": "get_orientation"
+    },
+    {
+      "legacy": "anim_get_rig",
+      "tool": "mc_bone_query",
+      "action": "get_rig"
+    },
+    {
+      "legacy": "anim_which_side",
+      "tool": "mc_bone_query",
+      "action": "which_side"
+    },
+    {
+      "legacy": "studio_get_armature",
+      "tool": "mc_bone_query",
+      "action": "get_armature"
+    },
+    {
+      "legacy": "studio_get_armature_bone",
+      "tool": "mc_bone_query",
+      "action": "get_armature_bone"
+    },
+    {
+      "legacy": "studio_get_vertex_weights",
+      "tool": "mc_bone_query",
+      "action": "get_vertex_weights"
+    },
+    {
+      "legacy": "studio_list_armature_bones",
+      "tool": "mc_bone_query",
+      "action": "list_armature_bones"
+    },
+    {
+      "legacy": "studio_list_armatures",
+      "tool": "mc_bone_query",
+      "action": "list_armatures"
+    },
+    {
+      "legacy": "craft_scaffold_biped",
+      "tool": "mc_rig_scaffold",
+      "action": "scaffold_biped"
+    },
+    {
+      "legacy": "mc_design_creature",
+      "tool": "mc_rig_scaffold",
+      "action": "design_creature"
+    },
+    {
+      "legacy": "mc_make_creature",
+      "tool": "mc_rig_scaffold",
+      "action": "make_creature"
+    },
+    {
+      "legacy": "mc_scaffold_creature",
+      "tool": "mc_rig_scaffold",
+      "action": "scaffold_creature"
+    },
+    {
+      "legacy": "mc_studio",
+      "tool": "mc_rig_scaffold",
+      "action": "studio"
+    },
+    {
+      "legacy": "mc_studio_edit",
+      "tool": "mc_rig_scaffold",
+      "action": "studio_edit"
+    },
+    {
+      "legacy": "mc_studio_pack",
+      "tool": "mc_rig_scaffold",
+      "action": "studio_pack"
+    },
+    {
+      "legacy": "mc_studio_reference",
+      "tool": "mc_rig_scaffold",
+      "action": "studio_reference"
+    },
+    {
+      "legacy": "anim_add_keyframe",
+      "tool": "mc_animation_create",
+      "action": "add_keyframe"
+    },
+    {
+      "legacy": "anim_add_keyframes",
+      "tool": "mc_animation_create",
+      "action": "add_keyframes"
+    },
+    {
+      "legacy": "anim_create_animation",
+      "tool": "mc_animation_create",
+      "action": "anim_create_animation"
+    },
+    {
+      "legacy": "craft_upsert_animation",
+      "tool": "mc_animation_create",
+      "action": "upsert_animation"
+    },
+    {
+      "legacy": "mc_create_animation_set",
+      "tool": "mc_animation_create",
+      "action": "create_animation_set"
+    },
+    {
+      "legacy": "mc_script_keyframes",
+      "tool": "mc_animation_create",
+      "action": "script_keyframes"
+    },
+    {
+      "legacy": "studio_create_animation",
+      "tool": "mc_animation_create",
+      "action": "studio_create_animation"
+    },
+    {
+      "legacy": "studio_manage_keyframes",
+      "tool": "mc_animation_create",
+      "action": "manage_keyframes"
+    },
+    {
+      "legacy": "anim_remove_animation",
+      "tool": "mc_animation_edit",
+      "action": "remove_animation"
+    },
+    {
+      "legacy": "craft_delete_animation",
+      "tool": "mc_animation_edit",
+      "action": "delete_animation"
+    },
+    {
+      "legacy": "studio_animation_copy_paste",
+      "tool": "mc_animation_edit",
+      "action": "animation_copy_paste"
+    },
+    {
+      "legacy": "studio_animation_graph_editor",
+      "tool": "mc_animation_edit",
+      "action": "animation_graph_editor"
+    },
+    {
+      "legacy": "studio_animation_timeline",
+      "tool": "mc_animation_edit",
+      "action": "animation_timeline"
+    },
+    {
+      "legacy": "studio_batch_keyframe_operations",
+      "tool": "mc_animation_edit",
+      "action": "batch_keyframe_operations"
+    },
+    {
+      "legacy": "studio_geckolib_reverse_keyframe_easing",
+      "tool": "mc_animation_edit",
+      "action": "geckolib_reverse_keyframe_easing"
+    },
+    {
+      "legacy": "studio_geckolib_set_keyframe_easing",
+      "tool": "mc_animation_edit",
+      "action": "geckolib_set_keyframe_easing"
+    },
+    {
+      "legacy": "anim_list_animations",
+      "tool": "mc_animation_query",
+      "action": "anim_list_animations"
+    },
+    {
+      "legacy": "craft_list_animations",
+      "tool": "mc_animation_query",
+      "action": "craft_list_animations"
+    },
+    {
+      "legacy": "studio_geckolib_get_keyframe_easing",
+      "tool": "mc_animation_query",
+      "action": "geckolib_get_keyframe_easing"
+    },
+    {
+      "legacy": "anim_preview_animation",
+      "tool": "mc_animation_preview",
+      "action": "anim_preview_animation"
+    },
+    {
+      "legacy": "mc_preview_animation",
+      "tool": "mc_animation_preview",
+      "action": "mc_preview_animation"
+    },
+    {
+      "legacy": "mc_visual_animation",
+      "tool": "mc_animation_preview",
+      "action": "visual_animation"
+    },
+    {
+      "legacy": "anim_animate_mechanism",
+      "tool": "mc_animation_generate",
+      "action": "animate_mechanism"
+    },
+    {
+      "legacy": "anim_generate_animation",
+      "tool": "mc_animation_generate",
+      "action": "generate_animation"
+    },
+    {
+      "legacy": "mc_animation_chain",
+      "tool": "mc_animation_generate",
+      "action": "animation_chain"
+    },
+    {
+      "legacy": "mc_mirror_animating",
+      "tool": "mc_animation_retarget",
+      "action": "mirror_animating"
+    },
+    {
+      "legacy": "mc_mirror_animation",
+      "tool": "mc_animation_retarget",
+      "action": "mirror_animation"
+    },
+    {
+      "legacy": "mc_transform_keyframes",
+      "tool": "mc_animation_retarget",
+      "action": "transform_keyframes"
+    },
+    {
+      "legacy": "craft_transform_animation_keys",
+      "tool": "mc_animation_retarget",
+      "action": "transform_animation_keys"
+    },
+    {
+      "legacy": "studio_configure_material",
+      "tool": "mc_material_pbr",
+      "action": "configure_material"
+    },
+    {
+      "legacy": "studio_create_pbr_material",
+      "tool": "mc_material_pbr",
+      "action": "create_pbr_material"
+    },
+    {
+      "legacy": "studio_get_material_info",
+      "tool": "mc_material_pbr",
+      "action": "get_material_info"
+    },
+    {
+      "legacy": "studio_list_materials",
+      "tool": "mc_material_pbr",
+      "action": "list_materials"
+    },
+    {
+      "legacy": "studio_save_material_config",
+      "tool": "mc_material_pbr",
+      "action": "save_material_config"
+    },
+    {
+      "legacy": "studio_add_texture_group",
+      "tool": "mc_material_pbr",
+      "action": "add_texture_group"
+    },
+    {
+      "legacy": "studio_assign_texture_channel",
+      "tool": "mc_material_pbr",
+      "action": "assign_texture_channel"
+    },
+    {
+      "legacy": "studio_bulk_set_material_instances",
+      "tool": "mc_material_assign",
+      "action": "bulk_set_material_instances"
+    },
+    {
+      "legacy": "studio_clear_material_instances",
+      "tool": "mc_material_assign",
+      "action": "clear_material_instances"
+    },
+    {
+      "legacy": "studio_filter_by_material",
+      "tool": "mc_material_assign",
+      "action": "filter_by_material"
+    },
+    {
+      "legacy": "studio_get_face_material_instances",
+      "tool": "mc_material_assign",
+      "action": "get_face_material_instances"
+    },
+    {
+      "legacy": "studio_list_material_instances",
+      "tool": "mc_material_assign",
+      "action": "list_material_instances"
+    },
+    {
+      "legacy": "studio_set_face_material_instance",
+      "tool": "mc_material_assign",
+      "action": "set_face_material_instance"
+    },
+    {
+      "legacy": "studio_enter_display_mode",
+      "tool": "mc_display_edit",
+      "action": "enter_display_mode"
+    },
+    {
+      "legacy": "studio_get_display_transform",
+      "tool": "mc_display_edit",
+      "action": "get_display_transform"
+    },
+    {
+      "legacy": "studio_set_display_transform",
+      "tool": "mc_display_edit",
+      "action": "set_display_transform"
+    },
+    {
+      "legacy": "anim_set_texture_render_mode",
+      "tool": "mc_effect_manage",
+      "action": "set_texture_render_mode"
+    },
+    {
+      "legacy": "craft_ensure_material_set",
+      "tool": "mc_effect_manage",
+      "action": "ensure_material_set"
+    },
+    {
+      "legacy": "craft_audit_material_set",
+      "tool": "mc_effect_manage",
+      "action": "audit_material_set"
+    },
+    {
+      "legacy": "mc_import_bbmodel",
+      "tool": "mc_import_model",
+      "action": "import_bbmodel"
+    },
+    {
+      "legacy": "mc_import_cem",
+      "tool": "mc_import_model",
+      "action": "import_cem"
+    },
+    {
+      "legacy": "studio_from_geo_json",
+      "tool": "mc_import_model",
+      "action": "from_geo_json"
+    },
+    {
+      "legacy": "anim_import_texture",
+      "tool": "mc_import_asset",
+      "action": "import_texture"
+    },
+    {
+      "legacy": "craft_import_texture_png",
+      "tool": "mc_import_asset",
+      "action": "import_texture_png"
+    },
+    {
+      "legacy": "studio_import_texture_set",
+      "tool": "mc_import_asset",
+      "action": "import_texture_set"
+    },
+    {
+      "legacy": "anim_export_model",
+      "tool": "mc_export_model",
+      "action": "anim_export_model"
+    },
+    {
+      "legacy": "anim_export_project",
+      "tool": "mc_export_model",
+      "action": "export_project"
+    },
+    {
+      "legacy": "craft_export_model",
+      "tool": "mc_export_model",
+      "action": "craft_export_model"
+    },
+    {
+      "legacy": "studio_export_model",
+      "tool": "mc_export_model",
+      "action": "studio_export_model"
+    },
+    {
+      "legacy": "mc_export_bbmodel",
+      "tool": "mc_export_model",
+      "action": "export_bbmodel"
+    },
+    {
+      "legacy": "mc_export_collection",
+      "tool": "mc_export_model",
+      "action": "export_collection"
+    },
+    {
+      "legacy": "mc_export_engine_variants",
+      "tool": "mc_export_model",
+      "action": "export_engine_variants"
+    },
+    {
+      "legacy": "studio_geckolib_export_model",
+      "tool": "mc_export_model",
+      "action": "geckolib_export_model"
+    },
+    {
+      "legacy": "studio_geckolib_export_display",
+      "tool": "mc_export_model",
+      "action": "geckolib_export_display"
+    },
+    {
+      "legacy": "studio_geckolib_export_animations",
+      "tool": "mc_export_animation",
+      "action": "geckolib_export_animations"
+    },
+    {
+      "legacy": "mc_animation_codec",
+      "tool": "mc_export_animation",
+      "action": "animation_codec"
+    },
+    {
+      "legacy": "mc_craftengine_export",
+      "tool": "mc_export_pack",
+      "action": "craftengine_export"
+    },
+    {
+      "legacy": "mc_craftengine_pack_plan",
+      "tool": "mc_export_pack",
+      "action": "craftengine_pack_plan"
+    },
+    {
+      "legacy": "mc_prepare_variants",
+      "tool": "mc_export_pack",
+      "action": "prepare_variants"
+    },
+    {
+      "legacy": "craft_export_texture_png",
+      "tool": "mc_export_texture",
+      "action": "export_texture_png"
+    },
+    {
+      "legacy": "mc_ysm_inspect",
+      "tool": "mc_ysm_inspect",
+      "action": "ysm_inspect"
+    },
+    {
+      "legacy": "mc_ysm_recover",
+      "tool": "mc_ysm_convert",
+      "action": "ysm_recover"
+    },
+    {
+      "legacy": "mc_ysm_export",
+      "tool": "mc_ysm_convert",
+      "action": "ysm_export"
+    },
+    {
+      "legacy": "mc_ysm_director",
+      "tool": "mc_ysm_preview",
+      "action": "ysm_director"
+    },
+    {
+      "legacy": "mc_ysm_fx",
+      "tool": "mc_ysm_preview",
+      "action": "ysm_fx"
+    },
+    {
+      "legacy": "mc_quality_pass",
+      "tool": "mc_validate_project",
+      "action": "quality_pass"
+    },
+    {
+      "legacy": "mc_review_batch",
+      "tool": "mc_validate_project",
+      "action": "review_batch"
+    },
+    {
+      "legacy": "mc_audit_model",
+      "tool": "mc_validate_project",
+      "action": "audit_model"
+    },
+    {
+      "legacy": "studio_geckolib_validate_model",
+      "tool": "mc_validate_project",
+      "action": "geckolib_validate_model"
+    },
+    {
+      "legacy": "anim_check_model",
+      "tool": "mc_review_model",
+      "action": "anim_check_model"
+    },
+    {
+      "legacy": "anim_inspect_model",
+      "tool": "mc_review_model",
+      "action": "inspect_model"
+    },
+    {
+      "legacy": "craft_audit_symmetry",
+      "tool": "mc_review_model",
+      "action": "audit_symmetry"
+    },
+    {
+      "legacy": "craft_audit_texture_quality",
+      "tool": "mc_review_model",
+      "action": "audit_texture_quality"
+    },
+    {
+      "legacy": "craft_check_model",
+      "tool": "mc_review_model",
+      "action": "craft_check_model"
+    },
+    {
+      "legacy": "anim_analyze_animation",
+      "tool": "mc_review_animation",
+      "action": "analyze_animation"
+    },
+    {
+      "legacy": "craft_inspect_animation",
+      "tool": "mc_review_animation",
+      "action": "inspect_animation"
+    },
+    {
+      "legacy": "mc_visual_motion_review",
+      "tool": "mc_review_animation",
+      "action": "visual_motion_review"
+    },
+    {
+      "legacy": "anim_clear_references",
+      "tool": "mc_review_visual",
+      "action": "clear_references"
+    },
+    {
+      "legacy": "anim_compare_reference",
+      "tool": "mc_review_visual",
+      "action": "compare_reference"
+    },
+    {
+      "legacy": "anim_get_reference",
+      "tool": "mc_review_visual",
+      "action": "get_reference"
+    },
+    {
+      "legacy": "anim_list_references",
+      "tool": "mc_review_visual",
+      "action": "list_references"
+    },
+    {
+      "legacy": "anim_load_reference",
+      "tool": "mc_review_visual",
+      "action": "load_reference"
+    },
+    {
+      "legacy": "anim_zoom_reference",
+      "tool": "mc_review_visual",
+      "action": "zoom_reference"
+    },
+    {
+      "legacy": "anim_screenshot",
+      "tool": "mc_review_visual",
+      "action": "screenshot"
+    },
+    {
+      "legacy": "anim_screenshot_views",
+      "tool": "mc_review_visual",
+      "action": "screenshot_views"
+    },
+    {
+      "legacy": "anim_set_camera_angle",
+      "tool": "mc_review_visual",
+      "action": "anim_set_camera_angle"
+    },
+    {
+      "legacy": "craft_analyze_view_silhouette",
+      "tool": "mc_review_visual",
+      "action": "analyze_view_silhouette"
+    },
+    {
+      "legacy": "craft_capture_views",
+      "tool": "mc_review_visual",
+      "action": "capture_views"
+    },
+    {
+      "legacy": "mc_visual_capture",
+      "tool": "mc_review_visual",
+      "action": "visual_capture"
+    },
+    {
+      "legacy": "mc_visual_compare",
+      "tool": "mc_review_visual",
+      "action": "visual_compare"
+    },
+    {
+      "legacy": "mc_visual_detail",
+      "tool": "mc_review_visual",
+      "action": "visual_detail"
+    },
+    {
+      "legacy": "mc_visual_texture",
+      "tool": "mc_review_visual",
+      "action": "visual_texture"
+    },
+    {
+      "legacy": "studio_capture_app_screenshot",
+      "tool": "mc_review_visual",
+      "action": "capture_app_screenshot"
+    },
+    {
+      "legacy": "studio_capture_screenshot",
+      "tool": "mc_review_visual",
+      "action": "capture_screenshot"
+    },
+    {
+      "legacy": "studio_create_offscreen_view",
+      "tool": "mc_review_visual",
+      "action": "create_offscreen_view"
+    },
+    {
+      "legacy": "studio_delete_offscreen_view",
+      "tool": "mc_review_visual",
+      "action": "delete_offscreen_view"
+    },
+    {
+      "legacy": "studio_list_views",
+      "tool": "mc_review_visual",
+      "action": "list_views"
+    },
+    {
+      "legacy": "studio_resize_offscreen_view",
+      "tool": "mc_review_visual",
+      "action": "resize_offscreen_view"
+    },
+    {
+      "legacy": "studio_set_camera_angle",
+      "tool": "mc_review_visual",
+      "action": "studio_set_camera_angle"
+    },
+    {
+      "legacy": "mc_server_preflight",
+      "tool": "mc_server_preflight",
+      "action": "server_preflight"
+    },
+    {
+      "legacy": "mc_create_project",
+      "tool": "mc_project_create",
+      "action": "create"
+    },
+    {
+      "legacy": "anim_new_project",
+      "tool": "mc_project_create",
+      "action": "create"
+    },
+    {
+      "legacy": "craft_create_project",
+      "tool": "mc_project_create",
+      "action": "create"
+    },
+    {
+      "legacy": "studio_create_project",
+      "tool": "mc_project_create",
+      "action": "create"
+    },
+    {
+      "legacy": "anim_save_project",
+      "tool": "mc_project_save",
+      "action": "save"
+    },
+    {
+      "legacy": "craft_save_project",
+      "tool": "mc_project_save",
+      "action": "save"
+    },
+    {
+      "legacy": "anim_set_project_meta",
+      "tool": "mc_project_manage",
+      "action": "set_project_meta"
+    },
+    {
+      "legacy": "craft_set_project_meta",
+      "tool": "mc_project_manage",
+      "action": "set_project_meta"
+    }
+  ],
+  "unmappedLegacy": []
+}

@@ -3,8 +3,9 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {editorTransport} from './editor-transport.mjs';
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,writeFile,access} from 'node:fs/promises';
-import {resolve,join} from 'node:path';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {dirname,resolve,join} from 'node:path';
+import {nativeVersion,probeServer,serverEntry} from '../relay/server-link.mjs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -23,7 +24,7 @@ export async function stageModels(o,fromEditor){
     let variants;
     if(fromEditor){
       c=client();await c.connect(editorTransport());
-      variants=JSON.parse(await call(c,'mc_export_engine_variants')).variants;
+      variants=JSON.parse(await call(c,'mc_export_engine_variants',{brief:false})).variants;
     }
     const items=await Promise.all(targets.map(async target=>{
       const v=variants?.find(v=>v.target===target);
@@ -43,14 +44,26 @@ export async function checkInputs(manifest,paths){
   if(manifest.schema!==1)throw Error('Unknown handoff schema');
   for(const k of targets)if(sha(await readFile(paths[k]))!==manifest.models?.[k])throw Error(k+' model does not match handoff');
 }
+export async function preflight(o){
+  const version=nativeVersion(o.version);
+  let handoff;
+  if(o.manifest){
+    const manifest=JSON.parse(await readFile(o.manifest,'utf8'));
+    const paths=Object.fromEntries(targets.map(k=>[k,o[k]??join(dirname(o.manifest),k+'.bbmodel')]));
+    await checkInputs(manifest,paths);
+    handoff={hashesMatch:true,targets};
+  }else if(o.bettermodel||o.modelengine)throw Error('Pass --manifest to verify exported model files');
+  return {...await probeServer(o['server-mcp']??process.env.BLOCKBENCH_SERVER_MCP_ROOT,version),...(handoff?{handoff}:{})};
+}
 async function verify(o){
+  const version=nativeVersion(o.version);
   const port=Number(o.port),auth=o.auth??'offline',username=o.username;
   if(!Number.isInteger(port)||port<1||port>65535||!['microsoft','offline'].includes(auth)||!/^\w{1,16}$/.test(username??''))throw Error('Pass an explicit test port, auth and Minecraft username');
   const manifest=JSON.parse(await readFile(o.manifest,'utf8'));
   await checkInputs(manifest,o);
-  const root=resolve(o['server-mcp']),entry=join(root,'dist','main.js');await access(entry);
-  const c=client(),report={schema:1,manifest,host:'127.0.0.1',port,username,visualVerified:false,protocolObserved:false};
-  const args=[entry,'--host',report.host,'--port',String(port),'--version','26.3','--username',username,'--auth',auth,'--behavior-mode','player'];
+  const {root,entry}=await serverEntry(o['server-mcp']??process.env.BLOCKBENCH_SERVER_MCP_ROOT);
+  const c=client(),report={schema:1,manifest,host:'127.0.0.1',port,username,version,visualVerified:false,protocolObserved:false};
+  const args=[entry,'--host',report.host,'--port',String(port),'--connection-mode','native','--version',version,'--username',username,'--auth',auth,'--behavior-mode','player'];
   await mkdir(o.out);
   try{
     await c.connect(new StdioClientTransport({command:process.execPath,args,cwd:root,stderr:'inherit'}));
@@ -60,7 +73,7 @@ async function verify(o){
     for(let i=0;i<40;i++){
       try{
         const state=JSON.parse(await call(c,'get-player-state'));
-        if(!Number.isFinite(state.position?.x)||state.connection?.clientVersion!=='26.3'||state.connection?.endpoint?.port!==port)throw Error('Wrong or unavailable server state');
+        if(!Number.isFinite(state.position?.x)||state.connection?.clientVersion!==version||state.connection?.endpoint?.host!==report.host||state.connection?.endpoint?.port!==port)throw Error('Wrong or unavailable server state');
         const displays=await call(c,'list-nearby-entities',{type:'item_display',maxDistance:32});
         const ids=new Set([...displays.matchAll(/^- id=(\d+) /gm)].map(m=>m[1]));
         if(!ids.size)throw Error('No item displays observed near test player');
@@ -76,8 +89,13 @@ async function verify(o){
   }catch(e){report.error=e.message;throw e}
   finally{try{await c.close()}finally{await writeFile(join(o.out,'server-receipt.json'),JSON.stringify(report,null,2),{flag:'wx'})}}
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const {values:o,positionals:[mode]}=parseArgs({allowPositionals:true,options:Object.fromEntries(['out','bettermodel','modelengine','server-mcp','port','username','auth','manifest'].map(k=>[k,{type:'string'}]))});
-  if(!o.out||!['export','from-files','observe'].includes(mode))throw Error('Usage: server-mcp-link.mjs export|from-files|observe --out NEW_DIR (see docs/SERVER-MCP.md)');
-  console.log(JSON.stringify(mode==='observe'?await verify(o):await stageModels(o,mode==='export')));
+if(import.meta.main??(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))){
+  const {values:o,positionals:[mode]}=parseArgs({allowPositionals:true,options:Object.fromEntries(['out','bettermodel','modelengine','server-mcp','port','username','auth','manifest','version'].map(k=>[k,{type:'string'}]))});
+  if(mode==='preflight'){
+    const result=await preflight(o);
+    console.log(JSON.stringify(result));if(!result.compatible)process.exitCode=2;
+  }else{
+    if(!o.out||!['export','from-files','observe'].includes(mode))throw Error('Usage: server-mcp-link.mjs preflight|export|from-files|observe (see docs/SERVER-MCP.md)');
+    console.log(JSON.stringify(mode==='observe'?await verify(o):await stageModels(o,mode==='export')));
+  }
 }

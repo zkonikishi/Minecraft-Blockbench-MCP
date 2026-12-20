@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-20T00:12:41.100Z",
+  "ok": true,
+  "calls": [
+    {
+      "tool": "mc_project_create",
+      "action": "create",
+      "ok": true,
+      "code": "OK",
+      "ms": 100
+    },
+    {
+      "tool": "mc_rig_scaffold",
+      "action": "scaffold_creature",
+      "ok": true,
+      "code": "OK",
+      "ms": 47
+    },
+    {
+      "tool": "mc_animation_create",
+      "action": "create_animation_set",
+      "ok": true,
+      "code": "OK",
+      "ms": 78
+    },
+    {
+      "tool": "mc_texture_create",
+      "action": "ensure_texture",
+      "ok": true,
+      "code": "OK",
+      "ms": 36
+    },
+    {
+      "tool": "mc_uv_optimize",
+      "action": "pack_box_uv",
+      "ok": true,
+      "code": "OK",
+      "ms": 13
+    },
+    {
+      "tool": "mc_export_model",
+      "action": "export_engine_variants",
+      "ok": true,
+      "code": "OK",
+      "ms": 13
+    }
+  ],
+  "application": {
+    "version": "5.2.4",
+    "isApp": true,
+    "platform": "win32"
+  },
+  "heartbeatConfirmed": true,
+  "variants": [
+    {
+      "target": "bettermodel",
+      "uvBoundsChecked": true,
+      "width": 128,
+      "height": 128,
+      "filename": "mcp_editor_export_bettermodel.bbmodel",
+      "bytes": 37044,
+      "elements": 14,
+      "animations": 6,
+      "textures": 1,
+      "sha256": "bd645ff02ca5dee93f6bff6d3f9b0e7ca8251ea7f26a96c24c7ac88fc9da67de",
+      "reopened": {
+        "newTab": true,
+        "elements": 14,
+        "animations": 6,
+        "textures": 1
+      }
+    },
+    {
+      "target": "modelengine",
+      "uvBoundsChecked": true,
+      "width": 128,
+      "height": 128,
+      "filename": "mcp_editor_export_modelengine.bbmodel",
+      "bytes": 37044,
+      "elements": 14,
+      "animations": 6,
+      "textures": 1,
+      "sha256": "bd645ff02ca5dee93f6bff6d3f9b0e7ca8251ea7f26a96c24c7ac88fc9da67de",
+      "reopened": {
+        "newTab": true,
+        "elements": 14,
+        "animations": 6,
+        "textures": 1
+      }
+    }
+  ]
+}

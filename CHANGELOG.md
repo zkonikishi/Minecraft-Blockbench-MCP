@@ -1,0 +1,50 @@
+# Changelog
+
+## 2.0.0 — 2026-12-20（Desktop）
+
+- 重复加载同一实例或未变化的设置回调不再重建已连接的桥；桌面验收等待有效心跳后才执行首个写入。
+
+- 修复 Generic 单图整模 UV 打包时工程与纹理单位不同步引起的越界和预览缺面。增加真实桌面双会话权限检查、预览有效像素检查及两份导出文件的重新打开验收。
+- Windows 可选当前用户 DPAPI 客户端列表；管理器支持多客户端启动。精简按字段摘要和空计数。
+
+- Relay 超时与失联通知取消；编辑器拒绝过期排队工作。活动写入不再因短锁 TTL 提前解锁。修复陈旧 pong、取消半开探测及旧连接关闭回调影响新连接的问题。
+- 单窗口独立状态、清单和统一 provider 路由。pipeline 固定窗口，遇到连接故障不继续写其他工程；支持选择单步字段。
+- 状态与工具发现支持精简查询；字段选择先于大数组截断。构建与打包验证同版本 Relay/插件输入配对。
+- [迁移说明](docs/MIGRATION-V2.md) · [本轮离线回归](docs/reports/TEST-REPORT.md)
+
+## 2.0.0-dev — 2026-12-16（开发版，未发布）
+
+架构重构与功能整合，**不是正式 2.0.0**；验收通过后才由维护者改版本并发布。
+
+### 变更
+
+- **公开 API v2**：57 个任务工具、326 个动作；旧目录 320 个工具 100% 唯一映射。默认 `/mcp` 只暴露 v2；`/mcp/legacy` 与既有 `/mcp/compact/*` 保留旧行为。
+- **多级 LOD 副本生成**：`mc_model_optimize.lod` / 插件 `mc2_model_lod` 按 cube 体积剔除最小、未锁定/未隐藏、非 `hitbox` 名称元素，生成 1–5 个独立 bbmodel 副本；保留 bones/outliner/动画引用，不改当前工程、不写文件。没有 rig/动画重定向或视觉验收；`tests/model-lod.test.mjs` 通过，全量 356。
+- **统一参数与包络**：`action/args/detail/fields/editor`；`ok/code/data/runtimeVerified` 必选，`changes/warnings/next` 非空才返回；默认 `summary` 摘要投影，`minimal/full/debug` 可选。自动生成工具目录与新旧映射（`docs/TOOL-CATALOG-V2.md`、`docs/API-V2-MAP.md`、`docs/api-v2-map.json`）。
+- **批量编排**：`mc_workflow.pipeline` 在一个 MCP 请求中顺序执行最多 25 个 v2 步骤，执行前预检形状/权限/动作，失败定位 `failedAt`，`stopOnError` 可关闭；它不是跨工具事务，无自动回滚。
+- **版本与协议**：`package.json` 版本改为 `2.0.0-dev`、`mcpProtocol=2`；插件/Relay 从同一 manifest 读取版本与协议；小版本同协议兼容；版本不匹配返回结构化 `version_mismatch` 诊断与更新建议。构建产物记录 `dist/build-info.json`；构建先写临时目录并校验后原子替换，自动移除旧版本残留。新增 `verify:build`。
+- **单实例 Relay 启动**：启动前探测 `/health` 与需鉴权的 `/relay-info`；已有兼容且 token 一致的 Relay 则复用，不重复启动、不杀进程；端口被未知服务/不兼容 Relay/不同 token 占用时返回明确错误码。
+- **多 AI / 多编辑器 Relay**：有状态 MCP 会话（`Mcp-Session-Id`），客户端 token 独立权限（read/edit/export/filesystem/advanced/admin），多编辑器 ID 路由与必须显式指定，工程级写锁，读并发/写独占队列，心跳与主线程响应性检测，自动失联分类，分级超时、熔断/半开探测、请求取消、过期连接/锁清理。未知写结果不自动重试，取消时如实返回 `CANCELLED_OUTCOME_UNKNOWN`。
+- **插件**：hello 发送 `version`、`protocol`、`editorId`、`project`；处理 `ping/pong`、`cancel`、`ready.compatible`；重连退避上限 4 s；ToolRegistry 改为读写锁（带只读标注或安全只读名并发，写独占），排队取消只取消尚未开始的调用。
+- **动画增强**：新增内部工具 `mc2_animation_optimize`（线性数值关键帧压缩、微小循环接缝平滑，默认 dry-run，`apply:true` 写 Undo）与 `mc2_animation_transition`（两片段共享数值线性轨道间生成过渡片段，默认 dry-run）。纯函数/单元测试通过，并在真实 Blockbench 5.2.4 Desktop 上验证了 apply/Undo/Redo（见下）。
+- **真实编辑器动画修复**：首次在 Blockbench 5.2.4 Desktop 上验证新动画工具时发现，替换整个 `animations` 或 `animator.keyframes` 会破坏 Blockbench Undo/只读 getter。现改为保留 live Animator 实例、通过原生 `remove()`/`addKeyframe()` 写入，并验证了 optimize 的 dry-run→apply→读取→Undo→Redo（5→2→5→2 键）及 transition 的创建/重名拒绝/Undo 后重建。真实编辑器冒烟扩展到 22 个 v2 调用。
+- **安装/升级/修复/回滚**：管理器新增 `repair`（保留回滚点）、失败保留活动版本、修复后可回滚；`Blockbench-Manager.cmd` 增 Repair；暂存发行包新增版本化离线验证。升级/修复失败自动留在/恢复原活动版本。
+- **许可证升级**：根项目从 GPL-3.0-only 改为 **AGPL-3.0-only**；替换根 `LICENSE` 为 AGPL-3.0 全文；同步 `package.json`、`package-lock.json` 根条目、构建 banner、README 中英文、`THIRD_PARTY_NOTICES.md`；上游 GPL 声明保留在 `vendor/`。
+- **源码目录改名**：`Minecraft-Blockbench-MCP-Alpha` → `Minecraft-Blockbench-MCP`，旧路径保留 Junction；迁移见 `docs/MIGRATION-V2.md`。
+- **开发/验证文档**：新增 `docs/MIGRATION-V2.md`、`docs/V2-FEATURE-MATRIX.md`、`docs/reports/TOKEN-OPTIMIZATION.md`、`docs/reports/PERFORMANCE.md`、`docs/reports/TEST-REPORT.md`、自动目录/映射与机器可读基准；`gpt-tokenizer` 作为 devDependency。
+- **保留未提交成果**：原 Server MCP 联动、脚底接触脚本与测试先提交在 `a901f25`，没有丢失或覆盖。
+- **Server MCP 离线预检实测**：在本机复制的真实 Server MCP `3.0.0 / AGPL-3.0-only` 副本上，`probeServer` 与 v2 `mc_server_preflight` 对原生 26.3/26.4 均返回 `compatible=true`；带合成双引擎工程的 Relay 测试 15/15 通过（真实 stdio、未登录服务器，`gameConnected=false`）。修正测试 mock 对新应用层心跳的自动 pong。详见 [SERVER-LINK-PREFLIGHT.md](docs/reports/SERVER-LINK-PREFLIGHT.md)。
+- **隔离 Paper 26.4 + ModelEngine 真实装载**：在 E 盘新目录启动 Paper 26.4-64 / Java 25 / ModelEngine R4.2.0，实际导入 `mcp_acceptance.bbmodel`（修复合成的 fixture 缺合法 UUID、texture namespace 的问题后 `2 models loaded`、无 Error），白名单测试玩家 `/meg summon mcp_acceptance` 后 Server MCP 3.0.0 观察到 7→14 个 `item_display` 并保持 21 秒。`serverVerified=true` 仅此服务端范围；无客户端渲染，`visualVerified/runtimeVerified=false`；BetterModel 26.4 尚不可用。见 [LIVE-SERVER-ACCEPTANCE.md](docs/reports/LIVE-SERVER-ACCEPTANCE.md)。
+- **真实编辑器性能补测**：隐藏后台的 Blockbench 5.2.4 Desktop 中，Relay 关闭 1.2 s 后同端口恢复，插件重新注册耗时 **314 ms**（目标 ≤10 s）；Chromium `createImageBitmap` 解码 2048² PNG **64.7 ms**、4096² PNG **69.1 ms**（单次，不含 GPU 上传/游戏帧）。脚本 `scripts/benchmark-editor-live.mjs`，证据 `docs/reports/editor-live-performance-evidence.json`。
+
+### 已知未完成 / 未验证
+
+- 已完成隔离 profile 的 **Blockbench 5.2.4 Desktop v2 冒烟**（22 调用：状态、新建工程、28 部件龙 scaffold、6 动画槽、关键帧压缩 apply/Undo/Redo、过渡片段创建与 Undo 后重建、贴图、UV pack、quality pass、真实 PNG 返回、pipeline；`editorVerified=true` 仅此有限范围）。**没有** Blockbench Web、完整旧工作流、真实 Minecraft 客户端或隔离 Server 的 2.0 验证：`serverVerified=false`、`runtimeVerified=false`。
+- Server 工具：`mc_server_preflight` 与 CLI export/observe 可用；`mc_server_package`（编辑器导出→交接 manifest/SHA-256，不写磁盘）、`mc_server_validate`（manifest/哈希/JSON 离线校验）、`mc_server_feedback`（观察/错误文本→修复建议）已实现为离线辅助，均不连接服务器、不升级 `serverVerified/runtimeVerified`。
+- 没有重新在线核对所有 Blockbench 最新稳定版官方 API；未实现多级 LOD、面部/服装专用求解器、通用原生动画控制器编辑、操作系统凭据管理器等，详见功能矩阵。
+- 默认逐个调用时，小操作的返回 Token 因统一包络固定开销高于 v1.58.0（受控基准 +24.8%）；只有 `mc_workflow.pipeline` 路径达到 ≥60% 返回下降和 ≥50% 调用下降。详见 Token 报告的完整口径。
+- 纹理 2048×2048/4096×4096 解码基准未运行；`editorReconnectAfterOutageMs` 未在真实编辑器上测量。
+
+## 1.58.0 — 2026-12-15（历史）
+
+基线版本：YSM 一键导出/驱动预览、验证重封装、Bedrock 动画导出；318 项自动化测试通过；详见 `docs/UPSTREAM-SYNC.md`、`docs/FX-REFERENCE.md`。

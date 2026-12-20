@@ -1,5 +1,18 @@
 # Minecraft Blockbench MCP
 
+**2.0.0** · [v2 迁移指南](docs/MIGRATION-V2.md) · [功能覆盖与验证矩阵](docs/V2-FEATURE-MATRIX.md) · [公开工具目录](docs/TOOL-CATALOG-V2.md) · [新旧 API 映射表](docs/API-V2-MAP.md) · [CHANGELOG](CHANGELOG.md)
+
+> **2.0.0 桌面正式版。** 根项目现为 **AGPL-3.0-only**（见 [LICENSE](LICENSE)）；上游 GPL 声明保留在 `THIRD_PARTY_NOTICES.md` 与 `vendor/`。
+>
+> - **默认入口是 `/mcp` v2**：57 个任务工具，统一 `{action,args,detail,fields,editor}` 包络与 `summary` 输出；动作按需用 `mc_tool_catalog` 发现。旧工具名保留在 **`/mcp/legacy`**，`/mcp/compact/*` v1 compact profiles 行为不变。详见[迁移指南](docs/MIGRATION-V2.md)。
+> - **多 AI / 多编辑器 Relay**：兼容的客户端可复用同一 loopback Relay，各自 token 与权限（`read`、`edit`、`export`、`filesystem`、`advanced`、`admin`）。多个 Blockbench 窗口有独立编辑器 ID，写操作按工程加锁且不猜测目标。旧共享 `MINECRAFT_BLOCKBENCH_TOKEN` 仍兼容。
+> - **版本/协议**：`package.json` 是唯一版本源（`2.0.0`、`mcpProtocol=2`）；`node scripts/build.mjs` 生成并校验 `dist/build-info.json`，`node scripts/verify-build.mjs` 校验产物。`/mcp` 状态与握手会明确诊断 `version_mismatch`、`unresponsive`、`degraded` 等。
+> - **安装**：`Blockbench-Manager.cmd` 支持安装/升级、检查、回滚、启动、连接诊断和修复；`scripts/manage.mjs` 逐版本目录校验并原子切换，升级失败不替换活动版本。
+> - **2.0.0 桌面验收**：[374 项项目测试、228 + 1057 项上游回归](docs/reports/TEST-REPORT.md)。[真实 Blockbench 5.2.4](docs/reports/EDITOR-SMOKE.md) 已验证双客户端权限、动画撤销重做、UV、预览、双引擎导出与磁盘重开，不代表游戏内实测。用 Node 22+，插件和 Relay 同包升级。Windows 可选 DPAPI；多客户端权限见迁移指南。
+> - **历史验证范围（12 月 16–17 日）**：离线自动测试（356 项）、loopback Relay/MCP SDK、暂存包离线验证、隔离 profile 的**真实 Blockbench 5.2.4 Desktop v2 冒烟（22 个调用）**、真实 Server MCP **3.0.0** 的离线预检（26.3/26.4 兼容，15/15），以及 E 盘独立 **Paper 26.4 + ModelEngine R4.2.0** 的真实导入与召唤观察（`serverVerified=true` 仅此服务端范围）已通过。没有图形客户端渲染确认：`visualVerified=false`、`runtimeVerified=false`；BetterModel 未通过实机；多级 LOD 仅有体积阈值副本生成。见[编辑器冒烟](docs/reports/EDITOR-SMOKE.md)、[Server 预检](docs/reports/SERVER-LINK-PREFLIGHT.md)、[隔离服务端验收](docs/reports/LIVE-SERVER-ACCEPTANCE.md)。
+
+## 1.58.0 历史说明
+
 **1.58.0** · [基岩动画导出与 YSM 重封装](docs/UPSTREAM-SYNC.md) · [YSM 一键转 BBModel 与动作分卷](docs/FX-REFERENCE.md) · [1.51–1.56 用法、验收与限制](docs/1.51-1.56.md)
 
 **未做 Minecraft 游戏内实测。** 此前版本曾在 Blockbench 5.2.4 桌面版核对部分动作。原件可逐字节恢复不等于游戏内物理、音效、粒子或着色完全一致。公开 Web 编辑器尚未完成端到端验收。
@@ -12,7 +25,7 @@
 - MCP 安装、升级、校验、回滚用 `Blockbench-Manager.cmd`。将私有 `.env` 放在安装目录的 `active.json` 旁。切换版本后，重新载入管理器显示的插件并重启中继。本版还包含原生网格编辑、足部接触校正、UV 检查、精简响应和批量续跑。
 
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
 [English](README.md) | **简体中文**
 
@@ -71,7 +84,7 @@
 
 按任务找工具：先用 `mc_tool_catalog`（参数 `{}`）查看六类功能和首选入口，见[任务目录及用例](docs/TOOL-CATALOG.md)。
 
-[Minecraft Server MCP 联动](docs/SERVER-MCP.md)：按导出文件哈希交接，用普通机器人验收实体，不依赖桌面点击。
+[Minecraft Server MCP 联动](docs/SERVER-MCP.md)：可选 `mc_server_preflight` 一次检查原生 26.3 / 26.4 客户端能力和当前工程的双引擎简报，不登录游戏。导出交接与测试服实体观察单独执行。
 
 ## 当前实现
 
@@ -306,7 +319,7 @@ YSM 离线恢复已在本发布线实现，**时装工坊（AM/AW）仍未实现
 
 ## 许可证
 
-**GPL-3.0-only**。保留四个上游的作者与许可信息，分发时请同时提供对应源码、许可证与
+**AGPL-3.0-only**。保留四个上游的作者与许可信息，分发时请同时提供对应源码、许可证与
 [第三方通知](THIRD_PARTY_NOTICES.md)。详见 [LICENSE](LICENSE)。
 
 本项目并非 Blockbench、BetterModel、ModelEngine 或 CraftEngine 官方产品。
