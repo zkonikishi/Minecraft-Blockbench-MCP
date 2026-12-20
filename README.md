@@ -1,10 +1,19 @@
+# Minecraft Blockbench MCP · 2.1.0
+
+**Development branch; the released baseline below is 2.0.0.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
+
+- One operation per task: 57 tools, 301 public actions, 46 old action names removed; use /mcp only (or /mcp/v2). Find a cube with `mc_tool_catalog` → `{"action":"actions","args":{"query":"add cube","brief":true}}`.
+- Windows: `Blockbench-Manager.cmd info --lang en`. Linux/macOS: `sh ./Blockbench-Manager.sh info --lang en`. Requires Node 22+. Use `inspect model.bbmodel` for offline read-only checks of a saved model, not game verification.
+- Set `MINECRAFT_BLOCKBENCH_LANG` to en, zh or ja for the relay catalogue. Plugin menu titles follow Blockbench. The 2.1 branch retains AGPL-3.0-only and bridge protocol 2.
+
+## 2.0.0 release notes (historical)
+
 # Minecraft Blockbench MCP
 
 **2.0.0** · [v2 migration guide](docs/MIGRATION-V2.md) · [feature & verification matrix](docs/V2-FEATURE-MATRIX.md) · [public tool catalogue](docs/TOOL-CATALOG-V2.md) · [legacy → v2 map](docs/API-V2-MAP.md) · [CHANGELOG](CHANGELOG.md)
 
 > **2.0.0 stable · Desktop.** This branch is **AGPL-3.0-only** (see [LICENSE](LICENSE)); the upstream GPL notices remain in `THIRD_PARTY_NOTICES.md` and `vendor/`.
 >
-> - **Default entry is `/mcp` v2**: 57 task tools, one uniform `{action,args,detail,fields,editor}` envelope and `summary` output. Discover actions on demand through `mc_tool_catalog`; old tool names remain on **`/mcp/legacy`** and v1 compact profiles under `/mcp/compact/*` are unchanged. See the [migration guide](docs/MIGRATION-V2.md).
 > - **Multi-AI / multi-editor Relay**: one loopback Relay can be reused by compatible clients, each with its own token and permissions (`read`, `edit`, `export`, `filesystem`, `advanced`, `admin`). Multiple Blockbench windows get editor IDs; writes are project-locked and never guessed. Old shared `MINECRAFT_BLOCKBENCH_TOKEN` still works for compatibility.
 > - **Version/protocol**: package.json is the single source (`2.0.0`, `mcpProtocol=2`); `node scripts/build.mjs` writes and verifies `dist/build-info.json`; `node scripts/verify-build.mjs` checks artifacts. `/mcp` status and handshake diagnose `version_mismatch`, `unresponsive`, `degraded`, etc.
 > - **Installation**: `Blockbench-Manager.cmd` supports install/upgrade, check, rollback, start, doctor and repair. `scripts/manage.mjs` stages verified version directories and switches atomically; failed upgrade keeps the old active build.
@@ -31,7 +40,6 @@
 
 **1.50.0 stable archive** · [Studio workflow, API and verification scope](docs/STUDIO-150.md)
 
-Update both the plugin and the relay, restart and reconnect. Keep /mcp for the full catalog, or use /mcp/compact/quick for prompts and /mcp/compact/studio for all Studio tools. Call `mc_studio` with `{"design":{"prompt":"forest dragon"}}`, then reuse the revision to open, review or export. Includes cuboid rigs, silhouette hulls, 3D IK, clip transitions and saved recipes. Armourer’s Workshop is excluded.
 
 **[v1.20.0 archive](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [Upgrade and verification notes](docs/STUDIO.md)
 
@@ -39,7 +47,6 @@ Update both the plugin and the relay, restart and reconnect. Keep /mcp for the f
 
 **1.19.0:** Use mc_ysm_recover with output:summary or output:model, then pass the selected model to mc_prepare_variants.
 
-**1.18.0:** Use /mcp/compact/design for a small tool list. Reuse the revision as since.
 
 **1.17.0:** Select copper, moss or frost via palette to pack and paint a padded RGBA PNG.
 
@@ -57,11 +64,8 @@ Update both the plugin and the relay, restart and reconnect. Keep /mcp for the f
 
 **1.10.0:** Optional atlas mapping in mc_build_batch binds an existing texture, packs new cube faces and supports opt-in tile reuse. Existing cubes require map:true. No PNG pixels are rewritten.
 
-**1.9.0:** Use `mc_build_batch` via `/mcp/compact/build` or the daily compact endpoint to add groups and cubes and edit existing cubes. Preflight by default; explicit commits run static checks in one undo transaction. Upgrade relay and plugin together.
 
-**[1.8.0](docs/CONTEXT-1.8.md):** Use `mc_context` on `/mcp/compact/context` or the daily compact endpoint. Pass `since` for deltas. Capture with `economy:true` for smaller images and optional repeat suppression. Upgrade both relay and plugin; previous endpoints remain available.
 
-**[1.7.0](docs/COMPACT-1.7.md):** Use `/mcp/compact` for daily work or `/mcp/compact/check` for checks. Run `mc_review_batch` once for quality and both export previews. Compact exports preview by default; pass `brief:false` for full models. Upgrade the plugin and relay together. The original `/mcp` remains full.
 
 **[1.6.0](docs/OPTIMIZATION-1.6.md):** Use `mc_quality_pass` with `optimize_geometry` to compact exact sibling cube duplicates on a copy and report UV coverage. Faster audits, texture lookup and motion sampling. Dependencies and build tools updated; upgrade the plugin and relay together.
 

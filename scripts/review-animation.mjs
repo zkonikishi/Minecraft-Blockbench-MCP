@@ -1,3 +1,4 @@
+import {editorCall} from './editor-transport.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {editorTransport} from './editor-transport.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -9,7 +10,7 @@ if(args.length!==3||args[2]!=='--confirm-preview')throw Error('Usage: node --env
 const output=resolve(args[1]);await mkdir(output);
 const report={animation:args[0],captureComplete:false,visualVerified:false,clientVerified:false,times:[],frames:[]};
 const client=new Client({name:'animation-review',version:'1'});
-const call=(name,args={})=>client.callTool({name,arguments:args},undefined,{timeout:120000});
+const call=(name,args={})=>editorCall(client,name,args,{timeout:120000});
 try{
  await client.connect(editorTransport());
  const project=jsonResult(await call('mc_status')).project?.uuid;if(!project)throw Error('Open a project first');

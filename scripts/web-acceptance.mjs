@@ -14,6 +14,7 @@
 //
 // The relay is started by this script and a restart is performed mid-run to exercise the
 // plugin's own reconnect backoff. Evidence is written to BLOCKBENCH_TEST_DIR/workflow-live.
+import {editorCall} from './editor-transport.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
@@ -81,7 +82,7 @@ try{
  // Use the actual editor as an independent oracle, not just the tool's reported bounds.
  const meshClient=await mcpClient();
  try {
-  const call=async(name,args={})=>{const res=await meshClient.callTool({name,arguments:args});assert.ok(!res.isError,name+': '+res.content[0]?.text);return res;};
+  const call=async(name,args={})=>{const res=await editorCall(meshClient,name,args);assert.ok(!res.isError,name+': '+res.content[0]?.text);return res;};
   await call('mc_create_project',{name:'web_batch_fixture'});
   const snapshot=()=>page.evaluate(()=>Mesh.all.map(m=>({
    name:m.name,uuid:m.uuid,origin:[...m.origin],faces:Object.keys(m.faces).length,
@@ -106,7 +107,7 @@ try{
  console.log('running scripts/live-workflow.mjs against the connected editor\n'+'-'.repeat(64));
  summary.workflowExit=await new Promise(resolveClose=>{
   const child=spawn(process.execPath,['scripts/live-workflow.mjs','--confirm-disposable'],{cwd:root,stdio:['ignore','inherit','inherit'],
-    env:{...process.env,MINECRAFT_BLOCKBENCH_TOKEN:token,MINECRAFT_BLOCKBENCH_URL:`http://127.0.0.1:${port}/mcp/legacy`,BLOCKBENCH_TEST_DIR:process.env.BLOCKBENCH_TEST_DIR||resolve(root,'.test-output')}});
+    env:{...process.env,MINECRAFT_BLOCKBENCH_TOKEN:token,MINECRAFT_BLOCKBENCH_URL:`http://127.0.0.1:${port}/mcp`,BLOCKBENCH_TEST_DIR:process.env.BLOCKBENCH_TEST_DIR||resolve(root,'.test-output')}});
   child.on('close',resolveClose);
  });
  console.log('-'.repeat(64));
@@ -140,7 +141,7 @@ async function editorAttached(){
 async function status(){
  const client=await mcpClient();
  try{
-  const result=await client.callTool({name:'mc_status',arguments:{}},undefined,{timeout:15000});
+  const result=await editorCall(client,'mc_status',{},{timeout:15000});
   const parsed=JSON.parse(result.content.find(content=>content.type==='text').text);
   return {mode:parsed.mode,version:parsed.version,toolCount:parsed.toolCount};
  }finally{try{await client.close();}catch{}}
@@ -150,7 +151,7 @@ async function mcpClient(){
   const {Client}=await import('@modelcontextprotocol/sdk/client/index.js');
   const {StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
   const client=new Client({name:'web-acceptance',version:'1'});
-   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/legacy`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
+   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
   return client;
  }catch{return null;}
 }

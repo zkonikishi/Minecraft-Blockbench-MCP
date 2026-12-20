@@ -1,14 +1,14 @@
 {
-  "schema": 1,
-  "version": "2.0.0",
+  "schema": 2,
+  "version": "2.1.0",
   "protocolVersion": 2,
   "apiVersion": "2",
   "counts": {
     "publicTools": 57,
-    "actions": 326,
+    "actions": 301,
     "legacyMapped": 320,
     "mappedLegacyUnique": 320,
-    "oldCatalogNames": 323,
+    "oldCatalogNames": 320,
     "unmappedLegacy": 0
   },
   "categories": [
@@ -159,7 +159,14 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": []
+        },
+        {
+          "name": "editor",
+          "permissions": [
+            "read"
+          ],
+          "targets": [
             "mc_status"
           ]
         },
@@ -168,7 +175,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_status"
           ]
         },
@@ -177,7 +184,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_context"
           ]
         },
@@ -186,7 +193,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_project_info"
           ]
         },
@@ -195,7 +202,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_undo_stack"
           ]
         }
@@ -205,44 +212,35 @@
       "name": "mc_tool_catalog",
       "category": "status",
       "categoryTitle": "Status & diagnostics",
-      "description": "按分类发现公开工具和动作，按需读取动作参数说明与新旧工具映射。",
+      "description": "按分类发现公开工具和动作，按需读取动作参数说明。",
       "actions": [
         {
           "name": "list",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "mc_tool_catalog"
-          ]
+          "targets": []
         },
         {
           "name": "actions",
           "permissions": [
             "read"
           ],
-          "legacy": []
+          "targets": []
         },
         {
           "name": "describe",
           "permissions": [
             "read"
           ],
-          "legacy": []
-        },
-        {
-          "name": "legacy",
-          "permissions": [
-            "read"
-          ],
-          "legacy": []
+          "targets": []
         },
         {
           "name": "coverage",
           "permissions": [
             "read"
           ],
-          "legacy": []
+          "targets": []
         }
       ]
     },
@@ -257,26 +255,8 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_get_workflow"
-          ]
-        },
-        {
-          "name": "anim_get_guide",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_get_guide"
-          ]
-        },
-        {
-          "name": "craft_get_guide",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "craft_get_guide"
           ]
         },
         {
@@ -284,7 +264,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_workflow_capabilities"
           ]
         },
@@ -293,7 +273,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_capabilities"
           ]
         },
@@ -302,7 +282,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_engine_profile"
           ]
         },
@@ -311,7 +291,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_modelengine_features"
           ]
         },
@@ -320,26 +300,8 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_craftengine_profile"
-          ]
-        },
-        {
-          "name": "anim_list_formats",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_list_formats"
-          ]
-        },
-        {
-          "name": "craft_list_formats",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "craft_list_formats"
           ]
         },
         {
@@ -347,7 +309,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_export_formats"
           ]
         },
@@ -356,7 +318,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_list_plugins"
           ]
         },
@@ -365,7 +327,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_get_format_info"
           ]
         },
@@ -374,7 +336,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_list_easings"
           ]
         },
@@ -383,14 +345,34 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_molang_variables"
           ]
         },
         {
           "name": "pipeline",
           "permissions": [],
-          "legacy": []
+          "targets": []
+        },
+        {
+          "name": "guide",
+          "permissions": [
+            "read"
+          ],
+          "targets": [
+            "anim_get_guide",
+            "craft_get_guide"
+          ]
+        },
+        {
+          "name": "formats",
+          "permissions": [
+            "read"
+          ],
+          "targets": [
+            "anim_list_formats",
+            "craft_list_formats"
+          ]
         }
       ]
     },
@@ -405,7 +387,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_inspect_nodes"
           ]
         },
@@ -414,7 +396,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_blockbench_52"
           ]
         },
@@ -423,7 +405,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_health"
           ]
         },
@@ -432,7 +414,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_animation_diagnose"
           ]
         }
@@ -449,7 +431,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_create_project",
             "anim_new_project",
             "craft_create_project",
@@ -470,7 +452,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "anim_load_project"
           ]
         },
@@ -479,7 +461,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_close_project"
           ]
         }
@@ -497,7 +479,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "studio_save_checkpoint"
           ]
         },
@@ -506,7 +488,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_undo"
           ]
         },
@@ -515,7 +497,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_redo"
           ]
         },
@@ -525,7 +507,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "anim_save_project",
             "craft_save_project"
           ]
@@ -543,7 +525,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_project_summary"
           ]
         },
@@ -552,7 +534,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_collection"
           ]
         },
@@ -562,7 +544,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "craft_propose_scoped_directory"
           ]
         },
@@ -571,7 +553,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_set_project_settings"
           ]
         },
@@ -580,7 +562,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_variable_placeholders"
           ]
         },
@@ -589,7 +571,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_set_project_meta",
             "craft_set_project_meta"
           ]
@@ -608,7 +590,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_execute_script"
           ]
         },
@@ -618,7 +600,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_install_plugin"
           ]
         },
@@ -628,7 +610,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_uninstall_plugin"
           ]
         },
@@ -638,7 +620,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_emulate_clicks"
           ]
         },
@@ -648,7 +630,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_fill_dialog"
           ]
         },
@@ -658,7 +640,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_trigger_action"
           ]
         },
@@ -668,7 +650,7 @@
             "advanced",
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_risky_eval"
           ]
         }
@@ -681,30 +663,12 @@
       "description": "创建方块、网格、基础几何体、组、绑定盒和挂点；批量创建优先用 mc_model_batch。",
       "actions": [
         {
-          "name": "add_cube",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_add_cube"
-          ]
-        },
-        {
           "name": "add_cubes",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_cubes"
-          ]
-        },
-        {
-          "name": "add_cylinder",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_add_cylinder"
           ]
         },
         {
@@ -712,7 +676,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_flare"
           ]
         },
@@ -721,17 +685,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_gear"
-          ]
-        },
-        {
-          "name": "anim_add_group",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_add_group"
           ]
         },
         {
@@ -739,7 +694,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_groups"
           ]
         },
@@ -748,7 +703,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_hair"
           ]
         },
@@ -757,17 +712,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_hollow_volume"
-          ]
-        },
-        {
-          "name": "add_mesh",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_add_mesh"
           ]
         },
         {
@@ -775,7 +721,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_meshes"
           ]
         },
@@ -784,7 +730,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_pipe"
           ]
         },
@@ -793,7 +739,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_plane"
           ]
         },
@@ -802,7 +748,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_wing"
           ]
         },
@@ -811,7 +757,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_extrude_chain"
           ]
         },
@@ -820,7 +766,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_voxelize_matrix"
           ]
         },
@@ -829,7 +775,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_bounding_box"
           ]
         },
@@ -838,7 +784,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_convert_hitbox"
           ]
         },
@@ -847,26 +793,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_control_node"
-          ]
-        },
-        {
-          "name": "studio_add_group",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_add_group"
-          ]
-        },
-        {
-          "name": "create_cylinder",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_create_cylinder"
           ]
         },
         {
@@ -874,7 +802,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_mesh_face"
           ]
         },
@@ -883,7 +811,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_polyhedron"
           ]
         },
@@ -892,26 +820,48 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_sphere"
           ]
         },
         {
-          "name": "place_cube",
+          "name": "cube",
           "permissions": [
             "edit"
           ],
-          "legacy": [
-            "studio_place_cube"
+          "targets": [
+            "studio_place_cube",
+            "anim_add_cube"
           ]
         },
         {
-          "name": "place_mesh",
+          "name": "group",
           "permissions": [
             "edit"
           ],
-          "legacy": [
-            "studio_place_mesh"
+          "targets": [
+            "studio_add_group",
+            "anim_add_group"
+          ]
+        },
+        {
+          "name": "mesh",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_place_mesh",
+            "anim_add_mesh"
+          ]
+        },
+        {
+          "name": "cylinder",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_create_cylinder",
+            "anim_add_cylinder"
           ]
         }
       ]
@@ -923,20 +873,11 @@
       "description": "修改或删除已有几何对象，移动、旋转、缩放、重命名、镜像和翻转。",
       "actions": [
         {
-          "name": "delete_element",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_delete_element"
-          ]
-        },
-        {
           "name": "edit_element",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_edit_element"
           ]
         },
@@ -945,7 +886,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_mirror_element"
           ]
         },
@@ -954,7 +895,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_transform_elements"
           ]
         },
@@ -963,7 +904,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_update_elements"
           ]
         },
@@ -972,7 +913,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_flip_in_place"
           ]
         },
@@ -981,17 +922,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_modify_cube"
-          ]
-        },
-        {
-          "name": "remove_element",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_remove_element"
           ]
         },
         {
@@ -999,8 +931,18 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_rename_element"
+          ]
+        },
+        {
+          "name": "remove",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_remove_element",
+            "anim_delete_element"
           ]
         }
       ]
@@ -1016,7 +958,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_generate_array"
           ]
         },
@@ -1025,7 +967,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_build_batch"
           ]
         },
@@ -1034,7 +976,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_apply_geometry_batch"
           ]
         },
@@ -1043,7 +985,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_array_cubes"
           ]
         },
@@ -1052,7 +994,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_duplicate_hierarchy"
           ]
         },
@@ -1061,7 +1003,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_mirror_elements"
           ]
         },
@@ -1070,7 +1012,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_radial_array_cubes"
           ]
         },
@@ -1079,7 +1021,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_duplicate_element"
           ]
         }
@@ -1096,17 +1038,8 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_element"
-          ]
-        },
-        {
-          "name": "list_outliner",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_list_outliner"
           ]
         },
         {
@@ -1114,7 +1047,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_elements"
           ]
         },
@@ -1123,7 +1056,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_find_elements_by_criteria"
           ]
         },
@@ -1132,17 +1065,18 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_selection"
           ]
         },
         {
-          "name": "list_outline",
+          "name": "outline",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "studio_list_outline"
+          "targets": [
+            "studio_list_outline",
+            "anim_list_outliner"
           ]
         }
       ]
@@ -1158,7 +1092,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_delete_mesh_elements"
           ]
         },
@@ -1167,7 +1101,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_extrude_mesh"
           ]
         },
@@ -1176,7 +1110,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_knife_tool"
           ]
         },
@@ -1185,7 +1119,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_loop_cut_mesh"
           ]
         },
@@ -1194,7 +1128,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_merge_mesh_vertices"
           ]
         },
@@ -1203,7 +1137,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_move_mesh_vertices"
           ]
         },
@@ -1212,7 +1146,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_select_all_of_type"
           ]
         },
@@ -1221,7 +1155,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_select_mesh_elements"
           ]
         },
@@ -1230,7 +1164,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_subdivide_mesh"
           ]
         }
@@ -1247,7 +1181,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_audit_complexity"
           ]
         },
@@ -1256,7 +1190,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_bevel_cubes"
           ]
         },
@@ -1265,7 +1199,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_fix_z_fighting"
           ]
         },
@@ -1274,7 +1208,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [],
+          "targets": [],
           "internal": true,
           "target": "mc2_model_lod"
         }
@@ -1287,21 +1221,13 @@
       "description": "测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。",
       "actions": [
         {
-          "name": "anim_measure_model",
+          "name": "measure",
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
+            "craft_measure_model",
             "anim_measure_model"
-          ]
-        },
-        {
-          "name": "craft_measure_model",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "craft_measure_model"
           ]
         }
       ]
@@ -1317,7 +1243,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_plan_model"
           ]
         }
@@ -1330,20 +1256,11 @@
       "description": "创建、调整参数、删除和生成调色板/贴图；导入素材见 mc_import_asset。",
       "actions": [
         {
-          "name": "anim_create_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_create_texture"
-          ]
-        },
-        {
           "name": "create_textures",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_create_textures"
           ]
         },
@@ -1352,7 +1269,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_create_vfx_texture"
           ]
         },
@@ -1361,7 +1278,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_make_palette"
           ]
         },
@@ -1370,17 +1287,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_ensure_texture"
-          ]
-        },
-        {
-          "name": "studio_create_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_create_texture"
           ]
         },
         {
@@ -1388,7 +1296,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_delete_texture"
           ]
         },
@@ -1397,8 +1305,18 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_texture_workflow"
+          ]
+        },
+        {
+          "name": "create",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_create_texture",
+            "anim_create_texture"
           ]
         }
       ]
@@ -1410,39 +1328,23 @@
       "description": "把已有纹理应用到元素/面，或激活纹理。",
       "actions": [
         {
-          "name": "anim_apply_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_apply_texture"
-          ]
-        },
-        {
-          "name": "assign_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "craft_assign_texture"
-          ]
-        },
-        {
-          "name": "studio_apply_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_apply_texture"
-          ]
-        },
-        {
           "name": "activate_texture",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_activate_texture"
+          ]
+        },
+        {
+          "name": "apply",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_apply_texture",
+            "anim_apply_texture",
+            "craft_assign_texture"
           ]
         }
       ]
@@ -1458,7 +1360,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_detail_cubes"
           ]
         },
@@ -1467,7 +1369,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_paint_face"
           ]
         },
@@ -1476,7 +1378,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_paint_faces"
           ]
         },
@@ -1485,17 +1387,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_paint_texture"
-          ]
-        },
-        {
-          "name": "anim_resize_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_resize_texture"
           ]
         },
         {
@@ -1503,7 +1396,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_copy_face_pixels"
           ]
         },
@@ -1512,7 +1405,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_edit_texture_pixels"
           ]
         },
@@ -1521,7 +1414,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_flood_fill_texture"
           ]
         },
@@ -1530,7 +1423,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_paint_face_feature"
           ]
         },
@@ -1539,7 +1432,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_paint_face_features"
           ]
         },
@@ -1548,7 +1441,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_paint_face_grid"
           ]
         },
@@ -1557,7 +1450,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_paint_pixel_batch"
           ]
         },
@@ -1566,17 +1459,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_replace_texture_color"
-          ]
-        },
-        {
-          "name": "craft_resize_texture",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "craft_resize_texture"
           ]
         },
         {
@@ -1584,7 +1468,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_shade_model_base"
           ]
         },
@@ -1593,7 +1477,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_color_picker_tool"
           ]
         },
@@ -1602,7 +1486,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_copy_brush_tool"
           ]
         },
@@ -1611,7 +1495,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_brush_preset"
           ]
         },
@@ -1620,7 +1504,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_draw_shape_tool"
           ]
         },
@@ -1629,7 +1513,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_eraser_tool"
           ]
         },
@@ -1638,7 +1522,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_gradient_tool"
           ]
         },
@@ -1647,7 +1531,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_load_brush_preset"
           ]
         },
@@ -1656,7 +1540,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_paint_fill_tool"
           ]
         },
@@ -1665,7 +1549,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_paint_settings"
           ]
         },
@@ -1674,7 +1558,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_paint_with_brush"
           ]
         },
@@ -1683,7 +1567,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_texture_layer_management"
           ]
         },
@@ -1692,8 +1576,18 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_texture_selection"
+          ]
+        },
+        {
+          "name": "resize",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "craft_resize_texture",
+            "anim_resize_texture"
           ]
         }
       ]
@@ -1705,29 +1599,11 @@
       "description": "查询纹理、像素区域、调色板、UV 布局和修订版本（只读）。",
       "actions": [
         {
-          "name": "anim_list_textures",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_list_textures"
-          ]
-        },
-        {
-          "name": "anim_get_texture",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_get_texture"
-          ]
-        },
-        {
           "name": "get_palette",
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_palette"
           ]
         },
@@ -1736,7 +1612,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_analyze_texture_palette"
           ]
         },
@@ -1745,17 +1621,8 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_face_grid"
-          ]
-        },
-        {
-          "name": "craft_get_texture",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "craft_get_texture"
           ]
         },
         {
@@ -1763,7 +1630,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_texture_region"
           ]
         },
@@ -1772,7 +1639,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_texture_revision"
           ]
         },
@@ -1781,7 +1648,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_uv_layout"
           ]
         },
@@ -1790,35 +1657,30 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_get_uv_map"
           ]
         },
         {
-          "name": "craft_list_textures",
+          "name": "list",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "craft_list_textures"
+          "targets": [
+            "studio_list_textures",
+            "craft_list_textures",
+            "anim_list_textures"
           ]
         },
         {
-          "name": "studio_get_texture",
+          "name": "get",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "studio_get_texture"
-          ]
-        },
-        {
-          "name": "studio_list_textures",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "studio_list_textures"
+          "targets": [
+            "studio_get_texture",
+            "craft_get_texture",
+            "anim_get_texture"
           ]
         }
       ]
@@ -1834,7 +1696,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_set_cube_uv"
           ]
         },
@@ -1843,7 +1705,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_set_face_uv"
           ]
         },
@@ -1852,7 +1714,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_transform_texture_region"
           ]
         },
@@ -1861,7 +1723,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_transform_uv_islands"
           ]
         },
@@ -1870,7 +1732,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_rotate_mesh_uv"
           ]
         },
@@ -1879,7 +1741,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_mesh_uv"
           ]
         }
@@ -1896,7 +1758,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_pack_uv"
           ]
         },
@@ -1905,7 +1767,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_auto_uv_cubes"
           ]
         },
@@ -1914,7 +1776,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_pack_box_uv"
           ]
         },
@@ -1923,7 +1785,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_auto_uv_mesh"
           ]
         }
@@ -1940,7 +1802,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_create_rig"
           ]
         },
@@ -1949,7 +1811,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_create_limb"
           ]
         },
@@ -1958,7 +1820,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_add_armature"
           ]
         },
@@ -1967,7 +1829,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_add_armature_bone"
           ]
         },
@@ -1976,7 +1838,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_bone_rigging"
           ]
         }
@@ -1993,7 +1855,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_reparent_bone"
           ]
         },
@@ -2002,7 +1864,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_set_bone_behavior"
           ]
         },
@@ -2011,7 +1873,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_remove_armature"
           ]
         },
@@ -2020,7 +1882,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_remove_armature_bone"
           ]
         },
@@ -2029,7 +1891,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_select_armature_bones"
           ]
         },
@@ -2038,7 +1900,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_update_armature"
           ]
         },
@@ -2047,7 +1909,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_update_armature_bone"
           ]
         },
@@ -2056,7 +1918,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_update_armature_bones_batch"
           ]
         }
@@ -2073,7 +1935,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_clear_vertex_weights"
           ]
         },
@@ -2082,7 +1944,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_ik_controller"
           ]
         },
@@ -2091,7 +1953,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_vertex_weight"
           ]
         },
@@ -2100,7 +1962,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_vertex_weights_batch"
           ]
         }
@@ -2117,7 +1979,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_check_rig"
           ]
         },
@@ -2126,7 +1988,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_check_sides"
           ]
         },
@@ -2135,7 +1997,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_orientation"
           ]
         },
@@ -2144,7 +2006,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_rig"
           ]
         },
@@ -2153,7 +2015,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_which_side"
           ]
         },
@@ -2162,7 +2024,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_armature"
           ]
         },
@@ -2171,7 +2033,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_armature_bone"
           ]
         },
@@ -2180,7 +2042,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_vertex_weights"
           ]
         },
@@ -2189,7 +2051,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_armature_bones"
           ]
         },
@@ -2198,7 +2060,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_armatures"
           ]
         }
@@ -2215,7 +2077,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_scaffold_biped"
           ]
         },
@@ -2224,7 +2086,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_design_creature"
           ]
         },
@@ -2233,7 +2095,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_make_creature"
           ]
         },
@@ -2242,7 +2104,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_scaffold_creature"
           ]
         },
@@ -2251,7 +2113,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_studio"
           ]
         },
@@ -2260,7 +2122,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_studio_edit"
           ]
         },
@@ -2269,7 +2131,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_studio_pack"
           ]
         },
@@ -2278,7 +2140,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_studio_reference"
           ]
         }
@@ -2295,7 +2157,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_keyframe"
           ]
         },
@@ -2304,17 +2166,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_add_keyframes"
-          ]
-        },
-        {
-          "name": "anim_create_animation",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_create_animation"
           ]
         },
         {
@@ -2322,7 +2175,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_upsert_animation"
           ]
         },
@@ -2331,7 +2184,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_create_animation_set"
           ]
         },
@@ -2340,17 +2193,8 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_script_keyframes"
-          ]
-        },
-        {
-          "name": "studio_create_animation",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "studio_create_animation"
           ]
         },
         {
@@ -2358,8 +2202,18 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_manage_keyframes"
+          ]
+        },
+        {
+          "name": "create",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "studio_create_animation",
+            "anim_create_animation"
           ]
         }
       ]
@@ -2371,29 +2225,11 @@
       "description": "编辑已有动画关键帧、时间轴、曲线/缓动、复制粘贴和删除。",
       "actions": [
         {
-          "name": "remove_animation",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "anim_remove_animation"
-          ]
-        },
-        {
-          "name": "delete_animation",
-          "permissions": [
-            "edit"
-          ],
-          "legacy": [
-            "craft_delete_animation"
-          ]
-        },
-        {
           "name": "animation_copy_paste",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_animation_copy_paste"
           ]
         },
@@ -2402,7 +2238,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_animation_graph_editor"
           ]
         },
@@ -2411,7 +2247,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_animation_timeline"
           ]
         },
@@ -2420,7 +2256,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_batch_keyframe_operations"
           ]
         },
@@ -2429,7 +2265,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_reverse_keyframe_easing"
           ]
         },
@@ -2438,8 +2274,18 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_set_keyframe_easing"
+          ]
+        },
+        {
+          "name": "remove",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [
+            "anim_remove_animation",
+            "craft_delete_animation"
           ]
         }
       ]
@@ -2451,30 +2297,22 @@
       "description": "查询动画列表、关键帧、缓动、Molang 变量和动画代码（只读）。",
       "actions": [
         {
-          "name": "anim_list_animations",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_list_animations"
-          ]
-        },
-        {
-          "name": "craft_list_animations",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "craft_list_animations"
-          ]
-        },
-        {
           "name": "geckolib_get_keyframe_easing",
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_get_keyframe_easing"
+          ]
+        },
+        {
+          "name": "list",
+          "permissions": [
+            "read"
+          ],
+          "targets": [
+            "craft_list_animations",
+            "anim_list_animations"
           ]
         }
       ]
@@ -2486,30 +2324,22 @@
       "description": "预览/采样动画姿势，返回受控数量的视图或数值结果。",
       "actions": [
         {
-          "name": "anim_preview_animation",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_preview_animation"
-          ]
-        },
-        {
-          "name": "mc_preview_animation",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "mc_preview_animation"
-          ]
-        },
-        {
           "name": "visual_animation",
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_animation"
+          ]
+        },
+        {
+          "name": "preview",
+          "permissions": [
+            "read"
+          ],
+          "targets": [
+            "mc_preview_animation",
+            "anim_preview_animation"
           ]
         }
       ]
@@ -2525,7 +2355,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_animate_mechanism"
           ]
         },
@@ -2534,7 +2364,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_generate_animation"
           ]
         },
@@ -2543,7 +2373,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_animation_chain"
           ]
         }
@@ -2560,7 +2390,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_mirror_animating"
           ]
         },
@@ -2569,7 +2399,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_mirror_animation"
           ]
         },
@@ -2578,7 +2408,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_transform_keyframes"
           ]
         },
@@ -2587,7 +2417,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_transform_animation_keys"
           ]
         }
@@ -2604,7 +2434,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [],
+          "targets": [],
           "internal": true,
           "target": "mc2_animation_optimize"
         }
@@ -2621,7 +2451,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [],
+          "targets": [],
           "internal": true,
           "target": "mc2_animation_transition"
         }
@@ -2638,7 +2468,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_configure_material"
           ]
         },
@@ -2647,7 +2477,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_pbr_material"
           ]
         },
@@ -2656,7 +2486,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_material_info"
           ]
         },
@@ -2665,7 +2495,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_materials"
           ]
         },
@@ -2674,7 +2504,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_save_material_config"
           ]
         },
@@ -2683,7 +2513,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_add_texture_group"
           ]
         },
@@ -2692,7 +2522,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_assign_texture_channel"
           ]
         }
@@ -2709,7 +2539,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_bulk_set_material_instances"
           ]
         },
@@ -2718,7 +2548,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_clear_material_instances"
           ]
         },
@@ -2727,7 +2557,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_filter_by_material"
           ]
         },
@@ -2736,7 +2566,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_face_material_instances"
           ]
         },
@@ -2745,7 +2575,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_material_instances"
           ]
         },
@@ -2754,7 +2584,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_face_material_instance"
           ]
         }
@@ -2771,7 +2601,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_enter_display_mode"
           ]
         },
@@ -2780,7 +2610,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_get_display_transform"
           ]
         },
@@ -2789,7 +2619,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_set_display_transform"
           ]
         }
@@ -2806,7 +2636,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_set_texture_render_mode"
           ]
         },
@@ -2815,7 +2645,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_ensure_material_set"
           ]
         },
@@ -2824,7 +2654,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_audit_material_set"
           ]
         }
@@ -2841,7 +2671,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_import_bbmodel"
           ]
         },
@@ -2850,7 +2680,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_import_cem"
           ]
         },
@@ -2859,7 +2689,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_from_geo_json"
           ]
         }
@@ -2877,7 +2707,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "anim_import_texture"
           ]
         },
@@ -2887,7 +2717,7 @@
             "edit",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "craft_import_texture_png"
           ]
         },
@@ -2896,7 +2726,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "studio_import_texture_set"
           ]
         }
@@ -2909,43 +2739,13 @@
       "description": "导出 BBMODEL、引擎变体、集合、GeckoLib 模型和工程原生格式。",
       "actions": [
         {
-          "name": "anim_export_model",
-          "permissions": [
-            "export",
-            "filesystem"
-          ],
-          "legacy": [
-            "anim_export_model"
-          ]
-        },
-        {
           "name": "export_project",
           "permissions": [
             "export",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "anim_export_project"
-          ]
-        },
-        {
-          "name": "craft_export_model",
-          "permissions": [
-            "export",
-            "filesystem"
-          ],
-          "legacy": [
-            "craft_export_model"
-          ]
-        },
-        {
-          "name": "studio_export_model",
-          "permissions": [
-            "export",
-            "filesystem"
-          ],
-          "legacy": [
-            "studio_export_model"
           ]
         },
         {
@@ -2953,7 +2753,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_export_bbmodel"
           ]
         },
@@ -2962,7 +2762,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_export_collection"
           ]
         },
@@ -2971,7 +2771,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_export_engine_variants"
           ]
         },
@@ -2980,7 +2780,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_export_model"
           ]
         },
@@ -2989,8 +2789,20 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_export_display"
+          ]
+        },
+        {
+          "name": "export",
+          "permissions": [
+            "export",
+            "filesystem"
+          ],
+          "targets": [
+            "studio_export_model",
+            "craft_export_model",
+            "anim_export_model"
           ]
         }
       ]
@@ -3006,7 +2818,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_export_animations"
           ]
         },
@@ -3015,7 +2827,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_animation_codec"
           ]
         }
@@ -3032,7 +2844,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_craftengine_export"
           ]
         },
@@ -3041,7 +2853,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "mc_craftengine_pack_plan"
           ]
         },
@@ -3050,7 +2862,7 @@
           "permissions": [
             "export"
           ],
-          "legacy": [
+          "targets": [
             "mc_prepare_variants"
           ]
         }
@@ -3068,7 +2880,7 @@
             "export",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "craft_export_texture_png"
           ]
         }
@@ -3085,7 +2897,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_ysm_inspect"
           ]
         }
@@ -3103,7 +2915,7 @@
             "export",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "mc_ysm_recover"
           ]
         },
@@ -3113,7 +2925,7 @@
             "export",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "mc_ysm_export"
           ]
         }
@@ -3130,7 +2942,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_ysm_director"
           ]
         },
@@ -3139,7 +2951,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_ysm_fx"
           ]
         }
@@ -3156,7 +2968,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_quality_pass"
           ]
         },
@@ -3165,7 +2977,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_review_batch"
           ]
         },
@@ -3174,7 +2986,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_audit_model"
           ]
         },
@@ -3183,7 +2995,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_geckolib_validate_model"
           ]
         }
@@ -3196,20 +3008,11 @@
       "description": "检查模型重叠、对称性、阶梯感、UV/贴图质量等（只读）。",
       "actions": [
         {
-          "name": "anim_check_model",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_check_model"
-          ]
-        },
-        {
           "name": "inspect_model",
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "anim_inspect_model"
           ]
         },
@@ -3218,7 +3021,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_audit_symmetry"
           ]
         },
@@ -3227,17 +3030,18 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_audit_texture_quality"
           ]
         },
         {
-          "name": "craft_check_model",
+          "name": "check",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "craft_check_model"
+          "targets": [
+            "craft_check_model",
+            "anim_check_model"
           ]
         }
       ]
@@ -3253,7 +3057,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_analyze_animation"
           ]
         },
@@ -3262,7 +3066,7 @@
           "permissions": [
             "edit"
           ],
-          "legacy": [
+          "targets": [
             "craft_inspect_animation"
           ]
         },
@@ -3271,7 +3075,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_motion_review"
           ]
         }
@@ -3288,7 +3092,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_clear_references"
           ]
         },
@@ -3297,7 +3101,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_compare_reference"
           ]
         },
@@ -3306,7 +3110,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_get_reference"
           ]
         },
@@ -3315,7 +3119,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_list_references"
           ]
         },
@@ -3324,7 +3128,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_load_reference"
           ]
         },
@@ -3333,7 +3137,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_zoom_reference"
           ]
         },
@@ -3342,7 +3146,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_screenshot"
           ]
         },
@@ -3351,17 +3155,8 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "anim_screenshot_views"
-          ]
-        },
-        {
-          "name": "anim_set_camera_angle",
-          "permissions": [
-            "read"
-          ],
-          "legacy": [
-            "anim_set_camera_angle"
           ]
         },
         {
@@ -3369,7 +3164,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_analyze_view_silhouette"
           ]
         },
@@ -3378,7 +3173,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "craft_capture_views"
           ]
         },
@@ -3387,7 +3182,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_capture"
           ]
         },
@@ -3396,7 +3191,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_compare"
           ]
         },
@@ -3405,7 +3200,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_detail"
           ]
         },
@@ -3414,7 +3209,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_visual_texture"
           ]
         },
@@ -3424,7 +3219,7 @@
             "read",
             "filesystem"
           ],
-          "legacy": [
+          "targets": [
             "studio_capture_app_screenshot"
           ]
         },
@@ -3433,7 +3228,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_capture_screenshot"
           ]
         },
@@ -3442,7 +3237,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_create_offscreen_view"
           ]
         },
@@ -3451,7 +3246,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_delete_offscreen_view"
           ]
         },
@@ -3460,7 +3255,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_list_views"
           ]
         },
@@ -3469,17 +3264,18 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "studio_resize_offscreen_view"
           ]
         },
         {
-          "name": "studio_set_camera_angle",
+          "name": "camera",
           "permissions": [
             "read"
           ],
-          "legacy": [
-            "studio_set_camera_angle"
+          "targets": [
+            "studio_set_camera_angle",
+            "anim_set_camera_angle"
           ]
         }
       ]
@@ -3495,7 +3291,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": [
+          "targets": [
             "mc_server_preflight"
           ]
         }
@@ -3513,7 +3309,7 @@
             "read",
             "export"
           ],
-          "legacy": []
+          "targets": []
         }
       ]
     },
@@ -3528,7 +3324,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": []
+          "targets": []
         }
       ]
     },
@@ -3543,7 +3339,7 @@
           "permissions": [
             "read"
           ],
-          "legacy": []
+          "targets": []
         }
       ]
     }
@@ -3552,7 +3348,7 @@
     {
       "legacy": "mc_status",
       "tool": "mc_status",
-      "action": "status"
+      "action": "editor"
     },
     {
       "legacy": "anim_get_status",
@@ -3585,16 +3381,6 @@
       "action": "get_workflow"
     },
     {
-      "legacy": "anim_get_guide",
-      "tool": "mc_workflow",
-      "action": "anim_get_guide"
-    },
-    {
-      "legacy": "craft_get_guide",
-      "tool": "mc_workflow",
-      "action": "craft_get_guide"
-    },
-    {
       "legacy": "mc_workflow_capabilities",
       "tool": "mc_workflow",
       "action": "workflow_capabilities"
@@ -3618,16 +3404,6 @@
       "legacy": "mc_craftengine_profile",
       "tool": "mc_workflow",
       "action": "craftengine_profile"
-    },
-    {
-      "legacy": "anim_list_formats",
-      "tool": "mc_workflow",
-      "action": "anim_list_formats"
-    },
-    {
-      "legacy": "craft_list_formats",
-      "tool": "mc_workflow",
-      "action": "craft_list_formats"
     },
     {
       "legacy": "studio_list_export_formats",
@@ -3655,6 +3431,30 @@
       "action": "list_molang_variables"
     },
     {
+      "legacy": "anim_get_guide",
+      "tool": "mc_workflow",
+      "action": "guide",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_get_guide",
+      "tool": "mc_workflow",
+      "action": "guide",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_list_formats",
+      "tool": "mc_workflow",
+      "action": "formats",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_list_formats",
+      "tool": "mc_workflow",
+      "action": "formats",
+      "provider": "craft"
+    },
+    {
       "legacy": "mc_inspect_nodes",
       "tool": "mc_diagnose",
       "action": "inspect_nodes"
@@ -3673,6 +3473,30 @@
       "legacy": "mc_animation_diagnose",
       "tool": "mc_diagnose",
       "action": "animation_diagnose"
+    },
+    {
+      "legacy": "mc_create_project",
+      "tool": "mc_project_create",
+      "action": "create",
+      "provider": "mc"
+    },
+    {
+      "legacy": "anim_new_project",
+      "tool": "mc_project_create",
+      "action": "create",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_create_project",
+      "tool": "mc_project_create",
+      "action": "create",
+      "provider": "craft"
+    },
+    {
+      "legacy": "studio_create_project",
+      "tool": "mc_project_create",
+      "action": "create",
+      "provider": "studio"
     },
     {
       "legacy": "anim_load_project",
@@ -3700,6 +3524,18 @@
       "action": "redo"
     },
     {
+      "legacy": "anim_save_project",
+      "tool": "mc_project_save",
+      "action": "save",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_save_project",
+      "tool": "mc_project_save",
+      "action": "save",
+      "provider": "craft"
+    },
+    {
       "legacy": "craft_get_project_summary",
       "tool": "mc_project_manage",
       "action": "get_project_summary"
@@ -3723,6 +3559,18 @@
       "legacy": "studio_variable_placeholders",
       "tool": "mc_project_manage",
       "action": "variable_placeholders"
+    },
+    {
+      "legacy": "anim_set_project_meta",
+      "tool": "mc_project_manage",
+      "action": "set_project_meta",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_set_project_meta",
+      "tool": "mc_project_manage",
+      "action": "set_project_meta",
+      "provider": "craft"
     },
     {
       "legacy": "anim_execute_script",
@@ -3760,19 +3608,9 @@
       "action": "risky_eval"
     },
     {
-      "legacy": "anim_add_cube",
-      "tool": "mc_model_create",
-      "action": "add_cube"
-    },
-    {
       "legacy": "anim_add_cubes",
       "tool": "mc_model_create",
       "action": "add_cubes"
-    },
-    {
-      "legacy": "anim_add_cylinder",
-      "tool": "mc_model_create",
-      "action": "add_cylinder"
     },
     {
       "legacy": "anim_add_flare",
@@ -3783,11 +3621,6 @@
       "legacy": "anim_add_gear",
       "tool": "mc_model_create",
       "action": "add_gear"
-    },
-    {
-      "legacy": "anim_add_group",
-      "tool": "mc_model_create",
-      "action": "anim_add_group"
     },
     {
       "legacy": "anim_add_groups",
@@ -3803,11 +3636,6 @@
       "legacy": "anim_add_hollow_volume",
       "tool": "mc_model_create",
       "action": "add_hollow_volume"
-    },
-    {
-      "legacy": "anim_add_mesh",
-      "tool": "mc_model_create",
-      "action": "add_mesh"
     },
     {
       "legacy": "anim_add_meshes",
@@ -3855,16 +3683,6 @@
       "action": "control_node"
     },
     {
-      "legacy": "studio_add_group",
-      "tool": "mc_model_create",
-      "action": "studio_add_group"
-    },
-    {
-      "legacy": "studio_create_cylinder",
-      "tool": "mc_model_create",
-      "action": "create_cylinder"
-    },
-    {
       "legacy": "studio_create_mesh_face",
       "tool": "mc_model_create",
       "action": "create_mesh_face"
@@ -3882,17 +3700,50 @@
     {
       "legacy": "studio_place_cube",
       "tool": "mc_model_create",
-      "action": "place_cube"
+      "action": "cube",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_add_cube",
+      "tool": "mc_model_create",
+      "action": "cube",
+      "provider": "anim"
+    },
+    {
+      "legacy": "studio_add_group",
+      "tool": "mc_model_create",
+      "action": "group",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_add_group",
+      "tool": "mc_model_create",
+      "action": "group",
+      "provider": "anim"
     },
     {
       "legacy": "studio_place_mesh",
       "tool": "mc_model_create",
-      "action": "place_mesh"
+      "action": "mesh",
+      "provider": "studio"
     },
     {
-      "legacy": "anim_delete_element",
-      "tool": "mc_model_edit",
-      "action": "delete_element"
+      "legacy": "anim_add_mesh",
+      "tool": "mc_model_create",
+      "action": "mesh",
+      "provider": "anim"
+    },
+    {
+      "legacy": "studio_create_cylinder",
+      "tool": "mc_model_create",
+      "action": "cylinder",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_add_cylinder",
+      "tool": "mc_model_create",
+      "action": "cylinder",
+      "provider": "anim"
     },
     {
       "legacy": "anim_edit_element",
@@ -3925,14 +3776,21 @@
       "action": "modify_cube"
     },
     {
-      "legacy": "studio_remove_element",
-      "tool": "mc_model_edit",
-      "action": "remove_element"
-    },
-    {
       "legacy": "studio_rename_element",
       "tool": "mc_model_edit",
       "action": "rename_element"
+    },
+    {
+      "legacy": "studio_remove_element",
+      "tool": "mc_model_edit",
+      "action": "remove",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_delete_element",
+      "tool": "mc_model_edit",
+      "action": "remove",
+      "provider": "anim"
     },
     {
       "legacy": "anim_generate_array",
@@ -3980,11 +3838,6 @@
       "action": "get_element"
     },
     {
-      "legacy": "anim_list_outliner",
-      "tool": "mc_model_query",
-      "action": "list_outliner"
-    },
-    {
       "legacy": "craft_get_elements",
       "tool": "mc_model_query",
       "action": "get_elements"
@@ -4002,7 +3855,14 @@
     {
       "legacy": "studio_list_outline",
       "tool": "mc_model_query",
-      "action": "list_outline"
+      "action": "outline",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_list_outliner",
+      "tool": "mc_model_query",
+      "action": "outline",
+      "provider": "anim"
     },
     {
       "legacy": "studio_delete_mesh_elements",
@@ -4065,24 +3925,21 @@
       "action": "fix_z_fighting"
     },
     {
-      "legacy": "anim_measure_model",
-      "tool": "mc_model_measure",
-      "action": "anim_measure_model"
-    },
-    {
       "legacy": "craft_measure_model",
       "tool": "mc_model_measure",
-      "action": "craft_measure_model"
+      "action": "measure",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_measure_model",
+      "tool": "mc_model_measure",
+      "action": "measure",
+      "provider": "anim"
     },
     {
       "legacy": "anim_plan_model",
       "tool": "mc_model_plan",
       "action": "plan_model"
-    },
-    {
-      "legacy": "anim_create_texture",
-      "tool": "mc_texture_create",
-      "action": "anim_create_texture"
     },
     {
       "legacy": "anim_create_textures",
@@ -4105,11 +3962,6 @@
       "action": "ensure_texture"
     },
     {
-      "legacy": "studio_create_texture",
-      "tool": "mc_texture_create",
-      "action": "studio_create_texture"
-    },
-    {
       "legacy": "studio_delete_texture",
       "tool": "mc_texture_create",
       "action": "delete_texture"
@@ -4120,24 +3972,39 @@
       "action": "texture_workflow"
     },
     {
-      "legacy": "anim_apply_texture",
-      "tool": "mc_texture_apply",
-      "action": "anim_apply_texture"
+      "legacy": "studio_create_texture",
+      "tool": "mc_texture_create",
+      "action": "create",
+      "provider": "studio"
     },
     {
-      "legacy": "craft_assign_texture",
-      "tool": "mc_texture_apply",
-      "action": "assign_texture"
-    },
-    {
-      "legacy": "studio_apply_texture",
-      "tool": "mc_texture_apply",
-      "action": "studio_apply_texture"
+      "legacy": "anim_create_texture",
+      "tool": "mc_texture_create",
+      "action": "create",
+      "provider": "anim"
     },
     {
       "legacy": "studio_activate_texture",
       "tool": "mc_texture_apply",
       "action": "activate_texture"
+    },
+    {
+      "legacy": "studio_apply_texture",
+      "tool": "mc_texture_apply",
+      "action": "apply",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_apply_texture",
+      "tool": "mc_texture_apply",
+      "action": "apply",
+      "provider": "anim"
+    },
+    {
+      "legacy": "craft_assign_texture",
+      "tool": "mc_texture_apply",
+      "action": "apply",
+      "provider": "craft"
     },
     {
       "legacy": "anim_detail_cubes",
@@ -4158,11 +4025,6 @@
       "legacy": "anim_paint_texture",
       "tool": "mc_texture_paint",
       "action": "paint_texture"
-    },
-    {
-      "legacy": "anim_resize_texture",
-      "tool": "mc_texture_paint",
-      "action": "anim_resize_texture"
     },
     {
       "legacy": "craft_copy_face_pixels",
@@ -4203,11 +4065,6 @@
       "legacy": "craft_replace_texture_color",
       "tool": "mc_texture_paint",
       "action": "replace_texture_color"
-    },
-    {
-      "legacy": "craft_resize_texture",
-      "tool": "mc_texture_paint",
-      "action": "craft_resize_texture"
     },
     {
       "legacy": "craft_shade_model_base",
@@ -4275,14 +4132,16 @@
       "action": "texture_selection"
     },
     {
-      "legacy": "anim_list_textures",
-      "tool": "mc_texture_query",
-      "action": "anim_list_textures"
+      "legacy": "craft_resize_texture",
+      "tool": "mc_texture_paint",
+      "action": "resize",
+      "provider": "craft"
     },
     {
-      "legacy": "anim_get_texture",
-      "tool": "mc_texture_query",
-      "action": "anim_get_texture"
+      "legacy": "anim_resize_texture",
+      "tool": "mc_texture_paint",
+      "action": "resize",
+      "provider": "anim"
     },
     {
       "legacy": "anim_get_palette",
@@ -4298,11 +4157,6 @@
       "legacy": "craft_get_face_grid",
       "tool": "mc_texture_query",
       "action": "get_face_grid"
-    },
-    {
-      "legacy": "craft_get_texture",
-      "tool": "mc_texture_query",
-      "action": "craft_get_texture"
     },
     {
       "legacy": "craft_get_texture_region",
@@ -4325,19 +4179,40 @@
       "action": "get_uv_map"
     },
     {
+      "legacy": "studio_list_textures",
+      "tool": "mc_texture_query",
+      "action": "list",
+      "provider": "studio"
+    },
+    {
       "legacy": "craft_list_textures",
       "tool": "mc_texture_query",
-      "action": "craft_list_textures"
+      "action": "list",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_list_textures",
+      "tool": "mc_texture_query",
+      "action": "list",
+      "provider": "anim"
     },
     {
       "legacy": "studio_get_texture",
       "tool": "mc_texture_query",
-      "action": "studio_get_texture"
+      "action": "get",
+      "provider": "studio"
     },
     {
-      "legacy": "studio_list_textures",
+      "legacy": "craft_get_texture",
       "tool": "mc_texture_query",
-      "action": "studio_list_textures"
+      "action": "get",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_get_texture",
+      "tool": "mc_texture_query",
+      "action": "get",
+      "provider": "anim"
     },
     {
       "legacy": "anim_set_cube_uv",
@@ -4575,11 +4450,6 @@
       "action": "add_keyframes"
     },
     {
-      "legacy": "anim_create_animation",
-      "tool": "mc_animation_create",
-      "action": "anim_create_animation"
-    },
-    {
       "legacy": "craft_upsert_animation",
       "tool": "mc_animation_create",
       "action": "upsert_animation"
@@ -4595,24 +4465,21 @@
       "action": "script_keyframes"
     },
     {
-      "legacy": "studio_create_animation",
-      "tool": "mc_animation_create",
-      "action": "studio_create_animation"
-    },
-    {
       "legacy": "studio_manage_keyframes",
       "tool": "mc_animation_create",
       "action": "manage_keyframes"
     },
     {
-      "legacy": "anim_remove_animation",
-      "tool": "mc_animation_edit",
-      "action": "remove_animation"
+      "legacy": "studio_create_animation",
+      "tool": "mc_animation_create",
+      "action": "create",
+      "provider": "studio"
     },
     {
-      "legacy": "craft_delete_animation",
-      "tool": "mc_animation_edit",
-      "action": "delete_animation"
+      "legacy": "anim_create_animation",
+      "tool": "mc_animation_create",
+      "action": "create",
+      "provider": "anim"
     },
     {
       "legacy": "studio_animation_copy_paste",
@@ -4645,14 +4512,16 @@
       "action": "geckolib_set_keyframe_easing"
     },
     {
-      "legacy": "anim_list_animations",
-      "tool": "mc_animation_query",
-      "action": "anim_list_animations"
+      "legacy": "anim_remove_animation",
+      "tool": "mc_animation_edit",
+      "action": "remove",
+      "provider": "anim"
     },
     {
-      "legacy": "craft_list_animations",
-      "tool": "mc_animation_query",
-      "action": "craft_list_animations"
+      "legacy": "craft_delete_animation",
+      "tool": "mc_animation_edit",
+      "action": "remove",
+      "provider": "craft"
     },
     {
       "legacy": "studio_geckolib_get_keyframe_easing",
@@ -4660,19 +4529,33 @@
       "action": "geckolib_get_keyframe_easing"
     },
     {
-      "legacy": "anim_preview_animation",
-      "tool": "mc_animation_preview",
-      "action": "anim_preview_animation"
+      "legacy": "craft_list_animations",
+      "tool": "mc_animation_query",
+      "action": "list",
+      "provider": "craft"
     },
     {
-      "legacy": "mc_preview_animation",
-      "tool": "mc_animation_preview",
-      "action": "mc_preview_animation"
+      "legacy": "anim_list_animations",
+      "tool": "mc_animation_query",
+      "action": "list",
+      "provider": "anim"
     },
     {
       "legacy": "mc_visual_animation",
       "tool": "mc_animation_preview",
       "action": "visual_animation"
+    },
+    {
+      "legacy": "mc_preview_animation",
+      "tool": "mc_animation_preview",
+      "action": "preview",
+      "provider": "mc"
+    },
+    {
+      "legacy": "anim_preview_animation",
+      "tool": "mc_animation_preview",
+      "action": "preview",
+      "provider": "anim"
     },
     {
       "legacy": "anim_animate_mechanism",
@@ -4835,24 +4718,9 @@
       "action": "import_texture_set"
     },
     {
-      "legacy": "anim_export_model",
-      "tool": "mc_export_model",
-      "action": "anim_export_model"
-    },
-    {
       "legacy": "anim_export_project",
       "tool": "mc_export_model",
       "action": "export_project"
-    },
-    {
-      "legacy": "craft_export_model",
-      "tool": "mc_export_model",
-      "action": "craft_export_model"
-    },
-    {
-      "legacy": "studio_export_model",
-      "tool": "mc_export_model",
-      "action": "studio_export_model"
     },
     {
       "legacy": "mc_export_bbmodel",
@@ -4878,6 +4746,24 @@
       "legacy": "studio_geckolib_export_display",
       "tool": "mc_export_model",
       "action": "geckolib_export_display"
+    },
+    {
+      "legacy": "studio_export_model",
+      "tool": "mc_export_model",
+      "action": "export",
+      "provider": "studio"
+    },
+    {
+      "legacy": "craft_export_model",
+      "tool": "mc_export_model",
+      "action": "export",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_export_model",
+      "tool": "mc_export_model",
+      "action": "export",
+      "provider": "anim"
     },
     {
       "legacy": "studio_geckolib_export_animations",
@@ -4955,11 +4841,6 @@
       "action": "geckolib_validate_model"
     },
     {
-      "legacy": "anim_check_model",
-      "tool": "mc_review_model",
-      "action": "anim_check_model"
-    },
-    {
       "legacy": "anim_inspect_model",
       "tool": "mc_review_model",
       "action": "inspect_model"
@@ -4977,7 +4858,14 @@
     {
       "legacy": "craft_check_model",
       "tool": "mc_review_model",
-      "action": "craft_check_model"
+      "action": "check",
+      "provider": "craft"
+    },
+    {
+      "legacy": "anim_check_model",
+      "tool": "mc_review_model",
+      "action": "check",
+      "provider": "anim"
     },
     {
       "legacy": "anim_analyze_animation",
@@ -5033,11 +4921,6 @@
       "legacy": "anim_screenshot_views",
       "tool": "mc_review_visual",
       "action": "screenshot_views"
-    },
-    {
-      "legacy": "anim_set_camera_angle",
-      "tool": "mc_review_visual",
-      "action": "anim_set_camera_angle"
     },
     {
       "legacy": "craft_analyze_view_silhouette",
@@ -5102,52 +4985,19 @@
     {
       "legacy": "studio_set_camera_angle",
       "tool": "mc_review_visual",
-      "action": "studio_set_camera_angle"
+      "action": "camera",
+      "provider": "studio"
+    },
+    {
+      "legacy": "anim_set_camera_angle",
+      "tool": "mc_review_visual",
+      "action": "camera",
+      "provider": "anim"
     },
     {
       "legacy": "mc_server_preflight",
       "tool": "mc_server_preflight",
       "action": "server_preflight"
-    },
-    {
-      "legacy": "mc_create_project",
-      "tool": "mc_project_create",
-      "action": "create"
-    },
-    {
-      "legacy": "anim_new_project",
-      "tool": "mc_project_create",
-      "action": "create"
-    },
-    {
-      "legacy": "craft_create_project",
-      "tool": "mc_project_create",
-      "action": "create"
-    },
-    {
-      "legacy": "studio_create_project",
-      "tool": "mc_project_create",
-      "action": "create"
-    },
-    {
-      "legacy": "anim_save_project",
-      "tool": "mc_project_save",
-      "action": "save"
-    },
-    {
-      "legacy": "craft_save_project",
-      "tool": "mc_project_save",
-      "action": "save"
-    },
-    {
-      "legacy": "anim_set_project_meta",
-      "tool": "mc_project_manage",
-      "action": "set_project_meta"
-    },
-    {
-      "legacy": "craft_set_project_meta",
-      "tool": "mc_project_manage",
-      "action": "set_project_meta"
     }
   ],
   "unmappedLegacy": []

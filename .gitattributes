@@ -9,3 +9,6 @@
 # the pinned upstream sources recorded in upstream-lock.json on every OS.
 vendor/** text eol=lf
 vendor/ysmparser/*.wasm binary
+
+*.sh text eol=lf
+*.command text eol=lf

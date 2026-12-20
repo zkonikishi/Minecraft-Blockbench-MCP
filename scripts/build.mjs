@@ -26,6 +26,9 @@ const banner='/*! Minecraft Blockbench MCP | AGPL-3.0-only\n'
  +' * See THIRD_PARTY_NOTICES.md: https://github.com/zkonikishi/Minecraft-Blockbench-MCP */';
 await build({...bundleOptions(),entryPoints:[resolve(root,'src/main.ts')],format:'iife',outfile:file,
   banner:{js:banner}});
+// The desktop plugin and the offline file inspector share one validator.
+await build({entryPoints:[resolve(root,'src/engine-audit.ts')],bundle:true,format:'esm',platform:'node',
+  target:'node22',outfile:resolve(output,'engine-audit.mjs')});
 writeFileSync(resolve(output,'bedrock-animation.mjs'),await bedrockBundle());
 for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])writeFileSync(resolve(output,name),readFileSync(resolve(root,name)));
 const licenses=resolve(output,'licenses');mkdirSync(licenses,{recursive:true});

@@ -1,0 +1,37 @@
+{
+  "source": "2.0.0 docs/reports/token-benchmark.json",
+  "count": 319,
+  "schema": 86981,
+  "steps": [
+    {
+      "requestTokens": 24,
+      "responseTokens": 32,
+      "isError": false
+    },
+    {
+      "requestTokens": 86,
+      "responseTokens": 44,
+      "isError": false
+    },
+    {
+      "requestTokens": 21,
+      "responseTokens": 37,
+      "isError": false
+    },
+    {
+      "requestTokens": 18,
+      "responseTokens": 27,
+      "isError": false
+    },
+    {
+      "requestTokens": 13,
+      "responseTokens": 147,
+      "isError": false
+    },
+    {
+      "requestTokens": 15,
+      "responseTokens": 80,
+      "isError": false
+    }
+  ]
+}

@@ -52,12 +52,12 @@ export function creatureTools():ToolDefinition[] {
     zodTool('mc_modelengine_features','Inspect implemented ModelEngine features versus reference-only and unverified Dev capabilities.',z.object({}).strict(),()=>MODELENGINE_CAPABILITIES,{annotations:{readOnlyHint:true}}),
     zodTool('mc_engine_profile','BetterModel / ModelEngine feature profiles, differences and authoritative references.',z.object({target:targetSchema}).strict(),({target})=>target==='both'?ENGINE_PROFILES:ENGINE_PROFILES[target as keyof typeof ENGINE_PROFILES]),
     zodTool('mc_get_workflow','Start here: workflow for a complex Minecraft creature using all three integrated tool families.',z.object({}).strict(),()=>({
-      sequence:['mc_create_project','anim_plan_model (optional guided build; anim_get_guide for examples)','mc_scaffold_creature (optional blockout)','craft_apply_geometry_batch / studio_* refinement','craft_ensure_texture','craft_pack_box_uv','craft_get_uv_layout','craft_paint_face_grid / anim_texture tools','mc_create_animation_set (empty slots)','anim_add_keyframes / craft_upsert_animation / studio animation tools','craft_capture_views','mc_quality_pass','mc_audit_model','mc_export_bbmodel'],
+      sequence:['mc_project_create.create','mc_model_plan.plan_model (optional guided build; mc_workflow.guide for examples)','mc_rig_scaffold.scaffold_creature (optional blockout)','mc_model_batch.apply_geometry_batch / mc_model_edit refinement','mc_texture_create.ensure_texture','mc_uv_optimize.pack_box_uv','mc_texture_query.get_uv_layout','mc_texture_paint.paint_face_grid / mc_texture_paint','mc_animation_create.create_animation_set (empty slots)','mc_animation_create.add_keyframes / mc_animation_create.upsert_animation / studio animation tools','mc_review_visual.capture_views','mc_validate_project.quality_pass','mc_validate_project.audit_model','mc_export_model.export_bbmodel'],
       rules:['Use Generic/free and north (-Z) facing cubes for the shared engine baseline.','Animate bones, not individual cubes or the primary hitbox.','Keep a separate engine variant for custom tags, effects and advanced interpolation.','Use UUIDs returned by tools; imported names may be renamed for uniqueness.','Default slots are placeholders; add and preview actual keyframes.','Exports are editable .bbmodel files with embedded textures; game AI and combat skills remain server-side.'],sources:ENGINE_SOURCES})),
     zodTool('mc_create_project','Create a new Generic .bbmodel tab for BetterModel and/or ModelEngine; preserves existing tabs.',z.object({name:idSchema,target:targetSchema,texture_size:z.number().int().min(16).max(2048).default(128)}).strict(),({name,target,texture_size})=>{
       const result=createProject({format:'free',name,uv_mode:'face',texture_width:texture_size,texture_height:texture_size});
       G().Project.model_identifier=name;
-      return {result,target,format:'free',next:'mc_scaffold_creature'};
+      return {result,target,format:'free',next:'mc_rig_scaffold.scaffold_creature'};
     },{projectChange:true}),
     zodTool('mc_scaffold_creature','Build an editable biped, quadruped or winged dragon blockout; no finished artwork or animation is implied.',z.object({archetype:z.enum(['biped','quadruped','dragon']),scale:z.number().positive().max(16).default(1),hitbox:z.boolean().default(true)}).strict(),({archetype,scale,hitbox})=>{
       if(G().Format?.id!=='free')throw new Error('Create a Generic/free project first');
@@ -81,7 +81,7 @@ export function creatureTools():ToolDefinition[] {
           G().Undo.initEdit({animations:[a]});a.override=true;G().Undo.finishEdit(`Minecraft ${name} override`);
         }
       }
-      return {created,preserved,emptySlots:true,next:'Author bone keyframes with anim_add_keyframes or craft_upsert_animation. Combat clips need server triggers.'};
+      return {created,preserved,emptySlots:true,next:'Author bone keyframes with mc_animation_create.add_keyframes or mc_animation_create.upsert_animation. Combat clips need server triggers.'};
     }),
     zodTool('mc_set_bone_behavior','Set a Wiki-documented bone tag, including segment/tail, attachments and player limbs. Preserves UUID and checks geometry; no server-side execution.',z.object({target:z.enum(['bettermodel','modelengine']),bone:z.string().min(1),behavior:behaviorSchema,name:idSchema.optional(),limb_type:limbSchema.optional()}).strict(),({target,bone,behavior,name,limb_type})=>{
       const matches=(G().Group?.all||[]).filter((g:any)=>g.uuid===bone||g.name===bone);

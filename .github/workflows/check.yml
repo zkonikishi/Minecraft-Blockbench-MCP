@@ -44,6 +44,8 @@ jobs:
       - run: node scripts/stage-release.mjs "${{ runner.temp }}/mcp-release-stage"
       - run: npm ci --omit=dev --ignore-scripts --prefix "${{ runner.temp }}/mcp-release-stage"
       - run: node scripts/verify-release.mjs "${{ runner.temp }}/mcp-release-stage"
+      - name: Verify native manager, locale and offline install
+        run: node tests/platform-acceptance.mjs "${{ runner.temp }}/mcp-release-stage"
       - uses: actions/upload-artifact@v4
         with:
           name: minecraft-blockbench-mcp-${{ matrix.os }}-node${{ matrix.node }}

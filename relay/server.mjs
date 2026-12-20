@@ -1,10 +1,10 @@
-import {buildProfile, profileForPath, catalogTool} from './tool-catalog.mjs';
+import {language,categoryLabel,searchRank,descriptionFor} from './locale.mjs';
 import {ysmTools, callYsm, inboxTool} from './ysm-tools.mjs';
 import {preflightTool, serverLink} from './server-link.mjs';
 import {
-  buildV2Tools, availableActions, actionMeta, chooseTarget, legacyToEnvelope, failureEnvelope,
-  mcpResult, permissionsForLegacy, hasPermissions, LEGACY_COVERAGE, PUBLIC_TOOL_NAMES, V2_CATEGORIES,
-  DETAIL_LEVELS, selectFields, extractChanges, API_VERSION, internalTarget,
+  buildV2Tools, availableActions, toolSpec, actionMeta, chooseTarget, handlerToEnvelope, failureEnvelope,
+  mcpResult, handlerPermissions, hasPermissions, PUBLIC_TOOL_NAMES, V2_CATEGORIES,
+  DETAIL_LEVELS, selectFields, extractChanges, API_VERSION,
 } from './api-v2.mjs';
 import {packageVariants, validateHandoff, feedbackFromReceipt} from './server-tools.mjs';
 import {
@@ -20,7 +20,6 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema, ListToolsResultSchema, CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import Ajv from 'ajv';
 
-const KNOWN_LEGACY_NAMES = new Set(LEGACY_COVERAGE.map(row => row.legacy));
 const ALL_PERMISSIONS = [...PERMISSION_LEVELS];
 const fail = (message, code, extra = {}) => ({isError: true, code, content: [{type: 'text', text: message}], ...extra});
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,6 +48,7 @@ function editorStatus(editor, calls) {
 /** A loopback MCP endpoint shared by the desktop and Web plugin. */
 export async function startRelay(options = {}) {
   const token = options.token;
+  const lang = language(options.lang ?? process.env.MINECRAFT_BLOCKBENCH_LANG ?? 'zh');
   const port = options.port ?? 39800;
   const requestTimeout = positive(options.requestTimeout ?? 120000, 120000, 3600000);
   const pluginFile = options.pluginFile;
@@ -113,7 +113,7 @@ export async function startRelay(options = {}) {
   const trustedOrigin = origin => !origin || origins.has(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(?::\d+)?$/.test(origin);
   const inbox = process.env.BLOCKBENCH_YSM_INBOX;
   const link = serverMcpRoot ? serverLink(serverMcpRoot) : null;
-  const localTools = [catalogTool, ...ysmTools, ...(inbox ? [inboxTool] : []), ...(link ? [preflightTool] : [])];
+  const localTools = [...ysmTools, ...(inbox ? [inboxTool] : []), ...(link ? [preflightTool] : [])];
   const editors = new Map();
   const editorSockets = new Map();
   const calls = new Map();
@@ -124,7 +124,6 @@ export async function startRelay(options = {}) {
   let lastAuthFailureAt = null;
   let closing = false;
   const stats = {authFailures: 0, requests: 0, timeouts: 0, cancels: 0, lockConflicts: 0, queueRejections: 0};
-  const legacyInventoryCache = new Map();
   const v2InventoryCache = new Map();
   const ajv = new Ajv({strict: false, allErrors: true, validateFormats: false});
   const validators = new WeakMap();
@@ -132,11 +131,10 @@ export async function startRelay(options = {}) {
 
   const invalidate = () => {
     inventoryVersion++;
-    legacyInventoryCache.clear();
     v2InventoryCache.clear();
   };
 
-  const activeLegacyTools = editorId => {
+  const activeHandlers = editorId => {
     const map = new Map(localTools.map(tool => [tool.name, tool]));
     for (const editor of editors.values()) {
       if (!editor.compatibility.compatible || !editor.ws || editor.ws.readyState !== WebSocket.OPEN) continue;
@@ -148,19 +146,10 @@ export async function startRelay(options = {}) {
 
   const permissionSignature = permissions => [...new Set(permissions)].sort().join(',');
 
-  const legacyInventory = (profile, permissions) => {
-    const key = `${profile}|${inventoryVersion}|${permissionSignature(permissions)}`;
-    if (legacyInventoryCache.has(key)) return legacyInventoryCache.get(key);
-    const allowed = activeLegacyTools().filter(tool => hasPermissions(permissions, permissionsForLegacy(tool.name, tool)));
-    const inventory = buildProfile(allowed, profile);
-    legacyInventoryCache.set(key, inventory);
-    return inventory;
-  };
-
   const v2Inventory = (permissions, editorId) => {
     const scope = editorId === undefined ? '*' : editors.has(editorId) ? editorId : '?';
     const key = `${scope}|${inventoryVersion}|${permissionSignature(permissions)}`;
-    if (!v2InventoryCache.has(key)) v2InventoryCache.set(key, buildV2Tools(activeLegacyTools(editorId), permissions));
+    if (!v2InventoryCache.has(key)) v2InventoryCache.set(key, buildV2Tools(activeHandlers(editorId), permissions, lang));
     return v2InventoryCache.get(key);
   };
 
@@ -196,7 +185,7 @@ export async function startRelay(options = {}) {
     return {
       id: editor.id,
       status,
-      mode: editor.mode ?? null,
+      mode: editor.mode ?? null, blockbenchVersion: editor.blockbenchVersion ?? null,
       compatible: comp.compatible,
       relayVersion: VERSION,
       relayProtocol: PROTOCOL_VERSION,
@@ -251,7 +240,7 @@ export async function startRelay(options = {}) {
     if (snapshots.length === 1) {
       const only = snapshots[0];
       Object.assign(data, {
-        editorId: only.id, pluginVersion: only.pluginVersion, pluginProtocol: only.pluginProtocol, relayProtocol: only.relayProtocol,
+        editorId: only.id, blockbenchVersion: only.blockbenchVersion, pluginVersion: only.pluginVersion, pluginProtocol: only.pluginProtocol, relayProtocol: only.relayProtocol,
         project: only.project, mode: only.mode,
       });
       if (only.suggestion) data.suggestion = only.suggestion;
@@ -277,20 +266,20 @@ export async function startRelay(options = {}) {
     const brief = bool(args.brief, false);
     const offset = nonNegative(args.offset, 0);
     const limit = positive(args.limit, 25, 100);
-    const specs = activeLegacyTools(ctx.editor);
+    const specs = activeHandlers(ctx.editor);
     const tools = v2Inventory(ctx.permissions, ctx.editor);
     if (catalogAction === 'list') {
-      if (!checkKeys(args, ['category', 'query', 'offset', 'limit', 'brief'])) return {env: failureEnvelope('INVALID_ARGUMENTS', 'Invalid catalog filter')};
+      if (!checkKeys(args, ['category', 'query', 'offset', 'limit', 'brief', 'lang'])) return {env: failureEnvelope('INVALID_ARGUMENTS', 'Invalid catalog filter')};
       if (args.query !== undefined && (typeof args.query !== 'string' || !args.query.trim() || args.query.length > 100)) {
         return {env: failureEnvelope('INVALID_ARGUMENTS', 'Invalid catalog query')};
       }
       const query = args.query?.trim().toLowerCase();
       const cats = V2_CATEGORIES.map(c => {
         const present = tools.filter(t => c.tools.includes(t.name));
-        return {id: c.id, label: c.label, title: c.title, count: present.length, tools: present.map(t => t.name)};
+        return {id: c.id, label: categoryLabel(c,args.lang??lang), title: c.title, count: present.length, tools: present.map(t => t.name)};
       });
       if (args.category === undefined && query === undefined) {
-        if (!checkKeys(args, ['brief'])) {
+        if (!checkKeys(args, ['brief','lang'])) {
           return {env: failureEnvelope('INVALID_ARGUMENTS', 'Use category/query with offset and limit')};
         }
         return {env: null, data: {apiVersion: API_VERSION, total: tools.length, categories: brief ? cats.map(c => ({id: c.id, count: c.count})) : cats}};
@@ -298,7 +287,7 @@ export async function startRelay(options = {}) {
       if (args.category !== undefined && !V2_CATEGORIES.some(c => c.id === args.category)) {
         return {env: failureEnvelope('INVALID_ARGUMENTS', 'Unknown category')};
       }
-      let filtered = tools;
+      let filtered = args.lang ? tools.map(t => ({...t, description:descriptionFor(t.name, toolSpec(t.name).description,args.lang)})) : tools;
       if (args.category !== undefined) {
         const cat = V2_CATEGORIES.find(c => c.id === args.category);
         filtered = filtered.filter(t => cat.tools.includes(t.name));
@@ -307,7 +296,7 @@ export async function startRelay(options = {}) {
         const catFor = name => V2_CATEGORIES.find(c => c.tools.includes(name));
         filtered = filtered.filter(t => {
           const cat = catFor(t.name);
-          return `${t.name} ${t.description} ${cat?.label ?? ''} ${cat?.title ?? ''}`.toLowerCase().includes(query);
+          return `${t.name} ${t.description} ${cat?.label ?? ''} ${cat?categoryLabel(cat,args.lang??lang):''} ${cat?.title ?? ''}`.toLowerCase().includes(query);
         });
       }
       const page = filtered.slice(offset, offset + limit);
@@ -316,6 +305,23 @@ export async function startRelay(options = {}) {
     }
     if (catalogAction === 'actions') {
       if (!checkKeys(args, ['tool', 'query', 'offset', 'limit', 'brief'])) return {env: failureEnvelope('INVALID_ARGUMENTS', 'Invalid actions filter')};
+      if (args.tool === undefined) {
+        if (typeof args.query !== 'string' || !args.query.trim() || args.query.length > 100)
+          return {env:failureEnvelope('INVALID_ARGUMENTS','Provide a tool or an action query')};
+        const query=args.query.trim().toLowerCase(), rows=[];
+        const inventory = new Set(specs.map(t=>t.name));
+        for (const tool of tools) {
+          for (const action of availableActions(tool.name,specs,ctx.permissions)) {
+            const targets=(action.targets??[]).filter(t=>inventory.has(t));
+            const rank=searchRank(tool.name,action.name,targets,query);
+            if (rank) rows.push({rank,tool:tool.name,action:action.name,permission:action.permission});
+          }
+        }
+        rows.sort((a,b)=>b.rank-a.rank);
+        return {env:null,data:{total:rows.length,offset,nextOffset:offset+limit<rows.length?offset+limit:null,
+          actions:rows.slice(offset,offset+limit).map(({tool,action,permission})=>
+            brief?tool+'.'+action:{tool,action,permission})}};
+      }
       if (typeof args.tool !== 'string' || !args.tool) return {env: failureEnvelope('INVALID_ARGUMENTS', 'actions requires tool')};
       const all = availableActions(args.tool, specs, ctx.permissions);
       if (!all.length && !PUBLIC_TOOL_NAMES.includes(args.tool)) return {env: failureEnvelope('UNKNOWN_TOOL', 'Unknown public tool: ' + args.tool)};
@@ -351,26 +357,12 @@ export async function startRelay(options = {}) {
       return {env: null, data: {tool: args.tool, description: base.description, actions: names,
         ...(brief ? {} : {details: all.map(a => ({name: a.name, description: a.description, permission: a.permission}))})}};
     }
-    if (catalogAction === 'legacy') {
-      if (!checkKeys(args, ['legacy', 'tool', 'action', 'offset', 'limit', 'brief'])) {
-        return {env: failureEnvelope('INVALID_ARGUMENTS', 'Unknown mapping filter')};
-      }
-      const legacy = typeof args.legacy === 'string' ? args.legacy.toLowerCase() : '';
-      const tool = typeof args.tool === 'string' ? args.tool : '';
-      const action = typeof args.action === 'string' ? args.action : '';
-      const rows = LEGACY_COVERAGE.filter(r => (!legacy || r.legacy.toLowerCase().includes(legacy)) &&
-        (!tool || r.tool === tool) && (!action || r.action === action));
-      const page = rows.slice(offset, offset + limit).map(r => brief ? r.legacy : r);
-      return {env: null, data: {total: rows.length, offset, nextOffset: offset + limit < rows.length ? offset + limit : null, rows: page}};
-    }
     if (catalogAction === 'coverage') {
       if (!checkKeys(args, ['brief'])) return {env: failureEnvelope('INVALID_ARGUMENTS', 'coverage takes no arguments')};
       const present = new Set(specs.map(t => t.name));
       return {env: null, data: {
         declaredPublicTools: V2_CATEGORIES.reduce((n, c) => n + c.tools.length, 0),
-        legacyMapped: LEGACY_COVERAGE.length,
-        legacyMappingUnique: new Set(LEGACY_COVERAGE.map(r => r.legacy)).size,
-        legacyAvailable: LEGACY_COVERAGE.filter(r => present.has(r.legacy)).length,
+        currentActions: tools.reduce((n,t) => n + availableActions(t.name, present, ctx.permissions).length, 0),
         categories: V2_CATEGORIES.map(c => ({id: c.id, tools: c.tools.length})),
         currentPublicTools: tools.length, inventoryVersion, apiVersion: API_VERSION, protocolVersion: PROTOCOL_VERSION,
       }};
@@ -387,7 +379,7 @@ export async function startRelay(options = {}) {
     }
     const stopOnError = bool(args.stopOnError, true);
     const publicNow = new Set(v2Inventory(ctx.permissions).map(tool => tool.name));
-    const specsNow = activeLegacyTools();
+    const specsNow = activeHandlers();
     // Bind editor-backed steps before the first write. A reconnect with
     // the same editor id is a different socket, not a safe continuation.
     const bindings = new Map();
@@ -416,7 +408,7 @@ export async function startRelay(options = {}) {
       }
       if (step.tool === 'mc_workflow' && step.action === 'pipeline') return reject('NESTED_PIPELINE', 'Nested pipelines are not allowed', {step: i});
       const selected = actions.find(a => a.name === step.action);
-      const needsEditor = step.tool === 'mc_server_package' || selected.internal ||
+      const needsEditor = step.tool === 'mc_server_package' ||
         selected.targets?.some(name => !localNames.has(name));
       if (needsEditor) {
         const {editor, failure} = selectEditor({editor: step.editor ?? ctx.editor});
@@ -533,8 +525,8 @@ export async function startRelay(options = {}) {
     }
     if (tool === 'mc_server_package') {
       if (!checkKeys(args, [])) return invalid('server_package accepts no arguments; it packages the connected editor export');
-      const result = await invokeLegacy('full', 'mc_export_engine_variants', {brief: false}, ctx);
-      if (result.isError) return legacyToEnvelope(result, {tool, action, detail, fields, durationMs: Date.now() - started});
+      const result = await invokeHandler('mc_export_engine_variants', {brief: false}, ctx);
+      if (result.isError) return handlerToEnvelope(result, {tool, action, detail, fields, durationMs: Date.now() - started});
       let exported;
       try { exported = JSON.parse(result.content?.find(part => part.type === 'text')?.text); }
       catch { return failureEnvelope('INVALID_EDITOR_RESPONSE', 'Editor export did not return JSON'); }
@@ -752,14 +744,14 @@ export async function startRelay(options = {}) {
       if (circuit.probeInFlight) return fail('Editor circuit is half-open; wait for the probe call to finish.', 'CIRCUIT_OPEN');
       probe = true;
     }
-    const spec = editor.toolMap.get(name) ?? activeLegacyTools().find(tool => tool.name === name);
+    const spec = editor.toolMap.get(name) ?? activeHandlers().find(tool => tool.name === name);
     if (!spec || !editor.toolMap.has(name)) {
       return fail(`Action unavailable: editor ${editor.id} does not provide ${name}`, 'ACTION_UNAVAILABLE');
     }
-    if (!hasPermissions(ctx.permissions ?? [], permissionsForLegacy(name, spec))) return fail('Permission denied for ' + name, 'PERMISSION_DENIED');
+    if (!hasPermissions(ctx.permissions ?? [], handlerPermissions(name, spec))) return fail('Permission denied for ' + name, 'PERMISSION_DENIED');
     if (calls.size >= maxPending) { stats.queueRejections++; return fail('Too many outstanding requests', 'QUEUE_FULL'); }
     if (ctx.signal?.aborted) { return fail('Request cancelled before execution.', 'CANCELLED'); }
-    const need = permissionsForLegacy(name, spec);
+    const need = handlerPermissions(name, spec);
     const mutating = need.includes('edit') || need.includes('advanced');
     const id = randomUUID();
     const projectKey = editor.project?.uuid ?? editor.project?.name ?? 'untitled';
@@ -814,33 +806,19 @@ export async function startRelay(options = {}) {
     });
   }
 
-  // ---- Legacy and v2 dispatch ---------------------------------------------
+  // ---- Private handler dispatch ---------------------------------------------
   function selectTargetSpec(name) {
-    return activeLegacyTools().find(tool => tool.name === name) ?? null;
+    return activeHandlers().find(tool => tool.name === name) ?? null;
   }
 
-  async function invokeLegacy(profile, name, raw, ctx) {
-    const inv = legacyInventory(profile, ctx.permissions ?? ['read']);
-    if (!inv.names.has(name)) {
-      if (profile !== 'full') return fail('Not in this profile. Use /mcp for the v2 catalogue or /mcp/legacy for the full legacy catalogue.', 'NOT_IN_PROFILE');
-      const anySpec = selectTargetSpec(name);
-      if (!anySpec) {
-        if (KNOWN_LEGACY_NAMES.has(name)) return fail('Blockbench disconnected. Load the plugin, then Tools → Connect Minecraft MCP.', 'EDITOR_DISCONNECTED');
-        return fail(`Unknown tool: ${name}`, 'UNKNOWN_TOOL');
-      }
-      if (!hasPermissions(ctx.permissions ?? [], permissionsForLegacy(name, anySpec))) return fail('Permission denied for ' + name, 'PERMISSION_DENIED');
-      return fail(`Tool unavailable: ${name}`, 'ACTION_UNAVAILABLE');
-    }
-    let args;
-    try { args = inv.defaults(name, raw ?? {}); } catch (error) { return fail(error?.message ?? String(error), 'INVALID_ARGUMENTS'); }
-    if (name === catalogTool.name) {
-      try { return {content: [{type: 'text', text: JSON.stringify(inv.lookup(args))}]}; }
-      catch (error) { return fail(error?.message ?? String(error), 'INVALID_ARGUMENTS'); }
-    }
+  async function invokeHandler(name, args, ctx) {
+    const spec = activeHandlers(ctx.editor).find(t => t.name === name);
+    if (!spec) return fail('Handler unavailable: ' + name, 'ACTION_UNAVAILABLE');
+    if (!hasPermissions(ctx.permissions ?? [], handlerPermissions(name, spec))) return fail('Permission denied for ' + name, 'PERMISSION_DENIED');
     if (name === preflightTool.name && link) {
       const exporter = selectTargetSpec('mc_export_engine_variants');
       const preview = exporter?.inputSchema?.properties?.brief?.type === 'boolean'
-        ? () => invokeLegacy('full', exporter.name, {brief: true, remap_uv: true}, {...ctx, permissions: ALL_PERMISSIONS, internal: true})
+        ? () => invokeHandler(exporter.name, {brief: true, remap_uv: true}, {...ctx, permissions: ALL_PERMISSIONS, internal: true})
         : null;
       return link.call(args ?? {}, preview);
     }
@@ -882,53 +860,40 @@ export async function startRelay(options = {}) {
     }
     const action = actionMeta(name, rawArgs.action);
     if (!action) return makeFailure('UNKNOWN_ACTION', `Unknown action: ${name}.${rawArgs.action}`);
-    const actions = availableActions(name, activeLegacyTools(), permissions);
+    const actions = availableActions(name, activeHandlers(), permissions);
     const allowedAction = actions.find(item => item.name === rawArgs.action);
-    if (allowedAction) {
-      if (allowedAction.builtin) {
-        if (name === 'mc_workflow' && rawArgs.action === 'pipeline') {
-          const result = await handlePipeline(args, ctx, detail, fields, started);
-          if (result.env) return mcpResult(result.env, result.images ?? []);
-        }
-        if (['mc_server_package', 'mc_server_validate', 'mc_server_feedback'].includes(name)) {
-          return mcpResult(await handleServerBuiltin(name, rawArgs.action, args, ctx, detail, fields, started));
-        }
-        const result = catalogBuiltin(name, rawArgs.action, args, ctx, detail, ctx.editor);
-        if (result.env) return mcpResult(result.env);
-        let data = result.data;
-        if (detail === 'minimal' && !fields?.length) data = {status: data.status, ...(data.apiVersion ? {apiVersion: data.apiVersion} : {}), ...(data.total !== undefined ? {total: data.total} : {})};
-        if (fields) data = selectFields(data, fields);
-        const env = {ok: true, code: 'OK', data, runtimeVerified: false};
-        if (detail === 'debug') env.debug = {tool: name, action: rawArgs.action, durationMs: Date.now() - started, apiVersion: API_VERSION};
-        return mcpResult(env);
+    if (allowedAction?.builtin) {
+      if (name === 'mc_workflow' && rawArgs.action === 'pipeline') {
+        const result = await handlePipeline(args, ctx, detail, fields, started);
+        if (result.env) return mcpResult(result.env, result.images ?? []);
       }
-      if (allowedAction.internal) {
-        const target = internalTarget(action);
-        if (!target) return makeFailure('NOT_IMPLEMENTED', 'Internal action is not implemented');
-        const spec = selectTargetSpec(target);
-        if (!spec) return makeFailure('NOT_IMPLEMENTED', 'This editor build does not provide the internal ' + allowedAction.internal + ' capability');
-        const subCtx = {...ctx, tool: name, action: rawArgs.action, detail, timeoutMs: timeouts.heavy, tier: 'heavy'};
-        const result = await invokeLegacy('full', target, args, {...subCtx, permissions: ALL_PERMISSIONS});
-        const env = legacyToEnvelope(result, {tool: name, action: rawArgs.action, target, detail, fields, durationMs: Date.now() - started});
-        const images = (result.content ?? []).filter(part => part.type !== 'text');
-        return mcpResult(env, images);
+      if (['mc_server_package', 'mc_server_validate', 'mc_server_feedback'].includes(name)) {
+        return mcpResult(await handleServerBuiltin(name, rawArgs.action, args, ctx, detail, fields, started));
       }
+      const result = catalogBuiltin(name, rawArgs.action, args, ctx, detail, ctx.editor);
+      if (result.env) return mcpResult(result.env);
+      let data = result.data;
+      if (detail === 'minimal' && !fields?.length) data = {status: data.status, ...(data.apiVersion ? {apiVersion: data.apiVersion} : {}), ...(data.total !== undefined ? {total: data.total} : {})};
+      if (fields) data = selectFields(data, fields);
+      const env = {ok: true, code: 'OK', data, runtimeVerified: false};
+      if (detail === 'debug') env.debug = {tool: name, action: rawArgs.action, durationMs: Date.now() - started, apiVersion: API_VERSION};
+      return mcpResult(env);
     }
-    const targetAvailable = action.targets?.some(target => tools.some(t => t.name === name) && selectTargetSpec(target));
     if (!allowedAction) {
+      const targetAvailable = action.targets.some(selectTargetSpec);
       if (!targetAvailable) return makeFailure('ACTION_UNAVAILABLE', `Action is not available in the connected editor: ${name}.${rawArgs.action}`);
       return makeFailure('PERMISSION_DENIED', 'Permission denied for action ' + name + '.' + rawArgs.action);
     }
-    const specs = activeLegacyTools(ctx.editor);
+    const specs = activeHandlers(ctx.editor);
     if (ctx.editor !== undefined && !action.targets?.some(name => specs.some(s => s.name === name))) {
       const selected = selectEditor(ctx);
-      if (selected.failure) return mcpResult(legacyToEnvelope(selected.failure));
+      if (selected.failure) return mcpResult(handlerToEnvelope(selected.failure));
       if (!selected.editor.compatibility.compatible) return makeFailure('VERSION_MISMATCH', selected.editor.compatibility.suggestion);
       return makeFailure('ACTION_UNAVAILABLE', 'Action is not available in the selected window');
     }
     let target;
     if (action.unified) {
-      target = chooseTarget(action, args, specs);
+      target = chooseTarget(action, args, specs, (spec,clean) => validateActionArgs(spec.name,spec,clean).ok);
       if (!target) return makeFailure('INVALID_ARGUMENTS', `Arguments do not match any provider for ${name}.${rawArgs.action}; try args.provider`);
     } else target = action.targets?.[0];
     const targetSpec = specs.find(spec => spec.name === target);
@@ -945,13 +910,13 @@ export async function startRelay(options = {}) {
       return mcpResult(env);
     }
     const toolCategory = V2_CATEGORIES.find(category => category.tools.includes(name))?.id;
-    const heavy = ['io', 'server', 'ysm'].includes(toolCategory) || name === 'mc_model_batch' || rawArgs.action === 'optimize' || rawArgs.action === 'transition';
+    const heavy = Boolean(action.internal) || ['io', 'server', 'ysm'].includes(toolCategory) || name === 'mc_model_batch';
     const tierName = heavy ? 'heavy' : (allowedAction.permission?.includes('edit') ? 'edit' : 'read');
     const subCtx = {...ctx, tool: name, action: rawArgs.action, detail, tier: tierName, timeoutMs: timeouts[tierName]};
     const warnings = [];
     if (selectEditor(subCtx).editor && !selectEditor(subCtx).editor.heartbeatEnabled) warnings.push('editor_responsiveness_unverified');
-    const result = await invokeLegacy('full', target, callArgs, subCtx);
-    let env = legacyToEnvelope(result, {tool: name, action: rawArgs.action, target, detail, fields, durationMs: Date.now() - started, extraWarnings: warnings});
+    const result = await invokeHandler(target, callArgs, subCtx);
+    let env = handlerToEnvelope(result, {tool: name, action: rawArgs.action, target, detail, fields, durationMs: Date.now() - started, extraWarnings: warnings});
     const images = (result.content ?? []).filter(part => part.type !== 'text');
     return mcpResult(env, images);
   }
@@ -961,30 +926,23 @@ export async function startRelay(options = {}) {
     const url = new URL(rawUrl ?? '/', 'http://127.0.0.1');
     const pathname = url.pathname;
     const editor = typeof url.searchParams.get('editor') === 'string' && url.searchParams.get('editor') ? url.searchParams.get('editor').slice(0, 64) : undefined;
-    if (pathname === '/mcp' || pathname === '/mcp/v2') return {kind: 'v2', profile: 'v2', key: 'v2', editor};
-    if (pathname === '/mcp/legacy') return {kind: 'legacy', profile: 'full', key: 'legacy', editor};
-    const profile = profileForPath(pathname);
-    if (profile) return {kind: 'legacy', profile, key: profile, editor};
+    if (pathname === '/mcp' || pathname === '/mcp/v2') return {editor};
     return null;
   }
 
   function makeMcpServer(session) {
     const server = new Server({name: 'minecraft-blockbench-mcp', version: VERSION}, {capabilities: {tools: {}}});
     server.setRequestHandler(ListToolsRequestSchema, async () => {
-      if (session.kind === 'v2') return {tools: v2Inventory(session.permissions, session.editor)};
-      return {tools: legacyInventory(session.profile, session.permissions).tools};
+      return {tools: v2Inventory(session.permissions, session.editor)};
     });
     server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
       stats.requests++;
       if (session.closed || closing) {
         const text = 'MCP session is closed';
-        return session.kind === 'v2' ? mcpResult(failureEnvelope('SESSION_CLOSED', text)) : fail(text, 'SESSION_CLOSED');
+        return mcpResult(failureEnvelope('SESSION_CLOSED', text));
       }
       session.lastSeen = Date.now();
-      if (session.kind === 'v2') return await invokeV2(session, request.params.name, request.params.arguments ?? {}, extra);
-      const ctx = {sessionId: session.id, clientId: session.clientId, permissions: session.permissions, signal: extra?.signal,
-        editor: session.editor ?? session.requestEditor};
-      return await invokeLegacy(session.profile, request.params.name, request.params.arguments, ctx);
+      return invokeV2(session, request.params.name, request.params.arguments ?? {}, extra);
     });
     return server;
   }
@@ -1043,7 +1001,7 @@ export async function startRelay(options = {}) {
       let transport;
       let server;
       session = {
-        id, kind: endpoint.kind, profile: endpoint.profile, clientId: client.id, permissions: [...client.permissions],
+        id, clientId: client.id, permissions: [...client.permissions],
         createdAt: Date.now(), lastSeen: Date.now(), editor: endpoint.editor, requestEditor: endpoint.editor,
         clientInfo: body?.params?.clientInfo ?? null, closed: false, transport: null, server: null,
       };
@@ -1072,7 +1030,6 @@ export async function startRelay(options = {}) {
     session = mcpSessions.get(sessionHeader);
     if (!session) { res.writeHead(404, {'Content-Type': 'application/json'}).end(JSON.stringify({jsonrpc: '2.0', error: {code: -32001, message: 'Unknown or expired MCP session'}, id: null})); return; }
     if (session.clientId !== client.id) { res.writeHead(403).end('Session does not belong to this client'); return; }
-    if (session.kind !== endpoint.kind || session.profile !== endpoint.profile) { res.writeHead(400).end('Session belongs to a different API profile'); return; }
     session.lastSeen = Date.now();
     session.editor = endpoint.editor ?? session.editor;
     try {
@@ -1176,6 +1133,7 @@ export async function startRelay(options = {}) {
           const compatibility = assessCompatibility(data.version, data.protocol);
           editor = {
             id: preferredId, ws, protocol: Number.isInteger(data.protocol) ? data.protocol : 1,
+            blockbenchVersion: typeof data.blockbenchVersion==='string' && /^\d+\.\d+\.\d+(?:[-.][a-zA-Z0-9.]+)?$/.test(data.blockbenchVersion) ? data.blockbenchVersion.slice(0,48) : null,
             compatibility, mode: typeof data.mode === 'string' ? data.mode.slice(0, 32) : null,
             project: isObject(data.project) ? {uuid: data.project.uuid ?? null, name: data.project.name ?? null, format: data.project.format ?? null} : null,
             connectedAt: Date.now(), lastPongAt: null, lastSuccessAt: null, latencyMs: null, unresponsive: false,
@@ -1258,7 +1216,7 @@ export async function startRelay(options = {}) {
   return {
     port: app.address().port,
     connected: () => [...editors.values()].some(editor => editor.compatibility.compatible && editor.ws.readyState === WebSocket.OPEN),
-    stats: () => ({pending: calls.size, transports: mcpSessions.size, profiles: legacyInventoryCache.size,
+    stats: () => ({pending: calls.size, transports: mcpSessions.size,
       sessions: mcpSessions.size, editors: editors.size, inventoryVersion, ...stats}),
     status: () => statusSnapshot(null),
     async close() {

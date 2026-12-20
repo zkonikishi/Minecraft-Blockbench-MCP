@@ -1,10 +1,19 @@
+# Minecraft Blockbench MCP · 2.1.0
+
+**当前为开发分支，下文 2.0.0 为正式版历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)
+
+- 57 个工具，301 个默认动作；46 个旧动作名合并为 21 组。已删除旧端点和别名，请用 /mcp 的统一动作。通过 `mc_tool_catalog` 发送 `{"action":"actions","args":{"query":"创建方块","brief":true}}` 只返回一个入口。
+- Windows 运行 `Blockbench-Manager.cmd info --lang zh`；Linux 和 macOS 运行 `sh ./Blockbench-Manager.sh info --lang zh`。要求 Node 22+。用 `inspect model.bbmodel` 只读检查已保存文件，不触碰活动工程。
+- Relay 目录可设 `MINECRAFT_BLOCKBENCH_LANG=zh`，插件菜单跟随编辑器语言。根许可 AGPL-3.0-only，桥接协议 2。
+
+## 2.0.0 正式版记录
+
 # Minecraft Blockbench MCP
 
 **2.0.0** · [v2 迁移指南](docs/MIGRATION-V2.md) · [功能覆盖与验证矩阵](docs/V2-FEATURE-MATRIX.md) · [公开工具目录](docs/TOOL-CATALOG-V2.md) · [新旧 API 映射表](docs/API-V2-MAP.md) · [CHANGELOG](CHANGELOG.md)
 
 > **2.0.0 桌面正式版。** 根项目现为 **AGPL-3.0-only**（见 [LICENSE](LICENSE)）；上游 GPL 声明保留在 `THIRD_PARTY_NOTICES.md` 与 `vendor/`。
 >
-> - **默认入口是 `/mcp` v2**：57 个任务工具，统一 `{action,args,detail,fields,editor}` 包络与 `summary` 输出；动作按需用 `mc_tool_catalog` 发现。旧工具名保留在 **`/mcp/legacy`**，`/mcp/compact/*` v1 compact profiles 行为不变。详见[迁移指南](docs/MIGRATION-V2.md)。
 > - **多 AI / 多编辑器 Relay**：兼容的客户端可复用同一 loopback Relay，各自 token 与权限（`read`、`edit`、`export`、`filesystem`、`advanced`、`admin`）。多个 Blockbench 窗口有独立编辑器 ID，写操作按工程加锁且不猜测目标。旧共享 `MINECRAFT_BLOCKBENCH_TOKEN` 仍兼容。
 > - **版本/协议**：`package.json` 是唯一版本源（`2.0.0`、`mcpProtocol=2`）；`node scripts/build.mjs` 生成并校验 `dist/build-info.json`，`node scripts/verify-build.mjs` 校验产物。`/mcp` 状态与握手会明确诊断 `version_mismatch`、`unresponsive`、`degraded` 等。
 > - **安装**：`Blockbench-Manager.cmd` 支持安装/升级、检查、回滚、启动、连接诊断和修复；`scripts/manage.mjs` 逐版本目录校验并原子切换，升级失败不替换活动版本。
@@ -31,7 +40,6 @@
 
 **1.50.0 历史正式版** · [制作工作台、参数和验收范围](docs/STUDIO-150.md)
 
-同时升级插件和中继，重启后重新连接。保留原有 /mcp；快捷建模用 /mcp/compact/quick，完整工作台用 /mcp/compact/studio。先调用 `mc_studio`，参数 `{"design":{"prompt":"森林龙"}}`，再用返回的 revision 打开、复查或导出。支持自由骨架、轮廓体素化、三维 IK、动作过渡和配方库。时装工坊不在本版范围内。
 
 **[v1.20.0 历史版](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases/tag/v1.20.0)** · [升级与验证记录](docs/STUDIO.md)
 
@@ -57,11 +65,8 @@
 
 **1.10.0：** mc_build_batch 新增可选 atlas，自动为新立方体排布 UV、绑定已有纹理，可选复用同方向同尺寸的纹理区域。已有立方体需显式 map:true 才重排；不改 PNG 像素。
 
-**1.9.0：** 在 `/mcp/compact/build` 或日常精简入口用 `mc_build_batch` 批量创建骨骼与立方体、修改已有立方体。默认预检，显式提交后做静态质检，成功只生成一条撤销记录。同步升级插件与 relay。
 
-**[1.8.0](docs/CONTEXT-1.8.md)：** 在 `/mcp/compact/context` 或日常精简入口调用 `mc_context`，下次传 `since` 只读变化。截图选 `economy:true` 可用小图并跳过重复视角。同步更新插件和 relay，旧入口仍可用。
 
-**[1.7.0](docs/COMPACT-1.7.md)：** 低 Token 入口 `/mcp/compact`（日常）和 `/mcp/compact/check`（只检查）。用 `mc_review_batch` 一次检查模型与双引擎导出。精简模式默认只预检，传 `brief:false` 才返回完整模型。同步更新插件与 relay，原 `/mcp` 仍为全量。
 
 **[1.6.0](docs/OPTIMIZATION-1.6.md)：** `mc_quality_pass` 增加可选 `optimize_geometry`，在副本中精简同级重复立方体并统计 UV 覆盖率。减少重复质检、贴图查找和动画逐帧分配。运行依赖与构建工具已更新，请同时更新插件和 relay。
 

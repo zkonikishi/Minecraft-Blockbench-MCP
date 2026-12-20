@@ -9,7 +9,7 @@ import {
 test('package.json is the single version and protocol source', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '2.0.0');
+  assert.match(pkg.version, /^2\.\d+\.\d+/);
   assert.equal(pkg.version, VERSION);
   assert.equal(pkg.version, RELAY_VERSION);
   assert.equal(lock.version, pkg.version);
@@ -19,13 +19,13 @@ test('package.json is the single version and protocol source', () => {
   assert.equal(pkg.mcpProtocol, 2);
   assert.equal(PROTOCOL_VERSION, 2);
   assert.equal(RELAY_PROTOCOL, 2);
-  assert.equal(versionTuple(pkg.version), '2.0.0');
+  assert.equal(versionTuple(pkg.version), pkg.version.split('-')[0]);
 });
 
 test('compatible protocol versions do not require identical minor or patch releases', () => {
   const same = assessCompatibility('2.0.0', 2);
   assert.equal(same.compatible, true); assert.equal(same.status, 'ready'); assert.equal(same.code, 'OK');
-  assert.equal(same.relayVersion, '2.0.0'); assert.equal(same.pluginVersion, '2.0.0');
+  assert.equal(same.relayVersion, VERSION); assert.equal(same.pluginVersion, '2.0.0');
   assert.equal(assessCompatibility('2.1.7', 2).compatible, true);
   assert.equal(assessCompatibility('2.0.0', 2, {relayVersion: '2.4.1', relayProtocol: 2}).compatible, true);
 });
@@ -33,7 +33,7 @@ test('compatible protocol versions do not require identical minor or patch relea
 test('version mismatches explain which side needs updating and are never marked compatible', () => {
   const oldPlugin = assessCompatibility('1.58.0', 1);
   assert.equal(oldPlugin.status, 'version_mismatch'); assert.equal(oldPlugin.compatible, false);
-  assert.equal(oldPlugin.relayVersion, '2.0.0'); assert.equal(oldPlugin.pluginVersion, '1.58.0');
+  assert.equal(oldPlugin.relayVersion, VERSION); assert.equal(oldPlugin.pluginVersion, '1.58.0');
   assert.match(oldPlugin.suggestion, /Update the Blockbench plugin/);
   const newPlugin = assessCompatibility('3.0.0', 2);
   assert.equal(newPlugin.compatible, false); assert.match(newPlugin.suggestion, /Update the relay/);
@@ -45,7 +45,7 @@ test('version mismatches explain which side needs updating and are never marked 
   assert.equal(assessCompatibility(undefined, 2).compatible, false);
   assert.equal(assessCompatibility('2.0.0', '2').compatible, false);
   // Exact legacy pair with no protocol field still works, but is marked degraded-worthy.
-  const legacy = assessCompatibility('2.0.0', undefined);
+  const legacy = assessCompatibility(VERSION, undefined);
   assert.equal(legacy.compatible, true); assert.equal(legacy.warning, 'protocol_unadvertised');
 });
 

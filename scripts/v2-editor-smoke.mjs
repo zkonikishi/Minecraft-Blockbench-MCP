@@ -8,7 +8,7 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import WebSocket from 'ws';
 import {startRelay} from '../relay/server.mjs';
-import {legacyLookup} from '../relay/api-v2.mjs';
+import {operation} from './editor-transport.mjs';
 import {VERSION} from '../relay/protocol.mjs';
 import {root} from './bundle-options.mjs';
 
@@ -98,10 +98,10 @@ try {
     if (expectImage && !images.length) throw new Error(`${name}.${args.action} returned no image content`);
     return {env, result, images};
   };
-  const fromLegacy = async (legacy, args, options) => {
-    const mapping = legacyLookup(legacy);
+  const fromOperation = async (legacy, args, options) => {
+    const mapping = operation(legacy);
     if (!mapping) throw new Error('Unmapped legacy fixture call: ' + legacy);
-    return await record(mapping.tool, {action: mapping.action, args, detail: options?.detail ?? 'summary', ...(options?.extra ?? {})}, options);
+    return await record(mapping.tool, {action: mapping.action, args: mapping.provider ? {...args,provider:mapping.provider} : args, detail: options?.detail ?? 'summary', ...(options?.extra ?? {})}, options);
   };
   if (!Array.isArray(report.tools) || report.tools.length < 50 || report.tools.length > 57) throw new Error('Unexpected v2 editor tool count: ' + report.tools?.length);
   const status = await record('mc_status', {action: 'status'});
@@ -109,6 +109,15 @@ try {
     throw new Error('Status is not ready/protocol-matched: ' + JSON.stringify(status.env.data).slice(0, 500));
   }
   report.editorId = status.env.data.editors?.[0]?.id;
+  if(status.env.data.blockbenchVersion!==report.application.version) throw Error('Editor version not forwarded');
+  const resolved = parse(await client.callTool({name:'mc_tool_catalog', arguments:{action:'actions',args:{query:'创建方块',brief:true}}}));
+  if (resolved.data?.actions?.join()!=='mc_model_create.cube') throw Error('Duplicate cube entries in desktop search');
+  report.canonicalSearch = resolved.data.actions;
+  for (const [name,action,code] of [['studio_list_outline','outline','UNKNOWN_TOOL'],['mc_model_query','list_outline','UNKNOWN_ACTION']]) {
+    const retired=parse(await client.callTool({name,arguments:{action,args:{}}}));
+    if (retired.code!==code) throw Error('Retired call was not rejected: '+name+'.'+action);
+  }
+  report.retiredCallsRejected=true;
 
   // A second MCP session has its own identity, inventory and read-only scope.
   reader = new Client({name: 'v2-desktop-reviewer', version:'2'});
@@ -127,14 +136,14 @@ try {
   const project = await record('mc_project_create', {action: 'create', args: {name: 'v2_editor_smoke', target: 'both', texture_size: 16}});
   report.project = project.env.data?.result?.name ?? project.env.data?.name ?? null;
   if (report.project !== 'v2_editor_smoke' || project.env.data?.format !== 'free') throw new Error('Editor did not create the disposable free project');
-  const scaffold = await fromLegacy('mc_scaffold_creature', {archetype: 'dragon', hitbox: false}, {detail: 'full'});
+  const scaffold = await fromOperation('mc_scaffold_creature', {archetype: 'dragon', hitbox: false}, {detail: 'full'});
   const createdParts = scaffold.env.data?.result?.created;
   if (!Array.isArray(createdParts) || createdParts.length < 10) throw new Error('Dragon scaffold did not create expected parts: ' + JSON.stringify(createdParts).slice(0, 300));
   report.scaffold = {createdParts: createdParts.length, stage: scaffold.env.data?.stage};
-  await fromLegacy('mc_create_animation_set', {});
+  await fromOperation('mc_create_animation_set', {});
   // Exercise the two v2-only animation tools on real Blockbench animation
   // objects, including apply + Undo/Redo and creation/removal of a transition clip.
-  const transform = legacyLookup('mc_transform_keyframes');
+  const transform = operation('mc_transform_keyframes');
   const linearWalk = [0, .25, .5, .75, 1].map((time, i) => ({time, channel: 'rotation', value: [i * 10, 0, 0]}));
   await record(transform.tool, {action: transform.action, args: {animation: 'walk', node: 'left_front_leg', replace: true, keys: linearWalk}, detail: 'full'});
   const walkDry = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: false}, detail: 'full'});
@@ -170,9 +179,9 @@ try {
   const recreatedData = recreated.env.data?.report ?? recreated.env.data;
   if (!recreatedData?.uuid) throw new Error('Undo did not remove the transition clip before recreation');
   report.animationTransition = {tracks: transitionDry.tracks, keys: transitionDry.keys, createdUuid: transitionData.uuid, undoRemovedThenRecreated: true};
-  await fromLegacy('craft_ensure_texture', {name: 'acceptance_texture', width: 128, height: 128, fill: '#358070'});
-  await fromLegacy('craft_pack_box_uv', {mode: 'face', auto_resize: true});
-  const quality = await fromLegacy('mc_quality_pass', {target: 'bettermodel'});
+  await fromOperation('craft_ensure_texture', {name: 'acceptance_texture', width: 128, height: 128, fill: '#358070'});
+  await fromOperation('craft_pack_box_uv', {mode: 'face', auto_resize: true});
+  const quality = await fromOperation('mc_quality_pass', {target: 'bettermodel'});
   report.quality = {keys: Object.keys(quality.env.data ?? {}), sourceUnchanged: quality.env.data?.sourceUnchanged};
   const audit = quality.env.data.after === 'unchanged' ? quality.env.data.before : quality.env.data.after;
   if (quality.env.data.sourceUnchanged !== true || !audit?.errors || Object.keys(audit.errors).length ||
@@ -181,7 +190,7 @@ try {
   }
   report.quality.uvBoundsWarnings = audit.warnings?.UV_BOUNDS ?? 0;
   report.quality.remappedFaces = quality.env.data.remappedFaces;
-  const preview = await fromLegacy('craft_capture_views', {views: ['iso'], max_edge: 768, format: 'png'}, {expectImage: true});
+  const preview = await fromOperation('craft_capture_views', {views: ['iso'], max_edge: 768, format: 'png'}, {expectImage: true});
   const png = preview.images[0];
   const previewFile = resolve(output, 'editor-smoke-preview.png');
   writeFileSync(previewFile, Buffer.from(png.data, 'base64'));
@@ -195,12 +204,12 @@ try {
   if (!(coverage > .04 && coverage < .85)) throw Error('Unexpected dragon preview coverage: ' + coverage);
   const pipeline = await record('mc_workflow', {action: 'pipeline', args: {steps: [
     {tool: 'mc_status', action: 'status'},
-    {tool: legacyLookup('studio_list_outline').tool, action: legacyLookup('studio_list_outline').action, args: {}},
+    {tool: operation('studio_list_outline').tool, action: operation('studio_list_outline').action, args: {}},
   ]}});
   if (!pipeline.env.ok || pipeline.env.data.completed !== 2) throw new Error('Editor v2 pipeline did not complete');
   if (pipeline.env.data.steps !== undefined) throw new Error('Summary pipeline unexpectedly returned verbose step data');
   const [outline, brief] = await Promise.all([
-    reader.callTool({name:'mc_model_query', arguments:{action:'list_outline',args:{}}}),
+    reader.callTool({name:'mc_model_query', arguments:{action:'outline',args:{}}}),
     client.callTool({name:'mc_status', arguments:{action:'status',args:{brief:true}}}),
   ]);
   const during = parse(brief).data.status;

@@ -1,5 +1,7 @@
 // node --expose-gc tests/bench-transport.mjs <runtime.mjs> [path/to/js-tiktoken/dist/index.js] [rounds]
 // Set BASELINE_RELAY to an earlier server.mjs to measure /mcp only.
+import {VERSION, PROTOCOL_VERSION} from '../relay/protocol.mjs';
+import {operation} from '../scripts/editor-transport.mjs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {once} from 'node:events';
@@ -31,10 +33,12 @@ let ws,wireBytes=0;
 const clients=[],rows={};
 async function attach(){
   ws=new WebSocket('ws://127.0.0.1:'+relay.port+'/bridge');await once(ws,'open');
-  const ready=once(ws,'message');ws.send(JSON.stringify({type:'hello',token,tools:runtime.list()}));
+  const ready=once(ws,'message');ws.send(JSON.stringify({type:'hello',token,version:VERSION,protocol:PROTOCOL_VERSION,tools:runtime.list()}));
   assert.equal(JSON.parse((await ready)[0]).type,'ready');
   ws.on('message',async raw=>{
-    const {id,name,arguments:args}=JSON.parse(raw);
+    const msg=JSON.parse(raw);
+    if(msg.type!=='call')return;
+    const {id,name,arguments:args}=msg;
     const result=await runtime.call(name,args);
     const body=JSON.stringify({type:'result',id,result});
     wireBytes+=Buffer.byteLength(body);
@@ -46,22 +50,23 @@ async function detach(){
   for(let i=0;i<100&&relay.connected();i++)await wait(5);
   assert(!relay.connected());
 }
-async function call(client,name,args={}){
-  const res=await client.callTool({name,arguments:args});
+async function call(client,id,args={}){
+  const {tool,action}=id==='mc_tool_catalog'?{tool:id,action:'list'}:id==='mc_status'?{tool:id,action:'status'}:operation(id);
+  const res=await client.callTool({name:tool,arguments:{action,args,detail:client.detail}});
   assert(!res.isError,res.content[0].text.slice(0,120));
   return res.content[0].text;
 }
 try{
   await attach();
-  for(const profile of process.env.BASELINE_RELAY?['full']:['full','compact','check','context','build']){
-    const path={full:'/mcp/legacy',compact:'/mcp/compact',check:'/mcp/compact/check',context:'/mcp/compact/context',build:'/mcp/compact/build'}[profile];
+  for(const profile of ['full','summary','minimal']){
+    const path='/mcp';
     const client=new Client({name:'bench',version:'1'});
-    clients.push(client);
+    client.detail=profile;clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+relay.port+path),{requestInit:{headers:{Authorization:'Bearer '+token}}}));
     const list=(await client.listTools()).tools;
     const row=rows[profile]={tools:list.length,list:measure(JSON.stringify(list)),
       status:measure(await call(client,'mc_status')),catalog:measure(await call(client,'mc_tool_catalog'))};
-    if(profile==='full'||profile==='compact'){
+    if(profile==='full'||profile==='summary'){
       row.quality=measure(await call(client,'mc_quality_pass'));
       row.variants=measure(await call(client,'mc_export_engine_variants'));
       large=true;wireBytes=0;
@@ -87,7 +92,7 @@ try{
       await wait(30);global.gc?.();
       const {heapUsed,external}=process.memoryUsage();
       const stats=relay.stats();
-      assert.equal(stats.pending,0);assert.equal(stats.transports,0);
+      assert.equal(stats.pending,0);assert.equal(stats.transports,clients.length);
       samples.push({round:i,heapUsed,external,...stats});
     }
   }

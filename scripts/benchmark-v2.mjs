@@ -11,10 +11,10 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {countTokens} from 'gpt-tokenizer';
 import {bundleOptions, root} from './bundle-options.mjs';
-import {buildV2Tools, legacyLookup, LEGACY_COVERAGE, API_VERSION} from '../relay/api-v2.mjs';
+import {buildV2Tools, API_VERSION} from '../relay/api-v2.mjs';
 import {VERSION, PROTOCOL_VERSION} from '../relay/protocol.mjs';
 import {startRelay} from '../relay/server.mjs';
-import {catalogTool} from '../relay/tool-catalog.mjs';
+import {operation} from './editor-transport.mjs';
 import {ysmTools} from '../relay/ysm-tools.mjs';
 import {preflightTool} from '../relay/server-link.mjs';
 
@@ -25,12 +25,12 @@ await build({...bundleOptions(), stdin: {contents: 'export {createRuntime} from 
   format: 'esm', outfile: out});
 const {createRuntime} = await import(pathToFileURL(out).href + '?v=' + Date.now());
 const currentEditorTools = createRuntime({desktop: true, advanced: true}).list();
-const localTools = [catalogTool, ...ysmTools, preflightTool];
+const localTools = [...ysmTools, preflightTool];
 const baseline = JSON.parse(readFileSync(resolve(docs, 'baseline-v1.58.0-editor-tools.json'), 'utf8'));
-const baselineTools = [...baseline, ...localTools];
+const historical = JSON.parse(readFileSync(resolve(docs,'baseline-metrics.json'),'utf8'));
 const v2Tools = buildV2Tools([...currentEditorTools, ...localTools], ['read', 'edit', 'export', 'filesystem', 'advanced', 'admin']);
 const tokens = value => countTokens(JSON.stringify(value));
-const schemaBaseline = tokens({tools: baselineTools});
+const schemaBaseline = historical.schema;
 const schemaV2 = tokens({tools: v2Tools});
 
 const flow = [
@@ -85,9 +85,7 @@ async function connect(path) {
 }
 const parse = result => JSON.parse(result.content.find(part => part.type === 'text').text);
 try {
-  const legacy = await connect('/mcp/legacy');
   const v2 = await connect('/mcp');
-  const legacyList = (await legacy.listTools()).tools;
   const v2List = (await v2.listTools()).tools;
   const executeFlow = async (client, name, args) => {
     const request = {name, arguments: args};
@@ -117,13 +115,12 @@ try {
         compact.tokens >= regular.tokens) throw new Error('Brief response regression: ' + action);
     discovery[action] = {regular:regular.tokens,brief:compact.tokens};
   }
-  const legacySteps = [];
-  for (const step of flow) legacySteps.push(await executeFlow(legacy, step.legacy, step.args));
+  const legacySteps = historical.steps;
   const directSteps = [];
   const mapped = flow.map(step => {
-    const target = legacyLookup(step.legacy);
+    const target = operation(step.legacy);
     if (!target) throw new Error('Unmapped baseline tool: ' + step.legacy);
-    return {tool: target.tool, action: target.action, args: step.args};
+    return {tool: target.tool, action: target.action, args: target.provider ? {...step.args,provider:target.provider} : step.args};
   });
   for (const step of mapped) {
     directSteps.push(await executeFlow(v2, step.tool, {action: step.action, args: step.args, detail: 'summary'}));
@@ -150,18 +147,18 @@ try {
     schema: 1, version: VERSION, protocolVersion: PROTOCOL_VERSION, apiVersion: API_VERSION,
     measuredAt: new Date().toISOString(), tokenizer: 'gpt-tokenizer 4.1.2 default o200k_base',
     baseline: {gitTag: 'v1.58.0', commit: '04877b841cafc4e08daf9f01986ff548b33eb0cf',
-      capturedEditorTools: baseline.length, decodedToolCount: baselineTools.length},
+      capturedEditorTools: baseline.length, decodedToolCount: historical.count},
     method: {
       sameTask: true,
-      fixtures: 'Fixed mock editor reply per tool; identical payload for legacy and v2 calls.',
+      fixtures: 'Historical baseline metrics from 2.0.0; v2 replays the same six mock editor replies.',
       schemaBasis: 'JSON encoding of the complete tools/list result ({tools:[...]}) before transport envelope.',
       responseBasis: 'JSON encoding of the complete MCP CallToolResult returned to the client (text content plus images if any).',
       requestBasis: 'JSON encoding of the tool call name and arguments sent by the client.',
       taskBasis: 'Initial tools/list token cost plus every request and response token for the same six-step modeling task.',
       caveat: 'Measured token counts are tokenizer counts for a controlled workload, not an end-to-end LLM billing measurement; no live game-runtime claim.',
     },
-    toolCounts: {baseline: baselineTools.length, v2: v2Tools.length, actualLegacyList: legacyList.length, actualV2List: v2List.length,
-      reductionPercent: pct(baselineTools.length, v2Tools.length)},
+    toolCounts: {baseline: historical.count, v2: v2Tools.length, actualV2List: v2List.length,
+      reductionPercent: pct(historical.count, v2Tools.length)},
     toolSchemaTokens: {baseline: baselineSchemaTokens, v2: v2SchemaTokens, reductionPercent: pct(baselineSchemaTokens, v2SchemaTokens)},
     responseTokens: {legacy: legacyAgg.responseTokens, v2Direct: directAgg.responseTokens, v2Pipeline: pipeline.responseTokens,
       directReductionPercent: pct(legacyAgg.responseTokens, directAgg.responseTokens),
@@ -174,7 +171,7 @@ try {
     details: {legacy: legacySteps, v2Direct: directSteps, v2Pipeline: pipeline},
     targets: {toolCountReduction: 80, schemaReduction: 65, responseReduction: 60, callReduction: 50, taskReduction: 50},
     meets: {
-      toolCountReduction: pct(baselineTools.length, v2Tools.length) >= 80,
+      toolCountReduction: pct(historical.count, v2Tools.length) >= 80,
       schemaReduction: pct(baselineSchemaTokens, v2SchemaTokens) >= 65,
       responseReductionDirect: pct(legacyAgg.responseTokens, directAgg.responseTokens) >= 60,
       responseReductionPipeline: pct(legacyAgg.responseTokens, pipeline.responseTokens) >= 60,

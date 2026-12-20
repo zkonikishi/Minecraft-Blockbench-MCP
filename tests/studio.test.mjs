@@ -1,8 +1,8 @@
+import {inventory} from './task-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {runtime,content} from './helpers.mjs';
-import {profileForPath,buildProfile} from '../relay/tool-catalog.mjs';
 
 const run=async(r,args={},name='mc_studio')=>{
   const response=await r.call(name,args);
@@ -81,8 +81,8 @@ test('Studio: pack separates variants, hashes decoded assets and blocks partial 
   assert(!blocked.ok);assert(!blocked.files.some(f=>f.content));
 });
 test('Studio: immutable existing model edits and scoped inventory',async()=>{
-  const r=runtime.createRuntime(),tools=buildProfile(r.list(),profileForPath('/mcp/compact/studio'));
-  assert.equal(tools.names.size,6);assert(tools.names.has('mc_studio_pack'));
+  const r=runtime.createRuntime(),tools=inventory(r.list());
+  assert(tools.some(t=>t.id==='mc_studio_pack'));
   const {variants}=await run(r,{action:'export',target:'bettermodel'});
   const model=variants[0].model,first=model.elements[0];
   const change={uuid:first.uuid,from:[-4,12,-3],to:[4,24,3]};
@@ -368,16 +368,14 @@ test('separate only the requested cube, avoiding adjacent obstacles and respecti
   group.locked=false;b.rotation=[0,45,0];
   await assert.rejects(go(),/movable/);
 });
-test('quick advertises a smaller prompt schema without mutating the complete inventory',async()=>{
-  const r=runtime.createRuntime(),list=r.list(),studio=buildProfile(list,'studio');
-  const quick=buildProfile(list,profileForPath('/mcp/compact/quick'));
-  assert.deepEqual([...quick.names].sort(),['mc_status','mc_studio']);
-  const schema=profile=>profile.tools.find(t=>t.name==='mc_studio').inputSchema.properties;
-  assert.deepEqual(Object.keys(schema(quick).design.properties).sort(),['name','palette','prompt']);
-  assert(schema(studio).design.properties.ik);
-  assert(!schema(quick).action.enum.includes('graft'));
-  const bytes=profile=>Buffer.byteLength(JSON.stringify(profile.tools));
-  console.log('Studio schema bytes',bytes(studio),'quick',bytes(quick));
-  assert(bytes(quick)<bytes(studio)/2);
+test('public discovery does not mutate the complete studio schema',async()=>{
+  const r=runtime.createRuntime(),list=r.list();
+  const schema=list.find(t=>t.name==='mc_studio').inputSchema;
+  const before=JSON.stringify(schema);
+  const row=inventory(list).find(t=>t.id==='mc_studio');
+  assert(schema.properties.design.properties.ik);
+  assert(schema.properties.action.enum.includes('graft'));
+  assert.equal(JSON.stringify(schema),before);
+  assert(JSON.stringify(row.tool.inputSchema).length<before.length/2);
   assert((await run(r,{design:{prompt:'森林龙'}})).ok);
 });

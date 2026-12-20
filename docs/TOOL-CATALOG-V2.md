@@ -1,8 +1,8 @@
 # API v2 工具目录 / Public tool catalogue
 
-版本 2.0.0 · 协议 2 · 57 个公开工具 · 326 个动作 · 320 个旧工具映射
+版本 2.1.0 · 协议 2 · 57 个公开工具 · 301 个动作 · 320 个旧工具映射
 
-> 本文件由 `node scripts/generate-api-docs.mjs` 自动生成，不要手工修改。默认入口是 `/mcp`；旧工具名入口是 `/mcp/legacy`，旧 v1 compact profiles 仍保留。
+> 本文件由 `node scripts/generate-api-docs.mjs` 自动生成，不要手工修改。默认入口是 `/mcp`。仅支持统一动作；表中内部实现不可作为 MCP 工具调用。
 
 统一调用格式：`{"action":"<动作>","args":{...},"detail":"summary|minimal|full|debug","fields":["data.path"]}`。
 
@@ -12,9 +12,10 @@
 
 连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `status` | read | `mc_status` |
+| `status` | read |  |
+| `editor` | read | `mc_status` |
 | `get_status` | read | `anim_get_status` |
 | `context` | read | `mc_context` |
 | `get_project_info` | read | `studio_get_project_info` |
@@ -22,44 +23,41 @@
 
 ### `mc_tool_catalog`
 
-按分类发现公开工具和动作，按需读取动作参数说明与新旧工具映射。
+按分类发现公开工具和动作，按需读取动作参数说明。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `list` | read | `mc_tool_catalog` |
+| `list` | read |  |
 | `actions` | read |  |
 | `describe` | read |  |
-| `legacy` | read |  |
 | `coverage` | read |  |
 
 ### `mc_workflow`
 
 制作流程、指南、Blockbench 能力和目标引擎能力资料（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `get_workflow` | read | `mc_get_workflow` |
-| `anim_get_guide` | read | `anim_get_guide` |
-| `craft_get_guide` | read | `craft_get_guide` |
 | `workflow_capabilities` | read | `mc_workflow_capabilities` |
 | `visual_capabilities` | read | `mc_visual_capabilities` |
 | `engine_profile` | read | `mc_engine_profile` |
 | `modelengine_features` | read | `mc_modelengine_features` |
 | `craftengine_profile` | read | `mc_craftengine_profile` |
-| `anim_list_formats` | read | `anim_list_formats` |
-| `craft_list_formats` | read | `craft_list_formats` |
 | `list_export_formats` | export | `studio_list_export_formats` |
 | `list_plugins` | read | `anim_list_plugins` |
 | `geckolib_get_format_info` | read | `studio_geckolib_get_format_info` |
 | `geckolib_list_easings` | read | `studio_geckolib_list_easings` |
 | `list_molang_variables` | read | `studio_list_molang_variables` |
 | `pipeline` |  |  |
+| `guide` | read | `anim_get_guide`, `craft_get_guide` |
+| `formats` | read | `anim_list_formats`, `craft_list_formats` |
 
 ### `mc_diagnose`
 
 节点、动画、Blockbench 5.2 原生能力与工程健康诊断。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `inspect_nodes` | read | `mc_inspect_nodes` |
 | `blockbench_52` | edit | `mc_blockbench_52` |
@@ -72,7 +70,7 @@
 
 创建新工程；统一 create 入口，可通过 args.provider 选择 mc/anim/craft/studio 实现。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `create` | edit | `mc_create_project`, `anim_new_project`, `craft_create_project`, `studio_create_project` |
 
@@ -80,7 +78,7 @@
 
 打开或关闭工程；不会静默覆盖当前工程。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `load_project` | edit, filesystem | `anim_load_project` |
 | `close_project` | edit | `anim_close_project` |
@@ -89,7 +87,7 @@
 
 保存工程、保存检查点以及撤销/重做。写文件动作需要 filesystem 权限。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `save_checkpoint` | edit, filesystem | `studio_save_checkpoint` |
 | `undo` | edit | `studio_undo` |
@@ -100,7 +98,7 @@
 
 工程信息、元数据、集合、作用域目录和工程级配置。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `get_project_summary` | read | `craft_get_project_summary` |
 | `collection` | edit | `mc_collection` |
@@ -113,7 +111,7 @@
 
 高级管理操作：脚本、UI 触发和插件管理；默认不向普通客户端开放。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `execute_script` | advanced, edit | `anim_execute_script` |
 | `install_plugin` | advanced, edit | `anim_install_plugin` |
@@ -129,18 +127,14 @@
 
 创建方块、网格、基础几何体、组、绑定盒和挂点；批量创建优先用 mc_model_batch。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `add_cube` | edit | `anim_add_cube` |
 | `add_cubes` | edit | `anim_add_cubes` |
-| `add_cylinder` | edit | `anim_add_cylinder` |
 | `add_flare` | edit | `anim_add_flare` |
 | `add_gear` | edit | `anim_add_gear` |
-| `anim_add_group` | edit | `anim_add_group` |
 | `add_groups` | edit | `anim_add_groups` |
 | `add_hair` | edit | `anim_add_hair` |
 | `add_hollow_volume` | edit | `anim_add_hollow_volume` |
-| `add_mesh` | edit | `anim_add_mesh` |
 | `add_meshes` | edit | `anim_add_meshes` |
 | `add_pipe` | edit | `anim_add_pipe` |
 | `add_plane` | edit | `anim_add_plane` |
@@ -150,35 +144,34 @@
 | `bounding_box` | edit | `mc_bounding_box` |
 | `convert_hitbox` | edit | `mc_convert_hitbox` |
 | `control_node` | edit | `mc_control_node` |
-| `studio_add_group` | edit | `studio_add_group` |
-| `create_cylinder` | edit | `studio_create_cylinder` |
 | `create_mesh_face` | edit | `studio_create_mesh_face` |
 | `create_polyhedron` | edit | `studio_create_polyhedron` |
 | `create_sphere` | edit | `studio_create_sphere` |
-| `place_cube` | edit | `studio_place_cube` |
-| `place_mesh` | edit | `studio_place_mesh` |
+| `cube` | edit | `studio_place_cube`, `anim_add_cube` |
+| `group` | edit | `studio_add_group`, `anim_add_group` |
+| `mesh` | edit | `studio_place_mesh`, `anim_add_mesh` |
+| `cylinder` | edit | `studio_create_cylinder`, `anim_add_cylinder` |
 
 ### `mc_model_edit`
 
 修改或删除已有几何对象，移动、旋转、缩放、重命名、镜像和翻转。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `delete_element` | edit | `anim_delete_element` |
 | `edit_element` | edit | `anim_edit_element` |
 | `mirror_element` | edit | `anim_mirror_element` |
 | `transform_elements` | edit | `craft_transform_elements` |
 | `update_elements` | edit | `craft_update_elements` |
 | `flip_in_place` | edit | `studio_flip_in_place` |
 | `modify_cube` | edit | `studio_modify_cube` |
-| `remove_element` | edit | `studio_remove_element` |
 | `rename_element` | edit | `studio_rename_element` |
+| `remove` | edit | `studio_remove_element`, `anim_delete_element` |
 
 ### `mc_model_batch`
 
 批量生成、复制、几何补丁和事务建模；mc_build_batch 默认只预检，commit:true 才写入。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `generate_array` | edit | `anim_generate_array` |
 | `build_batch` | edit | `mc_build_batch` |
@@ -193,20 +186,19 @@
 
 查询元素、轮廓、选择和筛选结果（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `get_element` | read | `anim_get_element` |
-| `list_outliner` | read | `anim_list_outliner` |
 | `get_elements` | read | `craft_get_elements` |
 | `find_elements_by_criteria` | read | `studio_find_elements_by_criteria` |
 | `get_selection` | read | `studio_get_selection` |
-| `list_outline` | read | `studio_list_outline` |
+| `outline` | read | `studio_list_outline`, `anim_list_outliner` |
 
 ### `mc_model_mesh`
 
 网格专用操作：挤出、细分、切割、环切、合并顶点和面选择。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `delete_mesh_elements` | edit | `studio_delete_mesh_elements` |
 | `extrude_mesh` | edit | `studio_extrude_mesh` |
@@ -222,7 +214,7 @@
 
 可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `audit_complexity` | read | `anim_audit_complexity` |
 | `bevel_cubes` | edit | `anim_bevel_cubes` |
@@ -233,16 +225,15 @@
 
 测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_measure_model` | read | `anim_measure_model` |
-| `craft_measure_model` | read | `craft_measure_model` |
+| `measure` | read | `craft_measure_model`, `anim_measure_model` |
 
 ### `mc_model_plan`
 
 根据目标生成立体模型规划（只读指南性质）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `plan_model` | read | `anim_plan_model` |
 
@@ -252,39 +243,35 @@
 
 创建、调整参数、删除和生成调色板/贴图；导入素材见 mc_import_asset。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_create_texture` | edit | `anim_create_texture` |
 | `create_textures` | edit | `anim_create_textures` |
 | `create_vfx_texture` | edit | `anim_create_vfx_texture` |
 | `make_palette` | edit | `anim_make_palette` |
 | `ensure_texture` | edit | `craft_ensure_texture` |
-| `studio_create_texture` | edit | `studio_create_texture` |
 | `delete_texture` | edit | `studio_delete_texture` |
 | `texture_workflow` | edit | `mc_texture_workflow` |
+| `create` | edit | `studio_create_texture`, `anim_create_texture` |
 
 ### `mc_texture_apply`
 
 把已有纹理应用到元素/面，或激活纹理。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_apply_texture` | edit | `anim_apply_texture` |
-| `assign_texture` | edit | `craft_assign_texture` |
-| `studio_apply_texture` | edit | `studio_apply_texture` |
 | `activate_texture` | edit | `studio_activate_texture` |
+| `apply` | edit | `studio_apply_texture`, `anim_apply_texture`, `craft_assign_texture` |
 
 ### `mc_texture_paint`
 
 像素、形状、填充、渐变、画笔、图层和选区等绘制操作。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `detail_cubes` | edit | `anim_detail_cubes` |
 | `paint_face` | edit | `anim_paint_face` |
 | `paint_faces` | edit | `anim_paint_faces` |
 | `paint_texture` | edit | `anim_paint_texture` |
-| `anim_resize_texture` | edit | `anim_resize_texture` |
 | `copy_face_pixels` | edit | `craft_copy_face_pixels` |
 | `edit_texture_pixels` | edit | `craft_edit_texture_pixels` |
 | `flood_fill_texture` | edit | `craft_flood_fill_texture` |
@@ -293,7 +280,6 @@
 | `paint_face_grid` | edit | `craft_paint_face_grid` |
 | `paint_pixel_batch` | edit | `craft_paint_pixel_batch` |
 | `replace_texture_color` | edit | `craft_replace_texture_color` |
-| `craft_resize_texture` | edit | `craft_resize_texture` |
 | `shade_model_base` | edit | `craft_shade_model_base` |
 | `color_picker_tool` | edit | `studio_color_picker_tool` |
 | `copy_brush_tool` | edit | `studio_copy_brush_tool` |
@@ -307,32 +293,29 @@
 | `paint_with_brush` | edit | `studio_paint_with_brush` |
 | `texture_layer_management` | edit | `studio_texture_layer_management` |
 | `texture_selection` | edit | `studio_texture_selection` |
+| `resize` | edit | `craft_resize_texture`, `anim_resize_texture` |
 
 ### `mc_texture_query`
 
 查询纹理、像素区域、调色板、UV 布局和修订版本（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_list_textures` | read | `anim_list_textures` |
-| `anim_get_texture` | read | `anim_get_texture` |
 | `get_palette` | read | `anim_get_palette` |
 | `analyze_texture_palette` | read | `craft_analyze_texture_palette` |
 | `get_face_grid` | read | `craft_get_face_grid` |
-| `craft_get_texture` | read | `craft_get_texture` |
 | `get_texture_region` | read | `craft_get_texture_region` |
 | `get_texture_revision` | read | `craft_get_texture_revision` |
 | `get_uv_layout` | read | `craft_get_uv_layout` |
 | `get_uv_map` | read | `craft_get_uv_map` |
-| `craft_list_textures` | read | `craft_list_textures` |
-| `studio_get_texture` | read | `studio_get_texture` |
-| `studio_list_textures` | read | `studio_list_textures` |
+| `list` | read | `studio_list_textures`, `craft_list_textures`, `anim_list_textures` |
+| `get` | read | `studio_get_texture`, `craft_get_texture`, `anim_get_texture` |
 
 ### `mc_uv_edit`
 
 设置或变换面/网格 UV。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `set_cube_uv` | edit | `anim_set_cube_uv` |
 | `set_face_uv` | edit | `craft_set_face_uv` |
@@ -345,7 +328,7 @@
 
 自动排布、打包和修复 UV，减少重叠与浪费。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `pack_uv` | edit | `anim_pack_uv` |
 | `auto_uv_cubes` | edit | `craft_auto_uv_cubes` |
@@ -358,7 +341,7 @@
 
 创建骨骼、骨架、肢体和骨架绑定。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `create_rig` | edit | `anim_create_rig` |
 | `create_limb` | edit | `craft_create_limb` |
@@ -370,7 +353,7 @@
 
 修改、重命名、重挂父级、删除骨骼和设置骨骼行为标签。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `reparent_bone` | edit | `mc_reparent_bone` |
 | `set_bone_behavior` | edit | `mc_set_bone_behavior` |
@@ -385,7 +368,7 @@
 
 顶点权重、蒙皮、IK 控制器等骨骼绑定操作。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `clear_vertex_weights` | edit | `studio_clear_vertex_weights` |
 | `set_ik_controller` | edit | `studio_set_ik_controller` |
@@ -396,7 +379,7 @@
 
 查询骨架、骨骼、权重、左右侧和绑定质量（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `check_rig` | read | `anim_check_rig` |
 | `check_sides` | read | `anim_check_sides` |
@@ -413,7 +396,7 @@
 
 高层角色设计/搭骨架：mc_studio、模板生物、自定义骨架和比例生成。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `scaffold_biped` | edit | `craft_scaffold_biped` |
 | `design_creature` | edit | `mc_design_creature` |
@@ -430,57 +413,53 @@
 
 创建动画片段和关键帧，支持批量关键帧与脚本化关键帧。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `add_keyframe` | edit | `anim_add_keyframe` |
 | `add_keyframes` | edit | `anim_add_keyframes` |
-| `anim_create_animation` | edit | `anim_create_animation` |
 | `upsert_animation` | edit | `craft_upsert_animation` |
 | `create_animation_set` | edit | `mc_create_animation_set` |
 | `script_keyframes` | edit | `mc_script_keyframes` |
-| `studio_create_animation` | edit | `studio_create_animation` |
 | `manage_keyframes` | edit | `studio_manage_keyframes` |
+| `create` | edit | `studio_create_animation`, `anim_create_animation` |
 
 ### `mc_animation_edit`
 
 编辑已有动画关键帧、时间轴、曲线/缓动、复制粘贴和删除。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `remove_animation` | edit | `anim_remove_animation` |
-| `delete_animation` | edit | `craft_delete_animation` |
 | `animation_copy_paste` | edit | `studio_animation_copy_paste` |
 | `animation_graph_editor` | edit | `studio_animation_graph_editor` |
 | `animation_timeline` | edit | `studio_animation_timeline` |
 | `batch_keyframe_operations` | edit | `studio_batch_keyframe_operations` |
 | `geckolib_reverse_keyframe_easing` | edit | `studio_geckolib_reverse_keyframe_easing` |
 | `geckolib_set_keyframe_easing` | edit | `studio_geckolib_set_keyframe_easing` |
+| `remove` | edit | `anim_remove_animation`, `craft_delete_animation` |
 
 ### `mc_animation_query`
 
 查询动画列表、关键帧、缓动、Molang 变量和动画代码（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_list_animations` | read | `anim_list_animations` |
-| `craft_list_animations` | read | `craft_list_animations` |
 | `geckolib_get_keyframe_easing` | read | `studio_geckolib_get_keyframe_easing` |
+| `list` | read | `craft_list_animations`, `anim_list_animations` |
 
 ### `mc_animation_preview`
 
 预览/采样动画姿势，返回受控数量的视图或数值结果。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_preview_animation` | read | `anim_preview_animation` |
-| `mc_preview_animation` | read | `mc_preview_animation` |
 | `visual_animation` | read | `mc_visual_animation` |
+| `preview` | read | `mc_preview_animation`, `anim_preview_animation` |
 
 ### `mc_animation_generate`
 
 自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `animate_mechanism` | edit | `anim_animate_mechanism` |
 | `generate_animation` | edit | `anim_generate_animation` |
@@ -490,7 +469,7 @@
 
 关键帧整体平移/缩放/镜像和骨骼动画复制到另一侧。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `mirror_animating` | edit | `mc_mirror_animating` |
 | `mirror_animation` | edit | `mc_mirror_animation` |
@@ -501,7 +480,7 @@
 
 关键帧压缩、循环平滑和运动范围检查（新增内部能力，输出为诊断/可审阅结果）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `optimize` | edit | internal → `mc2_animation_optimize` |
 
@@ -509,7 +488,7 @@
 
 自动生成或检查片段间过渡，支持循环衔接和次级运动参数。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `transition` | edit | internal → `mc2_animation_transition` |
 
@@ -519,7 +498,7 @@
 
 PBR 材质、通道、纹理组和材质配置管理。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `configure_material` | edit | `studio_configure_material` |
 | `create_pbr_material` | edit | `studio_create_pbr_material` |
@@ -533,7 +512,7 @@ PBR 材质、通道、纹理组和材质配置管理。
 
 材质实例分配、清理和查询。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `bulk_set_material_instances` | edit | `studio_bulk_set_material_instances` |
 | `clear_material_instances` | edit | `studio_clear_material_instances` |
@@ -546,7 +525,7 @@ PBR 材质、通道、纹理组和材质配置管理。
 
 Java 展示设置、显示模式和渲染模式。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `enter_display_mode` | edit | `studio_enter_display_mode` |
 | `get_display_transform` | read | `studio_get_display_transform` |
@@ -556,7 +535,7 @@ Java 展示设置、显示模式和渲染模式。
 
 发光/叠加等渲染模式以及材质通道集合的创建与审计。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `set_texture_render_mode` | edit | `anim_set_texture_render_mode` |
 | `ensure_material_set` | edit | `craft_ensure_material_set` |
@@ -568,7 +547,7 @@ Java 展示设置、显示模式和渲染模式。
 
 导入 BBMODEL、OptiFine CEM 或 Bedrock geo JSON 为新工程/新内容。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `import_bbmodel` | edit | `mc_import_bbmodel` |
 | `import_cem` | edit | `mc_import_cem` |
@@ -578,7 +557,7 @@ Java 展示设置、显示模式和渲染模式。
 
 导入贴图或材质纹理集到当前工程；不会执行外部路径。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `import_texture` | edit, filesystem | `anim_import_texture` |
 | `import_texture_png` | edit, filesystem | `craft_import_texture_png` |
@@ -588,23 +567,21 @@ Java 展示设置、显示模式和渲染模式。
 
 导出 BBMODEL、引擎变体、集合、GeckoLib 模型和工程原生格式。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_export_model` | export, filesystem | `anim_export_model` |
 | `export_project` | export, filesystem | `anim_export_project` |
-| `craft_export_model` | export, filesystem | `craft_export_model` |
-| `studio_export_model` | export, filesystem | `studio_export_model` |
 | `export_bbmodel` | export | `mc_export_bbmodel` |
 | `export_collection` | export | `mc_export_collection` |
 | `export_engine_variants` | export | `mc_export_engine_variants` |
 | `geckolib_export_model` | export | `studio_geckolib_export_model` |
 | `geckolib_export_display` | export | `studio_geckolib_export_display` |
+| `export` | export, filesystem | `studio_export_model`, `craft_export_model`, `anim_export_model` |
 
 ### `mc_export_animation`
 
 导出 GeckoLib 动画并编译动画代码。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `geckolib_export_animations` | export | `studio_geckolib_export_animations` |
 | `animation_codec` | export | `mc_animation_codec` |
@@ -613,7 +590,7 @@ Java 展示设置、显示模式和渲染模式。
 
 CraftEngine 资源包、打包计划和引擎导出准备。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `craftengine_export` | export | `mc_craftengine_export` |
 | `craftengine_pack_plan` | edit | `mc_craftengine_pack_plan` |
@@ -623,7 +600,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 导出原始分辨率纹理 PNG。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `export_texture_png` | export, filesystem | `craft_export_texture_png` |
 
@@ -633,7 +610,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 离线识别 YSM 容器/格式，不启动游戏、不修改编辑器。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `ysm_inspect` | read | `mc_ysm_inspect` |
 
@@ -641,7 +618,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 一键恢复 YSM 为 BBMODEL、导出/批量转换并返回显式损失报告；不宣称无损。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `ysm_recover` | export, filesystem | `mc_ysm_recover` |
 | `ysm_export` | export, filesystem | `mc_ysm_export` |
@@ -650,7 +627,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 离线检查 YSM 控制器、动作、特效与时序采样，不执行来源脚本。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `ysm_director` | read | `mc_ysm_director` |
 | `ysm_fx` | read | `mc_ysm_fx` |
@@ -661,7 +638,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 整模质检、兼容性审计、双引擎预检和 GeckoLib 校验；默认不返回整份模型。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `quality_pass` | read | `mc_quality_pass` |
 | `review_batch` | read | `mc_review_batch` |
@@ -672,19 +649,18 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 检查模型重叠、对称性、阶梯感、UV/贴图质量等（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
-| `anim_check_model` | read | `anim_check_model` |
 | `inspect_model` | edit | `anim_inspect_model` |
 | `audit_symmetry` | read | `craft_audit_symmetry` |
 | `audit_texture_quality` | read | `craft_audit_texture_quality` |
-| `craft_check_model` | read | `craft_check_model` |
+| `check` | read | `craft_check_model`, `anim_check_model` |
 
 ### `mc_review_animation`
 
 检查关键帧、循环接缝、脚底接触/滑步、运动范围和穿模（只读）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `analyze_animation` | read | `anim_analyze_animation` |
 | `inspect_animation` | edit | `craft_inspect_animation` |
@@ -694,7 +670,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 截图、多视角对比、参考图与轮廓检查（只读；图片作为资源返回）。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `clear_references` | read | `anim_clear_references` |
 | `compare_reference` | read | `anim_compare_reference` |
@@ -704,7 +680,6 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 | `zoom_reference` | read | `anim_zoom_reference` |
 | `screenshot` | read | `anim_screenshot` |
 | `screenshot_views` | read | `anim_screenshot_views` |
-| `anim_set_camera_angle` | read | `anim_set_camera_angle` |
 | `analyze_view_silhouette` | read | `craft_analyze_view_silhouette` |
 | `capture_views` | read | `craft_capture_views` |
 | `visual_capture` | read | `mc_visual_capture` |
@@ -717,7 +692,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 | `delete_offscreen_view` | read | `studio_delete_offscreen_view` |
 | `list_views` | read | `studio_list_views` |
 | `resize_offscreen_view` | read | `studio_resize_offscreen_view` |
-| `studio_set_camera_angle` | read | `studio_set_camera_angle` |
+| `camera` | read | `studio_set_camera_angle`, `anim_set_camera_angle` |
 
 ## Server MCP 联动 — Server MCP link
 
@@ -725,7 +700,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 离线 Server MCP 预检；仅在操作者配置 BLOCKBENCH_SERVER_MCP_ROOT 后注册。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `server_preflight` | read | `mc_server_preflight` |
 
@@ -733,7 +708,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `package` | read, export |  |
 
@@ -741,7 +716,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `validate` | read |  |
 
@@ -749,6 +724,6 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。
 
-| action | permissions | legacy / internal |
+| action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `feedback` | read |  |
