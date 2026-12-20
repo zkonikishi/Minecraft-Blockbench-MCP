@@ -280,6 +280,12 @@ try {
   portraits.images.forEach((image,i)=>writeFileSync(resolve(output,'figure-'+i+'.png'),Buffer.from(image.data,'base64')));
   if(!hero.adjustment?.accepted||hero.adjustment.before<1||hero.adjustment.after!==0||
     hero.needsReview||boss.needsReview)throw Error('Clearance regression');
+  const cues=[{clip:'attack',at:.25,bone:'head',particle:{id:'demo:mist',shape:'helix',count:16}},
+    {clip:'attack',at:.5,bone:'body',camera:{view:'iso'},sound:{id:'demo:bell'}}];
+  const fx=(await fromOperation('mc_studio_pack',{revision:hero.revision,cues},{detail:'full'})).env.data;
+  const shots=await fromOperation('mc_visual_animation',{animation:'attack',times:cues.map(c=>c.at),views:['iso'],max_edge:192},{expectImage:true});
+  report.cues=fx.reports.performance;
+  if(report.cues.particles!==16||report.cues.sounds!==1||shots.images.length!==2)throw Error('Cue sheet mismatch');
   const ref=(await fromOperation('mc_studio_reference',{current:true,size:192},{detail:'full'})).env.data;
   if(ref.design?.colors.length!==4||ref.design?.reference?.side.length!==32)throw Error('Missing reference');
   report.reference={edge:ref.edge,swatches:ref.swatches};

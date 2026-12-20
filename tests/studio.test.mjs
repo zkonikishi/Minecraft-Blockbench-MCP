@@ -504,3 +504,18 @@ test('2.6 combo keeps sources and endpoints; damping affects secondary channels 
   }
   await assert.rejects(run(r,{design:{combo:{steps:['attack','turn']}}}),/Missing combo source/);
 });
+
+test('2.7: deterministic, bounded performance sheet with explicit resource references',async()=>{
+  const r=runtime.createRuntime(),{revision}=await run(r,{design:{prompt:'人形'}});
+  const event={clip:'attack',at:.35,bone:'head',particle:{id:'demo:spark',shape:'burst',count:20,radius:3}};
+  const pack=cues=>run(r,{revision,cues,include_files:true},'mc_studio_pack');
+  const events=[event,{clip:'attack',at:.1,bone:'body',sound:{id:'demo:bell'},camera:{view:'east'}}];
+  const sheet=async()=> (await pack(events)).files.find(f=>f.path.endsWith('/timeline.json'));
+  const file=await sheet();assert.equal(file.sha256,(await sheet()).sha256);
+  const {events:[first,last]}=JSON.parse(file.content);
+  assert.equal(first.tick,2);assert.equal(last.tick,7);assert.equal(last.offsets.length,20);
+  for(const point of last.offsets)assert(Math.abs(Math.hypot(...point)-3)<.0001);
+  for(const change of [{bone:'absent'},{at:10},{sound:{id:'demo:../bell'}},{clip:'missing'}])
+    await assert.rejects(pack([{...event,...change}]));
+  await assert.rejects(pack([event,event]),/Duplicate/);
+});

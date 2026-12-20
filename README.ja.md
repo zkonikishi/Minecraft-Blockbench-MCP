@@ -1,8 +1,8 @@
-# Minecraft Blockbench MCP · 2.6.0
+# Minecraft Blockbench MCP · 2.7.0
 
-[2.6.0](docs/V2.6.md) · 連続攻撃と減衰する追従動作
+[2.7.0](docs/V2.7.md) · ボーン連動のエフェクトとサウンド
 
-正式版は 2.6.0 です。 [English](README.md) · [中文](README.zh-CN.md)
+正式版は 2.7.0 です。 [English](README.md) · [中文](README.zh-CN.md)
 
 Node.js 22 以上が必要です。ソースから利用する場合は先に `npm ci --ignore-scripts` と `npm run build` を実行します。
 

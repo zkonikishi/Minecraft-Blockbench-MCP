@@ -1,3 +1,4 @@
+import {cues,timeline} from './studio-cues.js';
 import {blockTile} from './design-atlas.js';
 import {intersections,repairCopy,separateCube} from './studio-repair.js';
 import {z} from './schema.js';
@@ -199,7 +200,7 @@ function extensions(model:Obj,a:z.infer<typeof input>){
 
 const target=z.enum(['bettermodel','modelengine','craftengine','geckolib']);
 const input=z.object({
-  revision:z.string().regex(/^[a-f0-9]{24}$/),namespace:label.default('studio'),
+  cues:cues.optional(),revision:z.string().regex(/^[a-f0-9]{24}$/),namespace:label.default('studio'),
   targets:z.array(target).min(1).max(4).default(['bettermodel','modelengine']),
   better_head:z.enum(['head','inherited_head']).optional(),
   player:z.boolean().optional(),controller:z.boolean().optional(),block:z.boolean().optional(),
@@ -210,7 +211,7 @@ const input=z.object({
   deduplicate:z.boolean().default(false),include_files:z.boolean().default(false)
 }).strict();
 export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition>){
-  return zodTool('mc_studio_pack','Plan per-target files and compare existing SHA-256 paths. CraftEngine furniture references BetterModel; GeckoLib is experimental. include_files returns a conflict-free payload.',input,async raw=>{
+  return zodTool('mc_studio_pack','Optional cues: clip, at (seconds), bone, sound / particle / camera. Plan per-target files and compare existing SHA-256 paths. CraftEngine furniture references BetterModel; GeckoLib is experimental. include_files returns a conflict-free payload.',input,async raw=>{
     const a=raw as z.infer<typeof input>,snap=fetch(a.revision),model=snap.model,name=model.name;
     const paths=new Map<string,string>(),reports:Obj={},files:Obj[]=[];
     const targets=new Set(a.targets);
@@ -287,6 +288,13 @@ export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition
       await file(root+'textures/entity/'+name+'.png',model.textures[0].source.split(',')[1],true);
       if(a.controller)await file('integration/'+name+'/registerControllers.java.txt',controller(model));
       reports.geckolib={ok:true,experimental:true,validation:validateGeometry(model,geometry,animation)};
+    }
+    if(a.cues){
+      const sheet=timeline(model,a.cues);
+      await file('performance/'+name+'/timeline.json',sheet);
+      reports.performance={ok:true,events:sheet.events.length,
+        particles:sheet.events.reduce((n,row)=>n+(row.offsets?.length??0),0),
+        sounds:sheet.events.filter(row=>row.sound).length,cameras:sheet.events.filter(row=>row.camera).length};
     }
     if(snap.maps||snap.glow){
       const dir='materials/'+name+'/';
