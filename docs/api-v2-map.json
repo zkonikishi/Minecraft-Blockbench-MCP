@@ -1,11 +1,11 @@
 {
   "schema": 2,
-  "version": "2.1.0",
+  "version": "2.2.0-dev",
   "protocolVersion": 2,
   "apiVersion": "2",
   "counts": {
     "publicTools": 57,
-    "actions": 301,
+    "actions": 302,
     "legacyMapped": 320,
     "mappedLegacyUnique": 320,
     "oldCatalogNames": 320,
@@ -1211,6 +1211,15 @@
           "targets": [],
           "internal": true,
           "target": "mc2_model_lod"
+        },
+        {
+          "name": "repair",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [],
+          "internal": true,
+          "target": "mc2_model_repair"
         }
       ]
     },

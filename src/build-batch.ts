@@ -110,7 +110,7 @@ function plan(g:Host,ops:Op[],model:Host,options?:z.infer<typeof atlas>,prior?:P
 
 // Match existing errors by location as well as code. Fixing an unrelated error
 // must not mask an additional defect at a different node.
-function newError(before:Audit,after:Audit){
+export function newError(before:Audit,after:Audit){
   const counts=new Map<string,number>();
   for(const report of [before,after]){
     for(const f of report.findings){
@@ -123,7 +123,7 @@ function newError(before:Audit,after:Audit){
   }
 }
 
-function ready(g:Host,project:any){
+export function ready(g:Host,project:any){
   if(!project||project!==g.Project||g.Format?.id!=='free')throw Error('Use the same open Generic/free project');
   const mode=g.Modes?.selected?.id??g.Modes?.id;
   if(g.Timeline?.playing||g.Modes?.animate||(mode&&mode!=='edit'))throw Error('Stop playback and switch to Edit mode');

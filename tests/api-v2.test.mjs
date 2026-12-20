@@ -135,7 +135,7 @@ test('brief quality summaries omit empty count maps only; retain findings and se
 
 test('2.1 deletes all 46 provider aliases; the same operations and privileges survive on 21 actions',()=>{
   const rows=api.v2MapRows();
-  assert.equal(rows.length,301);
+  assert.equal(rows.length,302);
   const previous=JSON.parse(readFileSync(new URL('../docs/reports/baseline-routes.json',import.meta.url),'utf8'));
   const removed=Object.entries(previous).filter(([key,ids])=>ids.length && !api.actionMeta(...key.split('.')));
   assert.equal(removed.length,46);
@@ -158,5 +158,21 @@ test('2.1 localized tool lists have identical keys and identical input schemas',
     const localized=api.buildV2Tools(allTools,ALL,lang);
     assert.deepEqual(localized.map(t=>[t.name,t.inputSchema]),all.map(t=>[t.name,t.inputSchema]));
     assert(localized.every((t,i)=>t.description!==all[i].description));
+  }
+});
+
+test('repair is a single edit-only action; discovery keeps the shared schema compact',()=>{
+  const name='mc_model_optimize';
+  assert.equal(api.availableActions(name,allTools,ALL).filter(a=>a.name==='repair').length,1);
+  assert(!api.availableActions(name,allTools,['read']).some(a=>a.name==='repair'));
+  const list=api.buildV2Tools(allTools,ALL,'en');
+  assert.equal(list.length,57);
+  assert.match(list.find(t=>t.name==='mc_tool_catalog').description,/dot paths/);
+  for(const t of list){
+    assert.equal(t.inputSchema.additionalProperties,false);
+    assert.deepEqual(t.inputSchema.required,['action']);
+    assert.deepEqual(t.inputSchema.properties.detail.enum,['minimal','summary','full','debug']);
+    assert.equal(t.inputSchema.properties.fields.items.type,'string');
+    assert(JSON.stringify(t.inputSchema).length<360);
   }
 });

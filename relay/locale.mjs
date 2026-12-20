@@ -68,12 +68,19 @@ export function descriptionFor(name,zh,lang) {
 }
 export function toolSummary(name,zh,count,lang) {
   const title=descriptionFor(name,zh,lang);
+  if(name==='mc_tool_catalog'){
+    const hint=lang==='zh'?'用 actions 查动作，describe 查参数。fields 支持点路径，editor 指定窗口。':
+      lang==='ja'?'actions で操作、describe で引数を検索。fields はドット区切り、editor は対象ウィンドウ。':
+      'Use actions for discovery, describe for args. fields uses dot paths; editor selects a window.';
+    return title+' '+hint;
+  }
   if(lang==='ja')return title+'（'+count+' 操作：mc_tool_catalog）';
   if(lang==='zh')return title+'（'+count+' 项操作，见 mc_tool_catalog）';
   return title+' ('+count+' actions; see mc_tool_catalog)';
 }
 
 const terms={
+  'mc_model_optimize.repair':'repair model fix uv bounds deduplicate 修复模型 自动修复 UV越界 修复UV 重复方块 モデル修復 重複削除',
   'mc_model_create.cube':'new cube add cube 新建方块 创建方块 添加方块 创建立方体 キューブを作成',
   'mc_model_create.group':'new group 创建组 新建分组 グループを作成',
   'mc_model_query.outline':'list cubes list groups 查看模型 大纲 层级 階層',

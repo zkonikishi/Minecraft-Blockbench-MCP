@@ -1,3 +1,5 @@
+> 2.2.0-dev · 開発版の修復操作：mc_model_optimize.repair。以下は正式版の記録です。
+
 # Minecraft Blockbench MCP · 2.1.0
 
 正式版は 2.1.0 です。 [English](README.md) · [中文](README.zh-CN.md)

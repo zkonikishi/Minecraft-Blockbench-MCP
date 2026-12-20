@@ -32,7 +32,7 @@ const BUILTIN_PERMISSIONS = {
 const builtinPermission = (tool, action) => BUILTIN_PERMISSIONS[`${tool}.${action}`] ?? ['read'];
 
 // Strings are private editor operations. Multiple adapters share one public action.
-export const INTERNAL_TARGETS = {optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod'};
+export const INTERNAL_TARGETS = {optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod', repair: 'mc2_model_repair'};
 const TASKS = {
   mc_status: {description: '连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。', routes: {
     status: [],
@@ -167,6 +167,7 @@ const TASKS = {
     bevel_cubes: 'anim_bevel_cubes',
     fix_z_fighting: 'anim_fix_z_fighting',
     lod: {'internal': 'lod'},
+    repair: {'internal': 'repair'},
   }},
   mc_model_measure: {description: '测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。', routes: {
     measure: ['craft_measure_model', 'anim_measure_model'],
@@ -562,11 +563,11 @@ function minimalSchema() {
   return {
     type: 'object',
     properties: {
-      action: {type: 'string', description: 'Action name. Discover with mc_tool_catalog(action="actions").'},
-      args: {type: 'object', description: 'Action-specific arguments; validated by the selected action.'},
-      detail: {type: 'string', enum: DETAIL_LEVELS, default: 'summary', description: 'Response detail: minimal | summary | full | debug.'},
-      fields: {type: 'array', items: {type: 'string'}, description: 'Optional fields of data to keep (dot paths).'},
-      editor: {type: 'string', description: 'Target editor id when several editors are connected.'},
+      action: {type: 'string'},
+      args: {type: 'object'},
+      detail: {type: 'string', enum: DETAIL_LEVELS, default: 'summary'},
+      fields: {type: 'array', items: {type: 'string'}},
+      editor: {type: 'string'},
     },
     required: ['action'],
     additionalProperties: false,

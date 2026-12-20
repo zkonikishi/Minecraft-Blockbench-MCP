@@ -190,6 +190,29 @@ try {
   }
   report.quality.uvBoundsWarnings = audit.warnings?.UV_BOUNDS ?? 0;
   report.quality.remappedFaces = quality.env.data.remappedFaces;
+  {
+    // Introduce two deterministic faults only on this disposable desktop fixture.
+    const fault=await evaluate('(()=>{Modes.options.edit.select();const c=Cube.all[0],copy=new Cube(c.getSaveCopy());copy.init();copy.addTo(c.parent);copy.name=c.name;const face=Cube.all[1].faces.north;face.uv.splice(0,4,-3,1,1,4);Canvas.updateAll();return {count:Cube.all.length,id:Cube.all[1].uuid,copy:copy.uuid}})()');
+    const state=()=>evaluate('(()=>{const c=Cube.all.find(c=>c.uuid==='+JSON.stringify(fault.id)+');return {count:Cube.all.length,u:c.faces.north.uv[0],copy:Cube.all.some(c=>c.uuid==='+JSON.stringify(fault.copy)+')}})()');
+    const repair=async args=>(await record('mc_model_optimize',{action:'repair',args,detail:'full'})).env.data;
+    const forbidden=await reader.callTool({name:'mc_model_optimize',arguments:{action:'repair',args:{}}});
+    if(!forbidden.isError)throw Error('Repair was accessible to a read-only client');
+    const before=await state();
+    const plan=await repair({deduplicate:true});
+    if(plan.translatedFaces!==1||plan.removedCubes!==1||!plan.ticket||JSON.stringify(before)!==JSON.stringify(await state()))
+      throw Error('Invalid repair preview: '+JSON.stringify({plan,before}));
+    const done=await repair({commit:true,ticket:plan.ticket});
+    const fixed=await state();
+    if(!done.committed||fixed.count!==fault.count-1||fixed.copy||fixed.u!==0||done.remainingUvBounds!==0)
+      throw Error('Invalid native repair: '+JSON.stringify({fixed,done}));
+    await record('mc_project_save',{action:'undo'});
+    const restored=await state();
+    await record('mc_project_save',{action:'redo'});
+    const redone=await state();
+    if(JSON.stringify(restored)!==JSON.stringify(before)||JSON.stringify(redone)!==JSON.stringify(fixed))
+      throw Error('Repair undo/redo mismatch: '+JSON.stringify({before,fixed,restored,redone}));
+    report.liveRepair={before,fixed,restored,redone,deniedReadOnly:true};
+  }
   const preview = await fromOperation('craft_capture_views', {views: ['iso'], max_edge: 768, format: 'png'}, {expectImage: true});
   const png = preview.images[0];
   const previewFile = resolve(output, 'editor-smoke-preview.png');

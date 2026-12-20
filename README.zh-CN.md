@@ -1,3 +1,5 @@
+> 2.2.0-dev · 开发预览：[可撤销模型修复](docs/REPAIR-2.2.md)。下方为正式版记录。
+
 # Minecraft Blockbench MCP · 2.1.0
 
 **当前正式版：2.1.0。下文 2.0.0 为历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)

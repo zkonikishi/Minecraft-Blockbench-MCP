@@ -1,3 +1,4 @@
+import {repairTool} from './model-repair.js';
 import {fxTool} from './ysm-fx.js';
 import {director} from './ysm-director.js';
 import {blockbench52} from './blockbench-52.js';
@@ -46,6 +47,7 @@ export function createRuntime(options:{desktop?:boolean;advanced?:boolean}={}) {
   registry.add(fxTool());
   registry.add(contextTool());
   registry.add(buildBatchTool());
+  registry.add(repairTool());
   for(const tool of visualTools(registry.definitions))registry.add(tool);
   for(const tool of animationChecks)registry.add(tool);
   for(const tool of animationOptimizationTools())registry.add(tool);

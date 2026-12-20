@@ -1,3 +1,5 @@
+> 2.2.0-dev · Local preview: mc_model_optimize.repair. Stable release notes follow.
+
 # Minecraft Blockbench MCP · 2.1.0
 
 **Stable release 2.1.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
