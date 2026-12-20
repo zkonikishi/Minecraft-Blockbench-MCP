@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.0 · 组合动作与阻尼跟随
+
+studio 的 design.combo 支持 2–6 段 attack、hurt、turn 和 ik_reach 组合。对已有片段重采样并按过渡时长平滑衔接，可给发丝、袖摆、腕铃等附属骨骼增加阻尼跟随。转身需要 performance，IK 需要合法的 ik 链。
+
+只为生成骨架新增 combo 片段；不重写源动作和足底支撑。离线离散弹簧不是布料碰撞求解。
+
+[API](docs/V2.6.md)
+
 ## 2.5.0 · 像素材质与贴图输出
 
 studio 新增 design.materials，按实际 UV 岛输出同尺寸法线与 ORM 贴图。通过材质角色区分织物、刺绣、金属和宝石。studio_pack 统一输出原色、法线、ORM 和可用的发光图及材质说明，沿用哈希、冲突和去重检查。

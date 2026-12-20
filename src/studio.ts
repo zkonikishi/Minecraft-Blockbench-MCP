@@ -81,7 +81,7 @@ async function compile(a:Style,scaffold:Scaffold){
   const joints=look?drapeMotion(model,look,a.motion??.7):[];
   if(a.performance)performanceClips(model);
   if(a.tail_target)reach(model,a.tail_target);
-  const ikResidual=a.ik||a.blend?(await import('./studio-motion.js')).animate(model,a):undefined;
+  const ikResidual=a.ik||a.blend||a.combo?(await import('./studio-motion.js')).animate(model,a):undefined;
   const pass=qualityPass(model,{target:'both',remap_uv:true,limit:3,mirror_x:0,tolerance:.25,
     include_model:true,close_small_loops:true,optimize_geometry:false,deduplicate:true});
   const ready=pass.model!;
@@ -95,7 +95,8 @@ async function compile(a:Style,scaffold:Scaffold){
   const plan=flat?{style:'vanilla',parts:built.model!.elements.map((c:Obj)=>[c.name,...c.to.map((v:number,i:number)=>+(v-c.from[i]).toFixed(2))]),
     hierarchy:built.summary.parents,motion:ready.animations.map((a:Obj)=>a.name)}:undefined;
   const {parents,...designSummary}=built.summary;
-  const summary={...designSummary,plan,...(maps?{materialMaps:['normal','orm']}:{}),glowReady:!!glow,runGait:a.performance?stanceReport(ready,'run'):undefined,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
+  const summary={...designSummary,plan,...(a.combo?{combo:{...a.combo,
+    seconds:ready.animations.find((c:Obj)=>c.name==='combo').length}}:{}),...(maps?{materialMaps:['normal','orm']}:{}),glowReady:!!glow,runGait:a.performance?stanceReport(ready,'run'):undefined,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
     score,issues,motionHints:motion.counts,warnings:engine.warnings.counts,ok:engine.ok,runtimeVerified:false,visualVerified:false,
     ...(reference?{reference:Object.fromEntries(Object.entries(reference).filter(([,v])=>v)
       .map(([k,v])=>[k,[v!.width,v!.height]]))}:{}),
@@ -134,7 +135,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds an emissive PNG. materials:{strength,cloth,metal} adds normal + ORM to export and studio_pack. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','Generate a robot/四足/龙. geometry hull: optional hullBudget 8–256, single front relief 1–16. face tapered requires hair. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; combo:{steps,blend,follow} assembles attack, hurt, turn, ik_reach; glow adds an emissive PNG. materials:{strength,cloth,metal} adds normal + ORM to export and studio_pack. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
     if(action==='history')return {events:log.slice()};
     const start=Date.now();

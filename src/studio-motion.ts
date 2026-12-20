@@ -120,5 +120,48 @@ export function animate(model:Obj,a:Style){
       }));
     }
   }
+  if(a.combo){
+    const {steps,follow,blend}=a.combo;
+    let end=0;
+    const spans=steps.map((name,i)=>{
+      const source=model.animations.find((c:Obj)=>c.name===name);
+      if(!source)throw Error('Missing combo source: '+name);
+      const start=end+(i?blend:0);
+      end=start+source.length;
+      return {start,end,source};
+    });
+    const frames=Math.ceil(end*24);
+    const emit=clip('combo',end);
+    // Mix in local coordinates so the same clip works on scaled rigs. A
+    // missing track is the bind pose, never the preceding pose held forever.
+    for(const b of groups)for(const channel of ['rotation','position']){
+      const sets=spans.map(({source})=>(source.animators[b.uuid]?.keyframes??[])
+        .filter((k:Obj)=>k.channel===channel).sort((x:Obj,y:Obj)=>x.time-y.time));
+      if(sets.every(keys=>!keys.length))continue;
+      const flex=channel==='rotation'&&/locks|sleeve|_hem$|cape|wrist_bell|tail_|_wing/.test(b.name);
+      const state=sample(sets[0],0),velocity=[0,0,0];
+      const values=Array.from({length:frames+1},(_,f)=>{
+        const t=end*f/frames;
+        let j=0;
+        while(j+1<spans.length&&t>spans[j].end)j++;
+        const span=spans[j];
+        let pose=sample(sets[j],Math.max(0,t-span.start));
+        if(t<span.start&&j){
+          const prev=spans[j-1],last=sample(sets[j-1],prev.source.length);
+          const u=(t-prev.end)/blend,w=u*u*(3-2*u);
+          pose=pose.map((n,k)=>last[k]*(1-w)+n*w);
+        }
+        if(!flex||!follow)return pose;
+        // Bounded discrete spring; settle into the exact last source pose.
+        const mix=follow*Math.min(1,(frames-f)/4);
+        return pose.map((n,k)=>{
+          velocity[k]=.55*velocity[k]+.38*(n-state[k]);
+          state[k]+=velocity[k];
+          return n+Math.max(-18,Math.min(18,state[k]-n))*mix;
+        });
+      });
+      emit(b,channel,values);
+    }
+  }
   return residual;
 }

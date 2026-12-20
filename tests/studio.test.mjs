@@ -484,3 +484,23 @@ test('2.5: ORM channels, flat normal and content-addressed sidecars',async()=>{
   assert.equal(pkg.files.find(f=>f.path.endsWith('/orm.png')).content,maps.orm.split(',')[1]);
   await assert.rejects(run(r,{design:{materials:{metal:2}}}));
 });
+
+test('2.6 combo keeps sources and endpoints; damping affects secondary channels only',async()=>{
+  const r=runtime.createRuntime();
+  const make=async follow=>{
+    const design={prompt:'长发 人形',performance:true,props:['bell'],combo:{steps:['turn','attack','hurt'],follow,blend:.25}};
+    const out=await run(r,{action:'export',design});
+    return out.variants[0].model.animations;
+  };
+  const [raw,flex]=await Promise.all([make(0),make(1)]);
+  const combo=a=>a.find(c=>c.name==='combo');
+  assert.equal(combo(raw).length,2.75);
+  assert.deepEqual(raw.filter(c=>c.name!=='combo'),flex.filter(c=>c.name!=='combo'));
+  for(const [id,t] of Object.entries(combo(raw).animators)){
+    const alt=combo(flex).animators[id];
+    if(t.name==='wrist_bell')assert.notDeepEqual(t,alt);
+    if(t.name==='body_root')assert.deepEqual(t,alt);
+    assert.deepEqual(t.keyframes.at(-1).data_points,alt.keyframes.at(-1).data_points);
+  }
+  await assert.rejects(run(r,{design:{combo:{steps:['attack','turn']}}}),/Missing combo source/);
+});

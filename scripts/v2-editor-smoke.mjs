@@ -261,7 +261,7 @@ try {
   const creature=await make({name:'ember_fox',prompt:'冰霜四足'});
   const deliver=async design=>(await fromOperation('mc_studio',{action:'deliver',design},{detail:'full'})).env.data;
   const boss=await deliver({name:'aurora',prompt:'大型 冰霜 龙',accessories:['crown','middle_legs','pincers'],performance:true});
-  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',face:'tapered',materials:{strength:1.3},props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
+  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',face:'tapered',combo:{steps:['turn','attack','hurt']},materials:{strength:1.3},props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
   const checks=[boss,hero].map(x=>({walk:x.walk,run:x.runGait,views:x.check?.metrics,bones:x.bones,
     clips:x.clips,needsReview:x.needsReview,glowReady:x.glowReady}));
   report.delivery=checks;report.adjustment=hero.adjustment;
@@ -273,6 +273,9 @@ try {
     !hero.gait.stable||!creature.gait.stable||creature.gait.feet!==4||readback.tracks!==10||
     hero.check?.error||creature.check?.error||hero.check?.needsReview||creature.check?.needsReview)
     throw Error('Studio readback or review failed: '+JSON.stringify(report.studio));
+  const sequence=await fromOperation('mc_visual_animation',{animation:'combo',times:[0,1.45,2.25],views:['iso'],max_edge:192},{expectImage:true});
+  if(sequence.images.length!==3||new Set(sequence.images.map(img=>img.data)).size<2)throw Error('Missing or static combo');
+  report.combo={seconds:hero.combo.seconds,captures:sequence.images.length};
   const portraits=await fromOperation('craft_capture_views',{views:['north','iso'],max_edge:720,format:'png'},{expectImage:true});
   portraits.images.forEach((image,i)=>writeFileSync(resolve(output,'figure-'+i+'.png'),Buffer.from(image.data,'base64')));
   if(!hero.adjustment?.accepted||hero.adjustment.before<1||hero.adjustment.after!==0||
