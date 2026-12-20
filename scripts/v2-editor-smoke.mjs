@@ -261,7 +261,7 @@ try {
   const creature=await make({name:'ember_fox',prompt:'冰霜四足'});
   const deliver=async design=>(await fromOperation('mc_studio',{action:'deliver',design},{detail:'full'})).env.data;
   const boss=await deliver({name:'aurora',prompt:'大型 冰霜 龙',accessories:['crown','middle_legs','pincers'],performance:true});
-  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',face:'tapered',props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
+  const hero=await deliver({name:'lantern_keeper',prompt:'修长 红嫁衣',face:'tapered',materials:{strength:1.3},props:['bell','fan'],finish:'embroidered',glow:true,performance:true});
   const checks=[boss,hero].map(x=>({walk:x.walk,run:x.runGait,views:x.check?.metrics,bones:x.bones,
     clips:x.clips,needsReview:x.needsReview,glowReady:x.glowReady}));
   report.delivery=checks;report.adjustment=hero.adjustment;
@@ -283,6 +283,9 @@ try {
   const hull=await make({...ref.design,geometry:'hull',hullBudget:96,name:'cast'});
   if(hull.issues?.errors!==0||!hull.hull?.merged||hull.hull.merged>96||hull.check?.needsReview)throw Error('Reference hull failed');
   report.hull=hull.hull;
+  const mats=(await fromOperation('mc_studio_pack',{revision:hero.revision},{detail:'full'})).env.data;
+  report.materials=mats.files.filter(f=>f.path.startsWith('materials/')).map(f=>[f.path,f.bytes]);
+  if(report.materials.length!==5||report.materials.some(m=>!m[1]))throw Error('Missing material map');
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;

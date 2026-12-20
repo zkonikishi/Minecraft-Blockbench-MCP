@@ -461,3 +461,26 @@ test('2.4: bounded hull reduces dense masks without changing the caller, preserv
   const face=await run(r,{design:{prompt:'长发',face:'tapered'},action:'export'});
   assert(face.variants[0].model.elements.find(e=>e.name==='face_chin'));
 });
+
+test('2.5: ORM channels, flat normal and content-addressed sidecars',async()=>{
+  const r=runtime.createRuntime(),design={prompt:'红嫁衣',finish:'embroidered',glow:true,materials:{strength:0,cloth:1,metal:0}};
+  const info=await run(r,{design});
+  assert.deepEqual(info.materialMaps,['normal','orm']);assert(!JSON.stringify(info).includes('base64'));
+  const {maps}=await run(r,{action:'export',revision:info.revision});
+  const {inflateSync}=await import('node:zlib');
+  const colors=data=>{
+    const png=Buffer.from(data.split(',')[1],'base64'),size=png.readUInt32BE(16),unique=new Set();
+    assert.equal(size,info.atlas.size);assert.equal(png.toString('ascii',37,41),'IDAT');
+    const raw=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const k=y*(size*4+1)+1+4*x;if(raw[k+3])unique.add(raw.subarray(k,k+3).toString('hex'));
+    }
+    return [...unique];
+  };
+  assert.deepEqual(colors(maps.normal),['8080ff']);
+  const orm=colors(maps.orm);assert(orm.includes('ff00ff')&&orm.includes('ffff00'));
+  const pkg=await run(r,{revision:info.revision,include_files:true},'mc_studio_pack');
+  assert(pkg.ok);assert.equal(pkg.files.filter(f=>f.path.startsWith('materials/')).length,5);
+  assert.equal(pkg.files.find(f=>f.path.endsWith('/orm.png')).content,maps.orm.split(',')[1]);
+  await assert.rejects(run(r,{design:{materials:{metal:2}}}));
+});
