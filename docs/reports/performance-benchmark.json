@@ -1,0 +1,300 @@
+﻿{
+    "schema":  1,
+    "measuredAt":  "2026-12-16T14:22:22.509Z",
+    "version":  "2.0.0-dev",
+    "protocolVersion":  2,
+    "platform":  "win32",
+    "node":  "v24.24.0",
+    "tokenizer":  null,
+    "verification":  {
+                         "staticVerified":  true,
+                         "editorVerified":  false,
+                         "runtimeVerified":  false
+                     },
+    "modelAndAnimationCases":  [
+                                   {
+                                       "case":  "cubes:100",
+                                       "elements":  100,
+                                       "groups":  1,
+                                       "generationMs":  0.63,
+                                       "stringifyMs":  0.25,
+                                       "parseMs":  0.63,
+                                       "qualityPassMs":  9.09,
+                                       "qualityTotal":  0,
+                                       "keys":  9,
+                                       "bytes":  31884,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97591296,
+                                                                     "heapUsed":  27637256,
+                                                                     "peakRss":  105054208
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  98361344,
+                                                                    "heapUsed":  27892096,
+                                                                    "peakRss":  105054208
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "cubes:1000",
+                                       "elements":  1000,
+                                       "groups":  1,
+                                       "generationMs":  2.05,
+                                       "stringifyMs":  2.58,
+                                       "parseMs":  4.39,
+                                       "qualityPassMs":  62.83,
+                                       "qualityTotal":  0,
+                                       "keys":  9,
+                                       "bytes":  320849,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  98045952,
+                                                                     "heapUsed":  27630456,
+                                                                     "peakRss":  104730624
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  103235584,
+                                                                    "heapUsed":  28661304,
+                                                                    "peakRss":  104730624
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "cubes:5000",
+                                       "elements":  5000,
+                                       "groups":  1,
+                                       "generationMs":  2.83,
+                                       "stringifyMs":  8.66,
+                                       "parseMs":  14.91,
+                                       "qualityPassMs":  72.3,
+                                       "qualityTotal":  0,
+                                       "keys":  9,
+                                       "bytes":  1624769,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97390592,
+                                                                     "heapUsed":  27630344,
+                                                                     "peakRss":  104017920
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  118972416,
+                                                                    "heapUsed":  31638416,
+                                                                    "peakRss":  121917440
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "cubes:10000",
+                                       "elements":  10000,
+                                       "groups":  1,
+                                       "generationMs":  6.31,
+                                       "stringifyMs":  20.31,
+                                       "parseMs":  36.17,
+                                       "qualityPassMs":  180.3,
+                                       "qualityTotal":  0,
+                                       "keys":  9,
+                                       "bytes":  3255519,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97497088,
+                                                                     "heapUsed":  27629832,
+                                                                     "peakRss":  104669184
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  158101504,
+                                                                    "heapUsed":  36293944,
+                                                                    "peakRss":  162082816
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "bones:100",
+                                       "bones":  100,
+                                       "elements":  100,
+                                       "qualityPassMs":  6.27,
+                                       "measuredCubes":  100,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  98107392,
+                                                                     "heapUsed":  27628840,
+                                                                     "peakRss":  104505344
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  98336768,
+                                                                    "heapUsed":  27924408,
+                                                                    "peakRss":  104505344
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "bones:500",
+                                       "bones":  500,
+                                       "elements":  500,
+                                       "qualityPassMs":  38.39,
+                                       "measuredCubes":  500,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97538048,
+                                                                     "heapUsed":  27628128,
+                                                                     "peakRss":  104570880
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  101560320,
+                                                                    "heapUsed":  28440088,
+                                                                    "peakRss":  104570880
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "keyframes:10000",
+                                       "keyframes":  10000,
+                                       "beforeKeys":  10000,
+                                       "keysAfter":  1854,
+                                       "removed":  8146,
+                                       "diagnoseMs":  52.87,
+                                       "simplifyMs":  273.06,
+                                       "findings":  34,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97652736,
+                                                                     "heapUsed":  27629744,
+                                                                     "peakRss":  104439808
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  118812672,
+                                                                    "heapUsed":  30161944,
+                                                                    "peakRss":  121987072
+                                                                }
+                                                  }
+                                   },
+                                   {
+                                       "case":  "keyframes:100000",
+                                       "keyframes":  100000,
+                                       "beforeKeys":  100000,
+                                       "keysAfter":  18747,
+                                       "removed":  81253,
+                                       "diagnoseMs":  599.63,
+                                       "simplifyMs":  11316.25,
+                                       "findings":  341,
+                                       "memory":  {
+                                                      "before":  {
+                                                                     "rss":  97767424,
+                                                                     "heapUsed":  27629944,
+                                                                     "peakRss":  104873984
+                                                                 },
+                                                      "after":  {
+                                                                    "rss":  265486336,
+                                                                    "heapUsed":  52567704,
+                                                                    "peakRss":  286326784
+                                                                }
+                                                  }
+                                   }
+                               ],
+    "textureAndDecodeCases":  [
+                                  {
+                                      "case":  "texture:2048x2048",
+                                      "status":  "notRun",
+                                      "reason":  "No pure image decoder or Blockbench canvas in this offline environment; not measured."
+                                  },
+                                  {
+                                      "case":  "texture:4096x4096",
+                                      "status":  "notRun",
+                                      "reason":  "No pure image decoder or Blockbench canvas in this offline environment; not measured."
+                                  }
+                              ],
+    "relayLatencyMs":  {
+                           "localStatus":  {
+                                               "count":  120,
+                                               "p50":  2.95,
+                                               "p95":  6.69,
+                                               "max":  29.41,
+                                               "mean":  3.42
+                                           },
+                           "editorRead":  {
+                                              "count":  100,
+                                              "p50":  3.08,
+                                              "p95":  5.28,
+                                              "max":  44.89,
+                                              "mean":  3.65
+                                          },
+                           "disconnectedFault":  {
+                                                     "count":  12,
+                                                     "p50":  2.11,
+                                                     "p95":  4.12,
+                                                     "max":  4.12,
+                                                     "mean":  2.52
+                                                 },
+                           "unresponsiveDetectionMs":  6889.34,
+                           "pongRecoveryMs":  15.65
+                       },
+    "targets":  {
+                    "relayLocalStatusP95Ms":  {
+                                                  "target":  100,
+                                                  "actual":  6.69,
+                                                  "pass":  true
+                                              },
+                    "editorStatusP95Ms":  {
+                                              "target":  500,
+                                              "actual":  5.28,
+                                              "pass":  true
+                                          },
+                    "faultStatusReturnMaxMs":  {
+                                                   "target":  3000,
+                                                   "actual":  4.12,
+                                                   "pass":  true
+                                               },
+                    "unresponsiveDetectionMs":  {
+                                                    "target":  10000,
+                                                    "actual":  6889.34,
+                                                    "pass":  true
+                                                },
+                    "pongRecoveryMs":  {
+                                           "target":  10000,
+                                           "actual":  15.65,
+                                           "pass":  true
+                                       },
+                    "editorReconnectAfterOutageMs":  {
+                                                         "target":  10000,
+                                                         "actual":  null,
+                                                         "pass":  null,
+                                                         "measured":  false,
+                                                         "reason":  "Requires a live Blockbench editor outage/reconnect; plugin backoff cap (4s) is covered only statically."
+                                                     }
+                },
+    "notes":  [
+                  "Offline pure-function timings run in isolated child processes; peakRss is process.resourceUsage().maxRSS (includes Node runtime).",
+                  "No baseline-before measurements exist for these pure functions in this change set; no speed-up percentage is claimed.",
+                  "Relay latency uses loopback Streamable HTTP with a responsive mock editor; values exclude real Blockbench rendering."
+              ],
+    "runtimeVerified":  false,
+    "supplementalEditorLive":  {
+                                   "measuredAt":  "2026-12-16T16:07:30.994Z",
+                                   "evidence":  "editor-live-performance-evidence.json",
+                                   "application":  {
+                                                       "version":  "5.2.4",
+                                                       "isApp":  true,
+                                                       "platform":  "win32"
+                                                   },
+                                   "editorReconnectAfterOutageMs":  314,
+                                   "editorReconnectTargetMs":  10000,
+                                   "editorReconnectPass":  true,
+                                   "textureDecode":  [
+                                                         {
+                                                             "size":  2048,
+                                                             "bytes":  88759,
+                                                             "decodeMs":  64.7,
+                                                             "width":  2048,
+                                                             "height":  2048
+                                                         },
+                                                         {
+                                                             "size":  4096,
+                                                             "bytes":  332320,
+                                                             "decodeMs":  69.1,
+                                                             "width":  4096,
+                                                             "height":  4096
+                                                         }
+                                                     ],
+                                   "note":  "Measured separately in isolated Blockbench 5.2.4 Desktop after the offline benchmark; not part of relayLatency or offline pure-function timings."
+                               }
+}

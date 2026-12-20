@@ -3,13 +3,28 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const root = resolve(dirname(fileURLToPath(import.meta.url)),'..');
 /** Single source of truth for every advertised version string. */
-export const version = JSON.parse(readFileSync(resolve(root,'package.json'),'utf8')).version;
+const manifest = JSON.parse(readFileSync(resolve(root,'package.json'),'utf8'));
+export const version = manifest.version;
+export const protocolVersion = Number.isInteger(manifest.mcpProtocol) ? manifest.mcpProtocol : 2;
 export function bundleOptions() {
   return {bundle:true,platform:'neutral',target:'es2022',legalComments:'inline',mainFields:['module','main'],external:['fs','path','net'],
-    define:{__MCP_VERSION__:JSON.stringify(version)},
+    define:{__MCP_VERSION__:JSON.stringify(version),__MCP_PROTOCOL__:JSON.stringify(protocolVersion)},
     alias:{'@/lib/factories':resolve(root,'src/jason-factory.ts'),'@':resolve(root,'vendor/jason'),
       '@blockbench-mcp/shared':resolve(root,'vendor/swag/packages/shared/src/index.ts')},
     plugins:[{name:'upstream-adapters',setup(build){
+      // Swag packs using project units. Generic projects also store UV units on
+      // each texture. Keep both in sync during the same tracked pack operation.
+      build.onLoad({filter:/vendor[\\/]swag[\\/]packages[\\/]plugin[\\/]src[\\/]paint[\\/]pack-uv\.ts$/},args=>{
+        const source=readFileSync(args.path,'utf8');
+        const adapter=JSON.stringify(resolve(root,'src/pack-atlas.ts').replaceAll('\\','/'));
+        const setup='  const fixed =', apply='      for (const c of list) texture?.applyToCube';
+        if(!source.includes(setup)||!source.includes(apply)) throw Error('Pinned UV packing boundary changed');
+        const code=source.replace(setup,
+          '  const atlas=repackAtlas(texture?.uuid,selected,opts.auto_resize!==false);\n'+
+          '  if(atlas){texW=Math.max(texW,atlas.width);texH=Math.max(texH,atlas.height);}\n'+setup)
+          .replace(apply,'      if(atlas){Project.texture_width=atlas.uv_width=texW;Project.texture_height=atlas.uv_height=texH;}\n'+apply);
+        return {contents:'import {repackAtlas} from '+adapter+';\n'+code,loader:'ts'};
+      });
       // Swag's RPC still imports the Zod 3 schema converter; its live validators are Zod 4.
       build.onResolve({filter:/^zod-to-json-schema$/},args=>args.importer.replaceAll('\\','/').endsWith('/swag/packages/plugin/src/mcp/rpc.ts')?{path:resolve(root,'src/schema.ts')}:undefined);
       build.onResolve({filter:/^zod$/},()=>({path:resolve(root,'src/schema.ts')}));

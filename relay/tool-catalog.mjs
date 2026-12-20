@@ -12,7 +12,7 @@ const sections = {
     studio_risky_eval studio_save_checkpoint studio_trigger_action studio_undo
   `},
   model: {label:'建模与几何', title:'Modeling & geometry', picks:'anim_plan_model craft_apply_geometry_batch anim_add_meshes studio_extrude_mesh', names:`
-    anim_plan_model anim_bevel_cubes anim_add_cube anim_add_cubes anim_add_cylinder anim_add_flare
+    anim_plan_model anim_bevel_cubes anim_add_cube anim_add_cubes anim_add_cylinder anim_add_flare mc2_model_lod
     mc_build_batch anim_add_gear anim_add_group anim_add_groups anim_add_hair
     anim_add_hollow_volume anim_add_mesh anim_add_meshes anim_add_pipe
     anim_add_plane anim_add_wing anim_delete_element anim_detail_cubes
@@ -30,6 +30,7 @@ const sections = {
   `},
   animation: {label:'骨骼与动画', title:'Rigging & animation', picks:'mc_scaffold_creature mc_create_animation_set mc_transform_keyframes', names:`
     anim_add_keyframe anim_add_keyframes anim_animate_mechanism anim_create_animation
+    mc2_animation_optimize mc2_animation_transition
     anim_create_rig anim_generate_animation anim_get_rig anim_list_animations
     anim_remove_animation craft_create_limb craft_delete_animation craft_list_animations
     craft_scaffold_biped craft_transform_animation_keys craft_upsert_animation mc_animation_chain
@@ -84,7 +85,7 @@ const sections = {
     anim_export_model anim_export_project craft_export_model mc_craftengine_export
     mc_craftengine_pack_plan mc_craftengine_profile mc_engine_profile mc_export_bbmodel
     mc_export_collection mc_prepare_variants mc_export_engine_variants mc_import_bbmodel mc_import_cem
-    mc_modelengine_features mc_ysm_inspect mc_ysm_recover mc_ysm_export mc_ysm_director mc_ysm_fx studio_export_model
+    mc_modelengine_features mc_server_preflight mc_ysm_inspect mc_ysm_recover mc_ysm_export mc_ysm_director mc_ysm_fx studio_export_model
     studio_from_geo_json studio_geckolib_export_animations studio_geckolib_export_display studio_geckolib_export_model
     studio_geckolib_get_format_info studio_geckolib_set_project_settings studio_geckolib_validate_model studio_list_export_formats
   `},
@@ -98,6 +99,7 @@ for(const [category,section] of Object.entries(sections)){
     byName.set(name,category);
   }
 }
+export const ALL_TOOL_NAMES=[...byName.keys()];
 export const catalogTool={
   name:'mc_tool_catalog',description:'Find active tools by task. With no arguments, returns six task groups and suggested starting tools. Pass a category or keyword for tool names and descriptions. 任务目录：工程、建模、骨骼动画、贴图 UV、预览检查、引擎与导出。',
   annotations:{readOnlyHint:true},

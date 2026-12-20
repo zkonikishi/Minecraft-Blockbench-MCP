@@ -54,7 +54,7 @@ async function call(client,name,args={}){
 try{
   await attach();
   for(const profile of process.env.BASELINE_RELAY?['full']:['full','compact','check','context','build']){
-    const path={full:'/mcp',compact:'/mcp/compact',check:'/mcp/compact/check',context:'/mcp/compact/context',build:'/mcp/compact/build'}[profile];
+    const path={full:'/mcp/legacy',compact:'/mcp/compact',check:'/mcp/compact/check',context:'/mcp/compact/context',build:'/mcp/compact/build'}[profile];
     const client=new Client({name:'bench',version:'1'});
     clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+relay.port+path),{requestInit:{headers:{Authorization:'Bearer '+token}}}));

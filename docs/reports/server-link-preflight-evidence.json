@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-16T14:42:07.404Z",
+  "serverMcpVersion": "3.0.0",
+  "results": [
+    {
+      "version": "26.3",
+      "ok": true,
+      "code": "OK",
+      "serverMcp": "3.0.0",
+      "compatible": true,
+      "clientVersion": "26.3",
+      "clientProtocol": 777,
+      "gameConnected": false,
+      "pluginsVerified": false,
+      "visualVerified": false,
+      "runtimeVerified": false
+    },
+    {
+      "version": "26.4",
+      "ok": true,
+      "code": "OK",
+      "serverMcp": "3.0.0",
+      "compatible": true,
+      "clientVersion": "26.4",
+      "clientProtocol": 778,
+      "gameConnected": false,
+      "pluginsVerified": false,
+      "visualVerified": false,
+      "runtimeVerified": false
+    }
+  ],
+  "preflightListed": true,
+  "publicToolCount": 9
+}

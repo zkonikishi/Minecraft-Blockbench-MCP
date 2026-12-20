@@ -1,15 +1,20 @@
 {
   "name": "minecraft-blockbench-mcp",
-  "version": "1.58.0",
+  "version": "2.0.0",
+  "mcpProtocol": 2,
   "private": true,
   "description": "Unified desktop and Web Blockbench MCP for BetterModel, ModelEngine and CraftEngine authoring",
-  "license": "GPL-3.0-only",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "verify:build": "node scripts/verify-build.mjs",
+    "docs:api": "node scripts/generate-api-docs.mjs",
+    "bench:tokens": "node scripts/benchmark-v2.mjs",
+    "bench:perf": "node scripts/benchmark-performance.mjs",
     "manage": "node scripts/manage.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
@@ -29,6 +34,7 @@
   "devDependencies": {
     "@types/node": "22.20.8",
     "esbuild": "0.28.2",
+    "gpt-tokenizer": "4.1.2",
     "mcp-sdk-upstream-test": "npm:@modelcontextprotocol/sdk@1.32.1",
     "three": "0.187.0",
     "typescript": "7.0.2",

@@ -1,6 +1,6 @@
 import { createRuntime } from './runtime.js';
 import { type ToolRegistry, errorResult } from './registry.js';
-import { VERSION } from './version.js';
+import { VERSION, PROTOCOL_VERSION } from './version.js';
 const G=globalThis as any;
 const ID='minecraft_blockbench_mcp';
 // A plugin loaded again from a file must release its previous bridge and actions.
@@ -11,9 +11,16 @@ let draining:Promise<void>=Promise.resolve(previousDrain);
 let generation=0;
 let loaded=false;
 let retry:ReturnType<typeof setTimeout>|null=null;
-let retryDelay=1000;
+let retryDelay=500;
 let settingsTimer:ReturnType<typeof setTimeout>|null=null;
+const activeCalls=new Map<string,AbortController>();
 const disposables:{delete:()=>void}[]=[];
+const EDITOR_ID=(()=>{try{return G.crypto?.randomUUID?.()??`editor-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`;}catch{return `editor-${Date.now().toString(36)}`;}})();
+function projectInfo(){
+  const project=G.Project;
+  return project?{uuid:project.uuid??null,name:project.name??null,format:G.Format?.id??null}:null;
+}
+function abortActiveCalls(){for(const controller of activeCalls.values())controller.abort();activeCalls.clear();}
 function cleanup(){loaded=false;disconnect();for(const item of disposables.splice(0))item.delete();return draining;}
 G[`${ID}_cleanup`]=cleanup;
 const setting=(key:string)=>G.settings?.[`${ID}_${key}`]?.value;
@@ -22,6 +29,7 @@ function disconnect(){
   if(settingsTimer!==null){clearTimeout(settingsTimer);settingsTimer=null;}
   if(retry!==null){clearTimeout(retry);retry=null;}
   generation++;
+  abortActiveCalls();
   if(runtime){runtime.stop();draining=runtime.drain();runtime=null;}
   socket?.close();socket=null;
 }
@@ -29,7 +37,7 @@ function disconnect(){
 // batch settles; do not require a separate Connect action or reload.
 function settingsChanged(){
   if(!loaded)return;
-  disconnect();retryDelay=1000;
+  disconnect();retryDelay=500;
   if(!setting('autoconnect'))return;
   settingsTimer=setTimeout(()=>{settingsTimer=null;if(loaded&&setting('autoconnect'))void connect();},250);
 }
@@ -47,28 +55,54 @@ async function connect(){
   try {
     const current=createRuntime({desktop:G.isApp===true,advanced:setting('advanced')===true});runtime=current;
     const ws=new WebSocket(url);socket=ws;
-    ws.onopen=()=>ws.send(JSON.stringify({type:'hello',version:VERSION,token,tools:current.list(),mode:G.isApp?'desktop':'web'}));
+    ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
     ws.onmessage=async event=>{
       if(ticket!==generation)return;
       let data:any;
       try{data=JSON.parse(String(event.data));}catch{return;}
       if(!data||typeof data!=='object'||Array.isArray(data))return;
       if(data.type==='ready'){
-        if(data.version&&data.version!==VERSION){message('MCP versions differ. Reload the matching plugin and relay.');disconnect();return;}
-        retryDelay=1000;message('Minecraft Blockbench MCP connected');return;}
+        if(data.compatible===false||data.status==='version_mismatch'){
+          message(`MCP version mismatch: ${data.suggestion||'Update the matching relay and Blockbench plugin.'}`);
+          disconnect();return;
+        }
+        if(data.compatible===undefined&&data.version&&data.version!==VERSION){
+          message('MCP versions differ. Reload the matching plugin and relay.');disconnect();return;
+        }
+        retryDelay=500;message('Minecraft Blockbench MCP connected');return;}
+      // Answer responsiveness probes immediately from the editor event loop.
+      // A blocked main thread cannot send this pong; the relay then marks the
+      // editor unresponsive instead of pretending a queued call is still live.
+      if(data.type==='ping'){
+        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'pong',nonce:data.nonce,sentAt:data.sentAt,project:projectInfo(),busy:activeCalls.size}));
+        return;
+      }
+      if(data.type==='cancel'&&typeof data.id==='string'){
+        activeCalls.get(data.id)?.abort();return;
+      }
       if(data.type!=='call'||typeof data.id!=='string'||typeof data.name!=='string')return;
-      const result=await current.call(data.name,data.arguments).catch(errorResult);
+      const controller=new AbortController();activeCalls.set(data.id,controller);
+      // Relay and plugin share the loopback host clock. A delayed cancel
+      // frame alone cannot prevent stale work after a blocked main thread.
+      const deadlineAt=Number.isSafeInteger(data.deadlineAt)?data.deadlineAt:undefined;
+      const result=await current.call(data.name,data.arguments,{signal:controller.signal,deadlineAt}).catch(errorResult);
+      activeCalls.delete(data.id);
+      // Late results of a cancelled synchronous handler still clean up the
+      // relay's unknown-outcome lock; the relay itself never auto-retries it.
       if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'result',id:data.id,result}));
     };
     ws.onerror=()=>message('MCP connection failed. Check the relay, token and browser local-network permission.');
     ws.onclose=event=>{
       current.stop();
       if(socket!==ws||ticket!==generation)return;
-      socket=null;message(event.code===1008&&event.reason?.startsWith('Version mismatch')?'MCP versions differ. Reload the matching plugin and relay.':event.code===1008?'MCP connection rejected. Check the token or another connected editor; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
+      abortActiveCalls();
+      socket=null;
+      const rejected=event.code===1008||event.code===4001||event.code===1013;
+      message(rejected?'MCP connection rejected. Check the token, compatibility or editor admission; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
       // Policy/authentication rejection includes another editor owning the relay.
       // Do not compete with it or retry an invalid credential indefinitely.
-      if(loaded&&setting('autoconnect')&&event.code!==1008){
-        const delay=retryDelay;retryDelay=Math.min(retryDelay*2,30000);
+      if(loaded&&setting('autoconnect')&&!rejected){
+        const delay=retryDelay;retryDelay=Math.min(retryDelay*2,4000);
         retry=setTimeout(()=>{retry=null;void connect();},delay);
       }
     };

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-20T00:01:22.353Z",
+  "ok": true,
+  "calls": [
+    {
+      "tool": "mc_project_create",
+      "action": "create",
+      "ok": true,
+      "code": "OK",
+      "ms": 115
+    },
+    {
+      "tool": "mc_rig_scaffold",
+      "action": "scaffold_creature",
+      "ok": true,
+      "code": "OK",
+      "ms": 48
+    },
+    {
+      "tool": "mc_animation_create",
+      "action": "create_animation_set",
+      "ok": true,
+      "code": "OK",
+      "ms": 85
+    },
+    {
+      "tool": "mc_texture_create",
+      "action": "ensure_texture",
+      "ok": true,
+      "code": "OK",
+      "ms": 44
+    },
+    {
+      "tool": "mc_uv_optimize",
+      "action": "pack_box_uv",
+      "ok": true,
+      "code": "OK",
+      "ms": 12
+    },
+    {
+      "tool": "mc_export_model",
+      "action": "export_engine_variants",
+      "ok": true,
+      "code": "OK",
+      "ms": 14
+    }
+  ],
+  "application": {
+    "version": "5.2.4",
+    "isApp": true,
+    "platform": "win32"
+  },
+  "variants": [
+    {
+      "target": "bettermodel",
+      "uvBoundsChecked": true,
+      "width": 128,
+      "height": 128,
+      "filename": "mcp_editor_export_bettermodel.bbmodel",
+      "bytes": 37044,
+      "elements": 14,
+      "animations": 6,
+      "textures": 1,
+      "sha256": "f1bd0e6f08890579680cfdaed53274ea67b78389f6441ce034bc6ceea28789dd",
+      "reopened": {
+        "newTab": true,
+        "elements": 14,
+        "animations": 6,
+        "textures": 1
+      }
+    },
+    {
+      "target": "modelengine",
+      "uvBoundsChecked": true,
+      "width": 128,
+      "height": 128,
+      "filename": "mcp_editor_export_modelengine.bbmodel",
+      "bytes": 37044,
+      "elements": 14,
+      "animations": 6,
+      "textures": 1,
+      "sha256": "f1bd0e6f08890579680cfdaed53274ea67b78389f6441ce034bc6ceea28789dd",
+      "reopened": {
+        "newTab": true,
+        "elements": 14,
+        "animations": 6,
+        "textures": 1
+      }
+    }
+  ]
+}

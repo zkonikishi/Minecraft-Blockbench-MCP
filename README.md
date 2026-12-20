@@ -1,5 +1,18 @@
 # Minecraft Blockbench MCP
 
+**2.0.0** · [v2 migration guide](docs/MIGRATION-V2.md) · [feature & verification matrix](docs/V2-FEATURE-MATRIX.md) · [public tool catalogue](docs/TOOL-CATALOG-V2.md) · [legacy → v2 map](docs/API-V2-MAP.md) · [CHANGELOG](CHANGELOG.md)
+
+> **2.0.0 stable · Desktop.** This branch is **AGPL-3.0-only** (see [LICENSE](LICENSE)); the upstream GPL notices remain in `THIRD_PARTY_NOTICES.md` and `vendor/`.
+>
+> - **Default entry is `/mcp` v2**: 57 task tools, one uniform `{action,args,detail,fields,editor}` envelope and `summary` output. Discover actions on demand through `mc_tool_catalog`; old tool names remain on **`/mcp/legacy`** and v1 compact profiles under `/mcp/compact/*` are unchanged. See the [migration guide](docs/MIGRATION-V2.md).
+> - **Multi-AI / multi-editor Relay**: one loopback Relay can be reused by compatible clients, each with its own token and permissions (`read`, `edit`, `export`, `filesystem`, `advanced`, `admin`). Multiple Blockbench windows get editor IDs; writes are project-locked and never guessed. Old shared `MINECRAFT_BLOCKBENCH_TOKEN` still works for compatibility.
+> - **Version/protocol**: package.json is the single source (`2.0.0`, `mcpProtocol=2`); `node scripts/build.mjs` writes and verifies `dist/build-info.json`; `node scripts/verify-build.mjs` checks artifacts. `/mcp` status and handshake diagnose `version_mismatch`, `unresponsive`, `degraded`, etc.
+> - **Installation**: `Blockbench-Manager.cmd` supports install/upgrade, check, rollback, start, doctor and repair. `scripts/manage.mjs` stages verified version directories and switches atomically; failed upgrade keeps the old active build.
+> - **2.0.0 Desktop**: [373 project tests, 228 + 1057 upstream checks](docs/reports/TEST-REPORT.md). [Blockbench 5.2.4](docs/reports/EDITOR-SMOKE.md) verified two client roles, animation undo/redo, texture UV bounds, preview and both exported models reopened from disk. This is not in-game verification. Use Node 22+ and install the plugin and relay from the same release. See the migration guide for Windows DPAPI and per-client permissions.
+> - **Previous verification scope (Dec 16–17)**: 356 offline tests, loopback Relay/MCP SDK, staged-package offline verification, a limited real **Blockbench 5.2.4 Desktop** v2 smoke (isolated profile, 22 calls including animation optimize apply/Undo/Redo and transition create/Undo), real editor reconnect (314 ms) and PNG decode (2048² 64.7 ms, 4096² 69.1 ms) measurements, an offline Server MCP **3.0.0** preflight (native 26.3/26.4 compatible, synthetic dual-engine relay test 15/15), and a limited isolated **Paper 26.4 + ModelEngine R4.2.0** import/summon observation (`serverVerified=true` only for that server-side scope) passed. No graphical client render or visual verification was performed (`visualVerified=false`, `runtimeVerified=false`); BetterModel is not validated; multi-level LOD currently produces volume-threshold bbmodel copies only. See [editor smoke](docs/reports/EDITOR-SMOKE.md), [Server preflight](docs/reports/SERVER-LINK-PREFLIGHT.md), [live server acceptance](docs/reports/LIVE-SERVER-ACCEPTANCE.md), and [performance report](docs/reports/PERFORMANCE.md); token and performance reports state measured numbers and unmet targets explicitly.
+
+## Historical 1.58.0 material
+
 **1.58.0** · [Bedrock animation export and YSMWriter](docs/UPSTREAM-SYNC.md) · [YSM → BBModel: one-click conversion and animation volumes](docs/FX-REFERENCE.md#english) · [1.51–1.56 guide and limits](docs/1.51-1.56.md)
 
 **Not tested in Minecraft.** Earlier builds had selected poses checked in Blockbench 5.2.4 desktop. Byte-exact source recovery does not guarantee in-game physics, sound, particles or shading. End-to-end testing in the public Web editor is still pending.
@@ -12,7 +25,7 @@
 - For MCP run `Blockbench-Manager.cmd`: 1 install/upgrade, 2 verify and locate the plugin, 3 roll back, 4 start the relay, 5 check the connection. Keep your private `.env` next to `active.json`. Reload the matching plugin and restart the relay after switching. This release adds native mesh edits, stance correction, UV checks, compact replies and resumable batches.
 
 [![Release](https://img.shields.io/github/v/release/zkonikishi/Minecraft-Blockbench-MCP?include_prereleases)](https://github.com/zkonikishi/Minecraft-Blockbench-MCP/releases)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -72,7 +85,7 @@ available tools depend on editor and local settings; consult `tools/list` after 
 
 Find tools by task: call `mc_tool_catalog` with `{}` for six groups and suggested starting points. See the [task catalog](docs/TOOL-CATALOG.md).
 
-[Minecraft Server MCP integration](docs/SERVER-MCP.md): export, verify hashes and observe entities using a normal test player over MCP.
+[Minecraft Server MCP integration](docs/SERVER-MCP.md): opt in with `BLOCKBENCH_SERVER_MCP_ROOT` to check native 26.3 / 26.4 client compatibility and the current dual-engine project via `mc_server_preflight` without joining a game. Export and live observation are separate.
 
 ## Current implementation
 
@@ -336,7 +349,7 @@ complex material mapping. See [YSM scope](docs/YSM.md) and
 
 ## License
 
-**GPL-3.0-only.** The four upstream projects' authors and licenses are preserved;
+**AGPL-3.0-only.** The four upstream projects' authors and licenses are preserved;
 when redistributing, also provide the corresponding source, the licenses and the
 [third-party notices](THIRD_PARTY_NOTICES.md). See [LICENSE](LICENSE).
 

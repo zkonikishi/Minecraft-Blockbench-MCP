@@ -23,6 +23,6 @@ export async function bedrockBundle(){
  }};
  const {build}=await import('esbuild');
  const result=await build({entryPoints:[fileURLToPath(entry)],bundle:true,format:'esm',platform:'node',target:'node22',write:false,plugins:[boundedLength],
-  banner:{js:'/*! GPL-3.0-only | Modified build: Jason J. Gardner headless animation codec with local CLI. See THIRD_PARTY_NOTICES.md. */'}});
+  banner:{js:'/*! AGPL-3.0-only combined work | Modified build: Jason J. Gardner headless animation codec (GPL-3.0-only upstream) with local CLI. See THIRD_PARTY_NOTICES.md. */'}});
  return result.outputFiles[0].contents;
 }

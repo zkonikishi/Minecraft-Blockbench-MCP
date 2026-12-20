@@ -1,0 +1,493 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-20T00:01:12.598Z",
+  "version": "2.0.0",
+  "editorVerified": true,
+  "runtimeVerified": false,
+  "calls": [
+    {
+      "tool": "mc_status",
+      "action": "status",
+      "ok": true,
+      "code": "OK",
+      "ms": 6,
+      "dataKeys": [
+        "status",
+        "relayVersion",
+        "protocolVersion",
+        "apiVersion",
+        "compatible",
+        "session",
+        "editors",
+        "clientCount",
+        "sessionCount",
+        "toolCount",
+        "pendingRequests",
+        "runtimeVerified"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_project_create",
+      "action": "create",
+      "ok": true,
+      "code": "OK",
+      "ms": 100,
+      "dataKeys": [
+        "result",
+        "target",
+        "format"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_rig_scaffold",
+      "action": "scaffold_creature",
+      "ok": true,
+      "code": "OK",
+      "ms": 46,
+      "dataKeys": [
+        "result",
+        "stage",
+        "needs"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_create",
+      "action": "create_animation_set",
+      "ok": true,
+      "code": "OK",
+      "ms": 88,
+      "dataKeys": [
+        "created",
+        "preserved",
+        "emptySlots"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_retarget",
+      "action": "transform_keyframes",
+      "ok": true,
+      "code": "OK",
+      "ms": 19,
+      "dataKeys": [
+        "written",
+        "node"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 4,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 3,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 3,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_project_save",
+      "action": "undo",
+      "ok": true,
+      "code": "OK",
+      "ms": 7,
+      "dataKeys": [
+        "undone_count",
+        "requested",
+        "undone",
+        "new_index"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 2,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_project_save",
+      "action": "redo",
+      "ok": true,
+      "code": "OK",
+      "ms": 8,
+      "dataKeys": [
+        "redone_count",
+        "requested",
+        "redone",
+        "new_index"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_optimize",
+      "action": "optimize",
+      "ok": true,
+      "code": "OK",
+      "ms": 3,
+      "dataKeys": [
+        "animation",
+        "length",
+        "tracks",
+        "skipped",
+        "keysBefore",
+        "keysAfter",
+        "removed",
+        "loopClosed",
+        "changes",
+        "changedCount",
+        "tolerance",
+        "closeLoopTolerance"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_retarget",
+      "action": "transform_keyframes",
+      "ok": true,
+      "code": "OK",
+      "ms": 5,
+      "dataKeys": [
+        "written",
+        "node"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_transition",
+      "action": "transition",
+      "ok": true,
+      "code": "OK",
+      "ms": 4,
+      "dataKeys": [
+        "name",
+        "from",
+        "to",
+        "duration",
+        "fps",
+        "samples",
+        "tracks",
+        "skipped",
+        "fromTime",
+        "toTime",
+        "easing",
+        "includeScale"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_transition",
+      "action": "transition",
+      "ok": true,
+      "code": "OK",
+      "ms": 4,
+      "dataKeys": [
+        "name",
+        "from",
+        "to",
+        "duration",
+        "fps",
+        "samples",
+        "tracks",
+        "skipped",
+        "fromTime",
+        "toTime",
+        "easing",
+        "includeScale"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_project_save",
+      "action": "undo",
+      "ok": true,
+      "code": "OK",
+      "ms": 7,
+      "dataKeys": [
+        "undone_count",
+        "requested",
+        "undone",
+        "new_index"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_animation_transition",
+      "action": "transition",
+      "ok": true,
+      "code": "OK",
+      "ms": 14,
+      "dataKeys": [
+        "name",
+        "from",
+        "to",
+        "duration",
+        "fps",
+        "samples",
+        "tracks",
+        "skipped",
+        "fromTime",
+        "toTime",
+        "easing",
+        "includeScale"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_texture_create",
+      "action": "ensure_texture",
+      "ok": true,
+      "code": "OK",
+      "ms": 34,
+      "dataKeys": [
+        "summary",
+        "result"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_uv_optimize",
+      "action": "pack_box_uv",
+      "ok": true,
+      "code": "OK",
+      "ms": 10,
+      "dataKeys": [
+        "summary",
+        "result"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_validate_project",
+      "action": "quality_pass",
+      "ok": true,
+      "code": "OK",
+      "ms": 27,
+      "dataKeys": [
+        "target",
+        "before",
+        "after",
+        "shape",
+        "uv",
+        "skippedRotated",
+        "tracks",
+        "remappedFaces",
+        "sourceUnchanged",
+        "visualVerified"
+      ],
+      "images": 0
+    },
+    {
+      "tool": "mc_review_visual",
+      "action": "capture_views",
+      "ok": true,
+      "code": "OK",
+      "ms": 43,
+      "dataKeys": [
+        "summary",
+        "result"
+      ],
+      "images": 1
+    },
+    {
+      "tool": "mc_workflow",
+      "action": "pipeline",
+      "ok": true,
+      "code": "OK",
+      "ms": 5,
+      "dataKeys": [
+        "total",
+        "completed",
+        "failed",
+        "skipped"
+      ],
+      "images": 0
+    }
+  ],
+  "application": {
+    "version": "5.2.4",
+    "isApp": true,
+    "platform": "win32"
+  },
+  "connected": true,
+  "tools": [
+    "mc_status",
+    "mc_tool_catalog",
+    "mc_workflow",
+    "mc_diagnose",
+    "mc_project_create",
+    "mc_project_open",
+    "mc_project_save",
+    "mc_project_manage",
+    "mc_model_create",
+    "mc_model_edit",
+    "mc_model_batch",
+    "mc_model_query",
+    "mc_model_mesh",
+    "mc_model_optimize",
+    "mc_model_measure",
+    "mc_model_plan",
+    "mc_texture_create",
+    "mc_texture_apply",
+    "mc_texture_paint",
+    "mc_texture_query",
+    "mc_uv_edit",
+    "mc_uv_optimize",
+    "mc_bone_create",
+    "mc_bone_edit",
+    "mc_bone_bind",
+    "mc_bone_query",
+    "mc_rig_scaffold",
+    "mc_animation_create",
+    "mc_animation_edit",
+    "mc_animation_query",
+    "mc_animation_preview",
+    "mc_animation_generate",
+    "mc_animation_retarget",
+    "mc_animation_optimize",
+    "mc_animation_transition",
+    "mc_material_pbr",
+    "mc_material_assign",
+    "mc_display_edit",
+    "mc_effect_manage",
+    "mc_import_model",
+    "mc_import_asset",
+    "mc_export_model",
+    "mc_export_animation",
+    "mc_export_pack",
+    "mc_export_texture",
+    "mc_ysm_inspect",
+    "mc_ysm_convert",
+    "mc_ysm_preview",
+    "mc_validate_project",
+    "mc_review_model",
+    "mc_review_animation",
+    "mc_review_visual",
+    "mc_server_package",
+    "mc_server_validate",
+    "mc_server_feedback"
+  ],
+  "sharedRelay": {
+    "readerTools": 25,
+    "sameEditor": true,
+    "deniedWrite": true,
+    "statusDuringRead": "busy",
+    "statusAfterRead": "ready",
+    "concurrentRead": true
+  },
+  "project": "v2_editor_smoke",
+  "scaffold": {
+    "createdParts": 28,
+    "stage": "blockout"
+  },
+  "animationOptimize": {
+    "before": 5,
+    "after": 2,
+    "undoRestored": 5,
+    "redoRestored": 2
+  },
+  "animationTransition": {
+    "tracks": 1,
+    "keys": 5,
+    "createdUuid": "ca98400d-65ad-79ff-b357-5fc17afc031c",
+    "undoRemovedThenRecreated": true
+  },
+  "quality": {
+    "keys": [
+      "target",
+      "before",
+      "after",
+      "shape",
+      "uv",
+      "skippedRotated",
+      "tracks",
+      "remappedFaces",
+      "sourceUnchanged",
+      "visualVerified"
+    ],
+    "sourceUnchanged": true,
+    "uvBoundsWarnings": 0,
+    "remappedFaces": 0
+  },
+  "preview": {
+    "file": "editor-smoke-preview.png",
+    "mimeType": "image/png",
+    "bytes": 20882,
+    "opaqueFraction": 0.08899943033854167
+  }
+}

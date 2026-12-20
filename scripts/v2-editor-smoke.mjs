@@ -1,0 +1,222 @@
+// Isolated real-Blockbench smoke for the v2 facade. Requires an explicitly
+// launched test profile with CDP (see docs/reports/EDITOR-SMOKE.md); never runs
+// against a shared editor. Creates one disposable test tab in that profile.
+import {writeFileSync, mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import WebSocket from 'ws';
+import {startRelay} from '../relay/server.mjs';
+import {legacyLookup} from '../relay/api-v2.mjs';
+import {VERSION} from '../relay/protocol.mjs';
+import {root} from './bundle-options.mjs';
+
+if (!process.argv.includes('--confirm-isolated-desktop')) throw new Error('Pass --confirm-isolated-desktop only after launching a disposable Blockbench test profile');
+const plugin = resolve(process.env.MINECRAFT_BLOCKBENCH_PLUGIN_FILE || resolve(root, 'dist/minecraft_blockbench_mcp.js'));
+const cdp = process.env.BLOCKBENCH_CDP_URL || 'http://127.0.0.1:39803';
+const output = resolve(process.env.BLOCKBENCH_TEST_DIR || resolve(root, '.test-output'));
+const evidenceFile = resolve(output, 'editor-smoke-evidence.json');
+mkdirSync(output, {recursive: true});
+const token = randomBytes(32).toString('hex');
+const readerKey = randomBytes(32).toString('hex');
+const relay = await startRelay({port: 0, token, pluginFile: plugin,
+  clients: [{id: 'reviewer', token: readerKey, permissions: ['read']}]});
+const report = {schema: 1, testedAt: new Date().toISOString(), version: VERSION, plugin, cdp,
+  editorVerified: false, runtimeVerified: false, calls: [], messages: []};
+let client, reader, cdpWs, finished = false;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitUntil(check, ms, label) {
+  const started = Date.now();
+  while (Date.now() - started < ms) { const value = await check(); if (value) return value; await sleep(100); }
+  throw new Error('Timed out waiting for ' + label);
+}
+try {
+  const targets = await (await fetch(`${cdp}/json/list`)).json();
+  const target = targets.find(t => t.type === 'page' && t.url.startsWith('file:') && t.title.includes('Blockbench'));
+  if (!target) throw new Error('No Blockbench page target at ' + cdp);
+  cdpWs = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { cdpWs.once('open', resolve); cdpWs.once('error', reject); });
+  let id = 0; const pending = new Map();
+  cdpWs.on('message', bytes => {
+    const message = JSON.parse(String(bytes));
+    if (message.id) { pending.get(message.id)?.(message); pending.delete(message.id); }
+    if (message.method === 'Runtime.exceptionThrown') report.messages.push({kind: 'exception', details: message.params?.exceptionDetails?.text ?? 'exception'});
+    if (message.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(message.params?.type)) {
+      report.messages.push({kind: message.params.type, args: (message.params.args || []).slice(0, 2).map(arg => String(arg.value ?? arg.description ?? '')).slice(0, 200)});
+    }
+  });
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const n = ++id;
+    const timer = setTimeout(() => { pending.delete(n); reject(new Error('CDP timeout: ' + method)); }, 30000);
+    pending.set(n, message => { clearTimeout(timer); message.error ? reject(new Error(JSON.stringify(message.error))) : resolve(message.result); });
+    cdpWs.send(JSON.stringify({id: n, method, params}));
+  });
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error('CDP evaluate failed: ' + JSON.stringify(r.exceptionDetails).slice(0, 500));
+    return r.result.value;
+  };
+  await send('Runtime.enable');
+  report.application = await evaluate('({version:Blockbench.version,isApp,platform:Blockbench.platform})');
+  if (!report.application?.isApp) throw new Error('Target is not the installed Blockbench application');
+  await evaluate(`globalThis.__v2SmokeMessages=[];globalThis.__v2SmokeOriginalMessage??=Blockbench.showQuickMessage;Blockbench.showQuickMessage=function(...args){globalThis.__v2SmokeMessages.push(String(args[0]));return globalThis.__v2SmokeOriginalMessage.apply(this,args)};true`);
+  await evaluate(`new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false);true`);
+  await waitUntil(() => evaluate('Boolean(BarItems.minecraft_blockbench_mcp_connect && settings.minecraft_blockbench_mcp_token && settings.minecraft_blockbench_mcp_relay)'), 15000, 'plugin settings and action');
+  await evaluate(`settings.minecraft_blockbench_mcp_token.value=${JSON.stringify(token)};settings.minecraft_blockbench_mcp_relay.value=${JSON.stringify(`ws://127.0.0.1:${relay.port}/bridge`)};settings.minecraft_blockbench_mcp_autoconnect.value=true;BarItems.minecraft_blockbench_mcp_connect.trigger();true`);
+  await waitUntil(() => relay.connected(), 20000, 'plugin connection to Relay');
+  report.connected = true;
+
+  client = new Client({name: 'v2-editor-smoke', version: '2'});
+  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`), {
+    requestInit: {headers: {Authorization: `Bearer ${token}`}},
+  }));
+  report.tools = (await client.listTools()).tools.map(tool => tool.name);
+  const parse = result => {
+    const text = result.content?.find(part => part.type === 'text')?.text;
+    try { return JSON.parse(text); } catch { throw new Error('No JSON envelope: ' + String(text).slice(0, 300)); }
+  };
+  const record = async (name, args, {expectImage = false} = {}) => {
+    const started = Date.now();
+    const result = await client.callTool({name, arguments: args});
+    const env = parse(result);
+    const images = (result.content || []).filter(part => part.type === 'image');
+    const entry = {tool: name, action: args.action, ok: env.ok, code: env.code, ms: Date.now() - started,
+      dataKeys: env.data && typeof env.data === 'object' ? Object.keys(env.data).slice(0, 12) : [], images: images.length,
+      dataSample: JSON.stringify(env.data ?? null).slice(0, 1800)};
+    report.calls.push(entry);
+    if (!env.ok) throw new Error(`${name}.${args.action} failed: ${JSON.stringify(env).slice(0, 800)}`);
+    if (expectImage && !images.length) throw new Error(`${name}.${args.action} returned no image content`);
+    return {env, result, images};
+  };
+  const fromLegacy = async (legacy, args, options) => {
+    const mapping = legacyLookup(legacy);
+    if (!mapping) throw new Error('Unmapped legacy fixture call: ' + legacy);
+    return await record(mapping.tool, {action: mapping.action, args, detail: options?.detail ?? 'summary', ...(options?.extra ?? {})}, options);
+  };
+  if (!Array.isArray(report.tools) || report.tools.length < 50 || report.tools.length > 57) throw new Error('Unexpected v2 editor tool count: ' + report.tools?.length);
+  const status = await record('mc_status', {action: 'status'});
+  if (status.env.data.status !== 'ready' || status.env.data.pluginVersion !== VERSION || status.env.data.protocolVersion !== 2) {
+    throw new Error('Status is not ready/protocol-matched: ' + JSON.stringify(status.env.data).slice(0, 500));
+  }
+  report.editorId = status.env.data.editors?.[0]?.id;
+
+  // A second MCP session has its own identity, inventory and read-only scope.
+  reader = new Client({name: 'v2-desktop-reviewer', version:'2'});
+  await reader.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:' + relay.port + '/mcp'), {
+    requestInit: {headers: {Authorization: 'Bearer ' + readerKey}},
+  }));
+  const inventory = (await reader.listTools()).tools;
+  const readerStatus = parse(await reader.callTool({name:'mc_status', arguments:{action:'status'}}));
+  const denied = await reader.callTool({name:'mc_project_create', arguments:{action:'create',args:{name:'must_not_create'}}});
+  if (readerStatus.data.session.clientId !== 'reviewer' || !report.editorId ||
+      readerStatus.data.editors[0].id !== report.editorId || inventory.some(t => t.name === 'mc_project_create') ||
+      !denied.isError || parse(denied).code !== 'PERMISSION_DENIED') throw Error('Read-only session isolation failed');
+  report.sharedRelay = {readerTools:inventory.length, sameEditor:true, deniedWrite:true};
+
+  // Real editor authoring through the v2 canonical tool layer.
+  const project = await record('mc_project_create', {action: 'create', args: {name: 'v2_editor_smoke', target: 'both', texture_size: 16}});
+  report.project = project.env.data?.result?.name ?? project.env.data?.name ?? null;
+  if (report.project !== 'v2_editor_smoke' || project.env.data?.format !== 'free') throw new Error('Editor did not create the disposable free project');
+  const scaffold = await fromLegacy('mc_scaffold_creature', {archetype: 'dragon', hitbox: false}, {detail: 'full'});
+  const createdParts = scaffold.env.data?.result?.created;
+  if (!Array.isArray(createdParts) || createdParts.length < 10) throw new Error('Dragon scaffold did not create expected parts: ' + JSON.stringify(createdParts).slice(0, 300));
+  report.scaffold = {createdParts: createdParts.length, stage: scaffold.env.data?.stage};
+  await fromLegacy('mc_create_animation_set', {});
+  // Exercise the two v2-only animation tools on real Blockbench animation
+  // objects, including apply + Undo/Redo and creation/removal of a transition clip.
+  const transform = legacyLookup('mc_transform_keyframes');
+  const linearWalk = [0, .25, .5, .75, 1].map((time, i) => ({time, channel: 'rotation', value: [i * 10, 0, 0]}));
+  await record(transform.tool, {action: transform.action, args: {animation: 'walk', node: 'left_front_leg', replace: true, keys: linearWalk}, detail: 'full'});
+  const walkDry = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: false}, detail: 'full'});
+  const dryData = walkDry.env.data?.report ?? walkDry.env.data;
+  if (!(dryData?.keysBefore > dryData?.keysAfter) || dryData?.changed !== true) throw new Error('Animation optimize dry-run did not find redundant real keys: ' + JSON.stringify(walkDry.env.data).slice(0, 500));
+  const walkApply = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: true}, detail: 'full'});
+  const applyData = walkApply.env.data?.report ?? walkApply.env.data;
+  const walkAfter = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: false}, detail: 'full'});
+  const afterData = walkAfter.env.data?.report ?? walkAfter.env.data;
+  if (afterData?.keysBefore !== applyData?.keysAfter || afterData?.keysAfter !== applyData?.keysAfter) throw new Error('Applied keyframe compression was not read back from the editor');
+  await record('mc_project_save', {action: 'undo'});
+  const undone = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: false}, detail: 'full'});
+  const undoneData = undone.env.data?.report ?? undone.env.data;
+  if (undoneData?.keysBefore !== dryData.keysBefore) throw new Error('Undo did not restore the original keyframe count');
+  await record('mc_project_save', {action: 'redo'});
+  const redone = await record('mc_animation_optimize', {action: 'optimize', args: {animation: 'walk', tolerance: .01, apply: false}, detail: 'full'});
+  const redoneData = redone.env.data?.report ?? redone.env.data;
+  if (redoneData?.keysBefore !== applyData.keysAfter) throw new Error('Redo did not restore the compressed keyframe count');
+  report.animationOptimize = {before: dryData.keysBefore, after: applyData.keysAfter, undoRestored: undoneData.keysBefore, redoRestored: redoneData.keysBefore};
+  const linearIdle = [0, .25, .5, .75, 1].map((time, i) => ({time, channel: 'rotation', value: [50 - i * 10, 0, 0]}));
+  await record(transform.tool, {action: transform.action, args: {animation: 'idle', node: 'left_front_leg', replace: true, keys: linearIdle}, detail: 'full'});
+  const transitionArgs = {from: 'walk', to: 'idle', name: 'walk_to_idle', duration: .5, fps: 8, easing: 'smoothstep', apply: true};
+  const transition = await record('mc_animation_transition', {action: 'transition', args: {...transitionArgs, apply: false}, detail: 'full'});
+  const transitionDry = transition.env.data?.report ?? transition.env.data;
+  if (!(transitionDry?.tracks >= 1) || !(transitionDry?.keys >= 5)) throw new Error('Animation transition dry-run had no shared tracks: ' + JSON.stringify(transition.env.data).slice(0, 500));
+  const transitionApply = await record('mc_animation_transition', {action: 'transition', args: transitionArgs, detail: 'full'});
+  const transitionData = transitionApply.env.data?.report ?? transitionApply.env.data;
+  if (!transitionData?.uuid) throw new Error('Transition apply did not create a new animation');
+  const duplicate = parse(await client.callTool({name: 'mc_animation_transition', arguments: {action: 'transition', args: transitionArgs, detail: 'full'}}));
+  if (duplicate.ok !== false) throw new Error('Duplicate transition name was unexpectedly accepted');
+  await record('mc_project_save', {action: 'undo'});
+  const recreated = await record('mc_animation_transition', {action: 'transition', args: transitionArgs, detail: 'full'});
+  const recreatedData = recreated.env.data?.report ?? recreated.env.data;
+  if (!recreatedData?.uuid) throw new Error('Undo did not remove the transition clip before recreation');
+  report.animationTransition = {tracks: transitionDry.tracks, keys: transitionDry.keys, createdUuid: transitionData.uuid, undoRemovedThenRecreated: true};
+  await fromLegacy('craft_ensure_texture', {name: 'acceptance_texture', width: 128, height: 128, fill: '#358070'});
+  await fromLegacy('craft_pack_box_uv', {mode: 'face', auto_resize: true});
+  const quality = await fromLegacy('mc_quality_pass', {target: 'bettermodel'});
+  report.quality = {keys: Object.keys(quality.env.data ?? {}), sourceUnchanged: quality.env.data?.sourceUnchanged};
+  const audit = quality.env.data.after === 'unchanged' ? quality.env.data.before : quality.env.data.after;
+  if (quality.env.data.sourceUnchanged !== true || !audit?.errors || Object.keys(audit.errors).length ||
+      audit.warnings?.UV_BOUNDS || quality.env.data.remappedFaces !== 0) {
+    throw Error('The desktop atlas required UV repair or had out-of-range coordinates');
+  }
+  report.quality.uvBoundsWarnings = audit.warnings?.UV_BOUNDS ?? 0;
+  report.quality.remappedFaces = quality.env.data.remappedFaces;
+  const preview = await fromLegacy('craft_capture_views', {views: ['iso'], max_edge: 768, format: 'png'}, {expectImage: true});
+  const png = preview.images[0];
+  const previewFile = resolve(output, 'editor-smoke-preview.png');
+  writeFileSync(previewFile, Buffer.from(png.data, 'base64'));
+  report.preview = {file: previewFile, mimeType: png.mimeType, bytes: Buffer.byteLength(png.data, 'base64')};
+  // A valid PNG may still show only a single face if texture UV dimensions drift.
+  const coverage = await evaluate('(async()=>{const image=new Image();image.src="data:image/png;base64,' + png.data +
+    '";await image.decode();const ctx=new OffscreenCanvas(image.width,image.height).getContext("2d");' +
+    'ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,image.width,image.height).data;' +
+    'let count=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>127)count++;return count/(image.width*image.height)})()');
+  report.preview.opaqueFraction = coverage;
+  if (!(coverage > .04 && coverage < .85)) throw Error('Unexpected dragon preview coverage: ' + coverage);
+  const pipeline = await record('mc_workflow', {action: 'pipeline', args: {steps: [
+    {tool: 'mc_status', action: 'status'},
+    {tool: legacyLookup('studio_list_outline').tool, action: legacyLookup('studio_list_outline').action, args: {}},
+  ]}});
+  if (!pipeline.env.ok || pipeline.env.data.completed !== 2) throw new Error('Editor v2 pipeline did not complete');
+  if (pipeline.env.data.steps !== undefined) throw new Error('Summary pipeline unexpectedly returned verbose step data');
+  const [outline, brief] = await Promise.all([
+    reader.callTool({name:'mc_model_query', arguments:{action:'list_outline',args:{}}}),
+    client.callTool({name:'mc_status', arguments:{action:'status',args:{brief:true}}}),
+  ]);
+  const during = parse(brief).data.status;
+  const after = parse(await reader.callTool({name:'mc_status', arguments:{action:'status',args:{brief:true}}}));
+  report.sharedRelay.statusDuringRead = during;
+  report.sharedRelay.statusAfterRead = after.data.status;
+  if (!parse(outline).ok || !['busy','ready'].includes(during) || after.data.status !== 'ready') throw Error('Shared relay read failed: ' + JSON.stringify({outline:parse(outline).code, status:parse(brief).data?.status}));
+  report.sharedRelay.concurrentRead = true;
+  report.editorVerified = true;
+  report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
+  finished = true;
+} catch (error) {
+  report.error = String(error?.message ?? error).slice(0, 1200);
+  process.exitCode = 1;
+} finally {
+  if (cdpWs?.readyState === WebSocket.OPEN) {
+    try {
+      if (!finished) { /* keep the failure visible in the report; the launcher cleans up the isolated app */ }
+      cdpWs.close();
+    } catch {}
+  }
+  await reader?.close().catch(() => {});
+  await client?.close().catch(() => {});
+  await relay.close();
+  await sleep(150);
+  writeFileSync(evidenceFile, JSON.stringify(report, null, 2) + '\n');
+  console.log(JSON.stringify({editorVerified: report.editorVerified, application: report.application, toolCount: report.tools?.length, error: report.error, calls: report.calls.map(c => `${c.tool}.${c.action}:${c.code}:${c.ms}ms`), preview: report.preview}, null, 2));
+}

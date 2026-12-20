@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash,randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {checkDeps} from './manage.mjs';
+import {verifyBuild} from './build-info.mjs';
 if(!process.argv[2])throw Error('Pass a staged release directory with npm ci --omit=dev completed');
 const root=resolve(process.argv[2]);
 const manifest=JSON.parse(await readFile(join(root,'manifest.json'),'utf8'));
@@ -13,8 +14,8 @@ const required=[
  'Blockbench-Manager.cmd','YSM-Drop.cmd','scripts/ysm-drop.mjs','scripts/stage-ysm-portable.mjs','scripts/manage.mjs','docs/1.51-1.56.md',
  'docs/FX-REFERENCE.md','src/converters/ysm/state-links.mjs','src/converters/ysm/playback.mjs','src/converters/ysm/play-index.mjs','src/converters/ysm/preview-model.mjs','src/converters/ysm/viewer.mjs','src/converters/ysm/presentation.mjs','src/converters/ysm/framing.mjs',
  'YSM-Compare.cmd','scripts/ysm-game-check.mjs','YSM-Batch.cmd','scripts/ysm-compare.mjs','src/converters/ysm/compare.mjs','src/converters/ysm/scene.mjs','src/converters/ysm/batch.mjs','src/converters/ysm/batch-job.mjs','YSM-Export.cmd','scripts/ysm-export.mjs','src/converters/ysm/export.mjs','package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
- 'relay/server.mjs','relay/cli.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
- 'dist/bedrock-animation.mjs','dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
+ 'relay/server.mjs','relay/cli.mjs','relay/launcher.mjs','relay/api-v2.mjs','relay/protocol.mjs','relay/ysm-tools.mjs','relay/tool-catalog.mjs','docs/TOOL-CATALOG.md',
+ 'CHANGELOG.md','docs/MIGRATION-V2.md','docs/V2-FEATURE-MATRIX.md','scripts/build-info.mjs','dist/build-info.json','dist/bedrock-animation.mjs','dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
  'dist/licenses/sosadly-MIT.txt','dist/licenses/dependency-inventory.json',
  'vendor/ysmparser/LICENSE.txt','vendor/ysmparser/provenance.json',
 ];
@@ -40,6 +41,7 @@ assert.equal(staged.version,manifest.version);
 const lock=JSON.parse(await readFile(join(root,'package-lock.json'),'utf8'));
 assert.equal(lock.version,staged.version);assert.equal(lock.packages[''].version,staged.version);
 assert.deepEqual(lock.packages[''].dependencies,staged.dependencies);
+await verifyBuild(join(root,'dist'),{expectedVersion:staged.version,pairRoot:root});
 if(staged.scripts?.manage){
  for(const p of ['scripts/manage.mjs','Blockbench-Manager.cmd','src/converters/ysm/edit-volumes.mjs'])assert(manifest.files.some(f=>f.path===p),'Missing manager file: '+p);
 }
@@ -52,15 +54,21 @@ const token=randomBytes(32).toString('hex'),relay=await startRelay({token,port:0
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
  const list=await client.listTools();assert.ok(list.tools.some(t=>t.name==='mc_ysm_inspect'));
- const directory=await client.callTool({name:'mc_tool_catalog',arguments:{category:'engine',query:'ysm'}});
- assert(!directory.isError);assert.equal(JSON.parse(directory.content[0].text).total,process.env.BLOCKBENCH_YSM_INBOX?3:2);
- const header=Buffer.from([89,83,71,80,0,0,0,2]);const result=await client.callTool({name:'mc_ysm_inspect',arguments:{data:header.toString('base64')}});assert.ok(!result.isError);
+ assert.ok(list.tools.length>0&&list.tools.length<=70,`offline v2 catalogue has ${list.tools.length} tools`);
+ assert.ok(!list.tools.some(t=>/^(studio_|craft_|anim_)/.test(t.name)),'offline v2 list exposes legacy vendor names');
+ const directory=await client.callTool({name:'mc_tool_catalog',arguments:{action:'list',args:{category:'ysm'}}});
+ assert(!directory.isError,directory.content?.[0]?.text);
+ const directoryData=JSON.parse(directory.content[0].text);assert.equal(directoryData.ok,true);
+ assert(directoryData.data.tools.some(t=>t.name==='mc_ysm_inspect'));
+ const header=Buffer.from([89,83,71,80,0,0,0,2]);const result=await client.callTool({name:'mc_ysm_inspect',arguments:{action:'ysm_inspect',args:{data:header.toString('base64')}}});assert.ok(!result.isError,result.content?.[0]?.text);
+ assert.equal(JSON.parse(result.content[0].text).ok,true);
  // Header inspection cannot detect an unusable WASM loader. Recover original test
  // content through the packaged relay and parser before accepting a release.
  const {createYsmFixture}=await load('scripts/ysm-fixture.mjs');
- const recovered=await client.callTool({name:'mc_ysm_recover',arguments:{data:createYsmFixture().toString('base64')}});
+ const recovered=await client.callTool({name:'mc_ysm_convert',arguments:{action:'ysm_recover',args:{data:createYsmFixture().toString('base64')},detail:'full'}});
  assert.ok(!recovered.isError,JSON.stringify(recovered));
- const recovery=JSON.parse(recovered.content[0].text);
+ const recoveredEnvelope=JSON.parse(recovered.content[0].text);assert.equal(recoveredEnvelope.ok,true);assert.equal(recoveredEnvelope.runtimeVerified,false);
+ const recovery=recoveredEnvelope.data;
  const parser=JSON.parse(await readFile(join(root,'vendor/ysmparser/provenance.json'),'utf8'));
  assert.equal(recovery.report.parser,'OpenYSM/YSMParser '+parser.version);
  assert.equal(recovery.models.length,1);assert.equal(recovery.models[0].model.elements.length,1);

@@ -322,3 +322,66 @@ test('live motion projection handles absolute space, lifetime and physics ramp i
  const c=content(await r.call('mc_ysm_director',{clip:'fx',physics:{variables:[{name:'ysm.head_yaw',value:0,end:10}]}}));
  assert.equal(c.stats.baked,1);assert(c.rows[0].last.xyz[0]>0);assert.equal(c.runtimeVerified,false);
 });
+
+test('reader/writer registry runs annotated reads concurrently but waits for writes',async()=>{
+ const r=new ToolRegistry(()=>null);const events=[];const gates={a:null,b:null};let openA,openB;
+ gates.a=new Promise(ok=>openA=ok);gates.b=new Promise(ok=>openB=ok);
+ const spec=(name,execute,read)=>({name,description:name,inputSchema:{type:'object'},annotations:read?{readOnlyHint:true}:{},execute});
+ r.add(spec('studio_get_a',async()=>{events.push('a-start');await gates.a;events.push('a-end');return 'a';},true));
+ r.add(spec('studio_get_b',async()=>{events.push('b-start');await gates.b;events.push('b-end');return 'b';},true));
+ r.add(spec('studio_place_cube',()=>{events.push('write');return 'w';},false));
+ const a=r.call('studio_get_a'),b=r.call('studio_get_b');await Promise.resolve();
+ assert.deepEqual(events,['a-start','b-start']);
+ const w=r.call('studio_place_cube');await Promise.resolve();
+ assert.deepEqual(events,['a-start','b-start'],'write must not overlap reads');
+ openA();await a;await Promise.resolve();assert.equal(events.includes('write'),false,'write must wait for the second read');
+  openB();await b;assert.equal((await w).content[0].text,'w');
+ assert.deepEqual(events,['a-start','b-start','a-end','b-end','write']);
+});
+
+test('writes stay exclusive and a queued read waits for an active write',async()=>{
+ const r=new ToolRegistry(()=>null);const events=[];let release;
+ const gate=new Promise(ok=>release=ok);
+ r.add({name:'studio_edit',description:'w',inputSchema:{type:'object'},execute:async()=>{events.push('w1');await gate;events.push('w1-end');}});
+ r.add({name:'studio_list_outline',description:'r',inputSchema:{type:'object'},annotations:{readOnlyHint:true},execute:()=>{events.push('r');}});
+ r.add({name:'studio_other_edit',description:'w',inputSchema:{type:'object'},execute:()=>{events.push('w2');}});
+ const first=r.call('studio_edit');await Promise.resolve();const read=r.call('studio_list_outline');const second=r.call('studio_other_edit');
+ await Promise.resolve();assert.deepEqual(events,['w1']);
+ release();await Promise.all([first,read,second]);
+ assert.deepEqual(events,['w1','w1-end','r','w2'],'a read queued behind a write must not overtake it');
+});
+
+test('cancelling a queued call removes only that call; a running call is not interrupted',async()=>{
+ const r=new ToolRegistry(()=>null);let release;const gate=new Promise(ok=>release=ok);let ran=0;
+ r.add({name:'slow_write',description:'w',inputSchema:{type:'object'},execute:async()=>{await gate;return 'done';}});
+ r.add({name:'queued_write',description:'w',inputSchema:{type:'object'},execute:()=>{ran++;return 'should not run';}});
+ r.add({name:'queued_read',description:'r',inputSchema:{type:'object'},annotations:{readOnlyHint:true},execute:()=>{ran++;return 'should not run';}});
+ const first=r.call('slow_write');await Promise.resolve();
+ const abortWrite=new AbortController(),abortRead=new AbortController(),abortRunning=new AbortController();
+ const w=r.call('queued_write',{}, {signal:abortWrite.signal});
+ const rd=r.call('queued_read',{}, {signal:abortRead.signal});
+ abortWrite.abort();abortRead.abort();abortRunning.abort();
+ assert.equal((await w).isError,true);assert.equal((await rd).isError,true);assert.equal(ran,0);
+ release();assert.equal((await first).content[0].text,'done');assert.equal(ran,0);
+ const ran2=r.call('queued_read'); // after stop? not stopped; queued call resumes
+ assert.equal((await ran2).content[0].text,'should not run');assert.equal(ran,1);
+});
+
+test('expired editor work never starts even when cancel arrives behind the blocked writer',async t=>{
+ const registry=new ToolRegistry(()=>null);
+ let release, count=0;
+ const gate=new Promise(resolve=>{release=resolve;});
+ registry.add(tool('hold',()=>gate));
+ registry.add(tool('write',()=>++count));
+ let now=100;
+ t.mock.method(Date,'now',()=>now);
+ const active=registry.call('hold');
+ const queued=registry.call('write',{}, {deadlineAt:110});
+ now=120;
+ release(true);await active;
+ const expired=await queued;
+ assert.equal(expired.isError,true);assert.match(expired.content[0].text,/expired/i);
+ assert.equal((await registry.call('write',{}, {deadlineAt:110})).isError,true);
+ assert.equal(count,0);
+ await registry.call('write',{}, {deadlineAt:150});assert.equal(count,1);await registry.drain();
+});

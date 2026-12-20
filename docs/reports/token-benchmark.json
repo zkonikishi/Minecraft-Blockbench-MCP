@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "version": "2.0.0",
+  "protocolVersion": 2,
+  "apiVersion": "2",
+  "measuredAt": "2026-12-19T23:55:19.199Z",
+  "tokenizer": "gpt-tokenizer 4.1.2 default o200k_base",
+  "baseline": {
+    "gitTag": "v1.58.0",
+    "commit": "04877b841cafc4e08daf9f01986ff548b33eb0cf",
+    "capturedEditorTools": 315,
+    "decodedToolCount": 319
+  },
+  "method": {
+    "sameTask": true,
+    "fixtures": "Fixed mock editor reply per tool; identical payload for legacy and v2 calls.",
+    "schemaBasis": "JSON encoding of the complete tools/list result ({tools:[...]}) before transport envelope.",
+    "responseBasis": "JSON encoding of the complete MCP CallToolResult returned to the client (text content plus images if any).",
+    "requestBasis": "JSON encoding of the tool call name and arguments sent by the client.",
+    "taskBasis": "Initial tools/list token cost plus every request and response token for the same six-step modeling task.",
+    "caveat": "Measured token counts are tokenizer counts for a controlled workload, not an end-to-end LLM billing measurement; no live game-runtime claim."
+  },
+  "toolCounts": {
+    "baseline": 319,
+    "v2": 57,
+    "actualLegacyList": 322,
+    "actualV2List": 57,
+    "reductionPercent": 82.13
+  },
+  "toolSchemaTokens": {
+    "baseline": 86981,
+    "v2": 11055,
+    "reductionPercent": 87.29
+  },
+  "responseTokens": {
+    "legacy": 367,
+    "v2Direct": 440,
+    "v2Pipeline": 60,
+    "directReductionPercent": -19.89,
+    "pipelineReductionPercent": 83.65
+  },
+  "callCounts": {
+    "legacy": 6,
+    "v2Direct": 6,
+    "v2Pipeline": 1,
+    "directReductionPercent": 0,
+    "pipelineReductionPercent": 83.33
+  },
+  "completeTaskTokens": {
+    "legacy": 87525,
+    "v2Direct": 11740,
+    "v2Pipeline": 11345,
+    "directReductionPercent": 86.59,
+    "pipelineReductionPercent": 87.04
+  },
+  "discovery": {
+    "status": {
+      "regular": 294,
+      "brief": 71
+    },
+    "actions": {
+      "regular": 471,
+      "brief": 147
+    },
+    "describe": {
+      "regular": 620,
+      "brief": 107
+    }
+  },
+  "details": {
+    "legacy": [
+      {
+        "requestTokens": 24,
+        "responseTokens": 32,
+        "isError": false
+      },
+      {
+        "requestTokens": 86,
+        "responseTokens": 44,
+        "isError": false
+      },
+      {
+        "requestTokens": 21,
+        "responseTokens": 37,
+        "isError": false
+      },
+      {
+        "requestTokens": 18,
+        "responseTokens": 27,
+        "isError": false
+      },
+      {
+        "requestTokens": 13,
+        "responseTokens": 147,
+        "isError": false
+      },
+      {
+        "requestTokens": 15,
+        "responseTokens": 80,
+        "isError": false
+      }
+    ],
+    "v2Direct": [
+      {
+        "requestTokens": 34,
+        "responseTokens": 57,
+        "isError": false
+      },
+      {
+        "requestTokens": 97,
+        "responseTokens": 80,
+        "isError": false
+      },
+      {
+        "requestTokens": 33,
+        "responseTokens": 49,
+        "isError": false
+      },
+      {
+        "requestTokens": 31,
+        "responseTokens": 39,
+        "isError": false
+      },
+      {
+        "requestTokens": 24,
+        "responseTokens": 140,
+        "isError": false
+      },
+      {
+        "requestTokens": 26,
+        "responseTokens": 75,
+        "isError": false
+      }
+    ],
+    "v2Pipeline": {
+      "requestTokens": 230,
+      "responseTokens": 60
+    }
+  },
+  "targets": {
+    "toolCountReduction": 80,
+    "schemaReduction": 65,
+    "responseReduction": 60,
+    "callReduction": 50,
+    "taskReduction": 50
+  },
+  "meets": {
+    "toolCountReduction": true,
+    "schemaReduction": true,
+    "responseReductionDirect": false,
+    "responseReductionPipeline": true,
+    "callReductionPipeline": true,
+    "taskReductionDirect": true,
+    "taskReductionPipeline": true
+  },
+  "runtimeVerified": false
+}

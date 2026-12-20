@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-16T15:52:54.965Z",
+  "serverMcpVersion": "3.0.0",
+  "version": "26.4",
+  "holdMs": 21000,
+  "serverVerified": true,
+  "visualVerified": false,
+  "runtimeVerified": false,
+  "protocolObserved": true,
+  "engineImportObserved": true,
+  "summonCommandIssued": true,
+  "itemDisplayCount": 7,
+  "holdItemDisplayCount": 14,
+  "heldThenStillVisible": true
+}

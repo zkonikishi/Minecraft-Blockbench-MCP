@@ -1,18 +1,26 @@
 import { build } from 'esbuild';
 import {bedrockBundle} from './build-bedrock.mjs';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, mkdtempSync, rmSync, renameSync } from 'node:fs';
+import { resolve, join, dirname, basename } from 'node:path';
 import { createHash } from 'node:crypto';
-import { bundleOptions, root } from './bundle-options.mjs';
-const output = resolve(process.env.BLOCKBENCH_BUILD_DIR || resolve(root,'dist'));
-mkdirSync(output,{recursive:true});
+import { bundleOptions, root, version, protocolVersion } from './bundle-options.mjs';
+import {writeBuildInfo, verifyBuild, readBuildInfo, buildFingerprints} from './build-info.mjs';
+const fingerprints=await buildFingerprints(root);
+const requested=resolve(process.env.BLOCKBENCH_BUILD_DIR || resolve(root,'dist'));
+mkdirSync(dirname(requested),{recursive:true});
+// Build into a sibling staging directory, verify it, then swap directories. A
+// failed build therefore leaves the previous dist/ intact and a successful
+// build cannot retain files from an older release.
+const output=mkdtempSync(join(dirname(requested),`.${basename(requested)}-next-`));
+try {
 const file=resolve(output,'minecraft_blockbench_mcp.js');
-// GPL-3.0 section 5(a) requires modified versions to carry prominent notices
+// AGPL-3.0 section 5(a) requires modified versions to carry prominent notices
 // stating that they were changed. scripts/bundle-options.mjs rewrites vendored
 // sources in memory at build time, so the bundle says so explicitly.
-const banner='/*! Minecraft Blockbench MCP | GPL-3.0-only\n'
+const banner='/*! Minecraft Blockbench MCP | AGPL-3.0-only\n'
  +' * MODIFIED BUILD. Bundles code from Jason J. Gardner (GPL-3.0-only), SwagRee (MIT)\n'
- +' * and sosadly (MIT). The vendored sources are adapted at build time; the unmodified\n'
+ +' * and sosadly (MIT); the combined work is distributed under AGPL-3.0-only.\n'
+ +' * The vendored sources are adapted at build time; the unmodified\n'
  +' * upstream snapshots, their SHA-256 hashes and the exact local changes are recorded in\n'
  +' * upstream-lock.json, scripts/bundle-options.mjs and src/.\n'
  +' * See THIRD_PARTY_NOTICES.md: https://github.com/zkonikishi/Minecraft-Blockbench-MCP */';
@@ -34,4 +42,17 @@ for(const [path,entry] of Object.entries(lock.packages)){
 }
 writeFileSync(resolve(licenses,'dependency-inventory.json'),JSON.stringify(inventory,null,2));
 writeFileSync(resolve(output,'SHA256SUMS'),`${createHash('sha256').update(readFileSync(file)).digest('hex')}  minecraft_blockbench_mcp.js\n`);
-console.log(`Built ${file}`);
+const previous=await readBuildInfo(requested);
+const info=await writeBuildInfo(output,{version,protocolVersion,apiVersion:'2',fingerprints});
+const verified=await verifyBuild(output,{expectedVersion:version,pairRoot:root});
+const backup=`${requested}.previous-${process.pid}-${Date.now()}`;
+let movedOld=false;
+try { renameSync(requested,backup); movedOld=true; } catch(error) { if(error.code!=='ENOENT')throw error; }
+try { renameSync(output,requested); }
+catch(error) { if(movedOld)renameSync(backup,requested); throw error; }
+if(movedOld)rmSync(backup,{recursive:true,force:true});
+console.log(JSON.stringify({built:resolve(requested,'minecraft_blockbench_mcp.js'),version,protocolVersion,files:info.files.length,
+  bundleSHA256:verified.bundleSHA256,previousVersion:previous?.version??null,replacedOldVersion:previous?.version!==version}));
+} finally {
+ if(existsSync(output))rmSync(output,{recursive:true,force:true});
+}

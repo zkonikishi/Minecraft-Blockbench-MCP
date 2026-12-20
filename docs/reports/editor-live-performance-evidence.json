@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "testedAt": "2026-12-16T16:07:30.994Z",
+  "app": {
+    "version": "5.2.4",
+    "isApp": true,
+    "platform": "win32"
+  },
+  "editorReconnectAfterOutageMs": 314,
+  "textureDecode": [
+    {
+      "size": 2048,
+      "bytes": 88759,
+      "decodeMs": 64.7,
+      "width": 2048,
+      "height": 2048
+    },
+    {
+      "size": 4096,
+      "bytes": 332320,
+      "decodeMs": 69.1,
+      "width": 4096,
+      "height": 4096
+    }
+  ],
+  "runtimeVerified": false,
+  "editorReconnectTargetMs": 10000,
+  "editorReconnectPass": true,
+  "pass": {
+    "reconnect": true,
+    "textureDecode": true
+  }
+}
