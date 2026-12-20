@@ -308,3 +308,25 @@ test('foreign pixel changes are not silently overwritten during cancellation',as
   await assert.rejects(run({commit:true,atlas:painted(),ops:[remap]}),/Rollback unverified.*pixels/);
   assert.equal(pixels[0],1);assert.equal(calls.finish,0);
 });
+
+test('chunks: validate every group before committing up to 384 edits in a single Undo',async t=>{
+  const {run,calls,model,body,Cube}=setup(t);
+  const chunks=Array.from({length:4},(_,j)=>Array.from({length:96},(_,i)=>{
+    const name='block'+(96*j+i);
+    new Cube({name,from:[i,0,j],to:[i+1,1,j+1]}).init().addTo(body);
+    return {kind:'edit',name,by:[0,1,0]};
+  }));
+  const before=model();
+  await assert.rejects(run({chunks,ops:chunks[0]}));
+  await assert.rejects(run({chunks:[...chunks,chunks[0]]}));
+  await assert.rejects(run({chunks:[chunks[0],chunks[0]],commit:true}));
+  await assert.rejects(run({chunks:[...chunks.slice(0,3),[{...chunks[3][0],name:'absent'}]],commit:true}));
+  assert.deepEqual(model(),before);assert.equal(calls.start,0);
+  const {ticket}=await run({chunks});
+  assert(ticket);assert.deepEqual(model(),before);
+  await assert.rejects(run({chunks,ticket,commit:true}));
+  const out=await run({ticket,commit:true});
+  assert.equal(out.ids.length,384);assert.equal(calls.finish,1);assert.equal(calls.start,1);
+  assert(Cube.all.filter(c=>c.name.startsWith('block')).every(c=>c.from[1]===1));
+  await assert.rejects(run({ticket,commit:true}));
+});

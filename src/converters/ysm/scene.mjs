@@ -33,14 +33,23 @@ function faceUVs(c){
 export function sceneFor(model,source,extra,assets=[]){
  const groups=[],cubes=[],ids=new Map(),indices=new Map(),clips=[];
  const limit={cubes:0,groups:0,channels:0},fallback=[0,0,0];
+ // Blockbench 5 stores rest transforms separately from the outliner.
+ const definitions=new Map();
+ for(const group of model.groups??[]){
+  if(!group?.uuid)continue;
+  if(definitions.has(group.uuid))throw Error('Ambiguous group UUID');
+  definitions.set(group.uuid,group);
+ }
  const pending=model.outliner.map(node=>[node,-1]).reverse();
  while(pending.length){
   const [n,parent]=pending.pop();
   if(typeof n==='string'){indices.set(n,parent);continue;}
-  if(!n||n.visibility===false||!vec(n.origin))continue;
+  const rest=definitions.get(n?.uuid)??n;
+  if(!rest||n.visibility===false||rest.visibility===false||!vec(rest.origin))continue;
+  if(ids.has(n.uuid))throw Error('Repeated outliner group UUID');
   if(groups.length>=8192){limit.groups++;continue;}
   const i=groups.length;ids.set(n.uuid,i);
-  groups.push([parent,n.origin,vec(n.rotation)?n.rotation:fallback,n.uuid,String(n.name??'bone').slice(0,128)]);
+  groups.push([parent,rest.origin,vec(rest.rotation)?rest.rotation:fallback,n.uuid,String(rest.name??'bone').slice(0,128)]);
   for(const child of n.children??[])pending.push([child,i]);
  }
  for(const c of model.elements){

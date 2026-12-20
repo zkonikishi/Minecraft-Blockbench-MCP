@@ -22,6 +22,7 @@ const atlas=z.object({
 const schema=z.object({
   atlas:atlas.optional(),
   ops:z.array(operation).min(1).max(96).optional(),
+  chunks:z.array(z.array(operation).min(1).max(96)).min(2).max(4).optional(),
   target:z.enum(['bettermodel','modelengine','both']).optional(),
   commit:z.boolean().default(false),ticket:z.string().regex(/^[a-f0-9]{16}$/).optional()
 }).strict();
@@ -110,7 +111,7 @@ function plan(g:Host,ops:Op[],model:Host,options?:z.infer<typeof atlas>,prior?:P
 
 // Match existing errors by location as well as code. Fixing an unrelated error
 // must not mask an additional defect at a different node.
-function newError(before:Audit,after:Audit){
+export function newError(before:Audit,after:Audit){
   const counts=new Map<string,number>();
   for(const report of [before,after]){
     for(const f of report.findings){
@@ -123,7 +124,7 @@ function newError(before:Audit,after:Audit){
   }
 }
 
-function ready(g:Host,project:any){
+export function ready(g:Host,project:any){
   if(!project||project!==g.Project||g.Format?.id!=='free')throw Error('Use the same open Generic/free project');
   const mode=g.Modes?.selected?.id??g.Modes?.id;
   if(g.Timeline?.playing||g.Modes?.animate||(mode&&mode!=='edit'))throw Error('Stop playback and switch to Edit mode');
@@ -230,10 +231,11 @@ function commit(g:Host,project:any,batch:ReturnType<typeof plan>,before:Audit,or
 
 export function buildBatchTool(){
   let preview:{ticket:string;project:WeakRef<object>;digest:string;pixels?:PaintSnapshot;ops:Op[];options?:z.infer<typeof atlas>;target:EngineTarget}|undefined;
-  return zodTool('mc_build_batch','Generic/free: group (parent optional), cube (parent/from/to, optional texture), edit (name or UUID, by or absolute bounds). Declare parents first. Optional atlas packs new cubes and map:true edits on one texture; reuse shares equal same-direction tiles. atlas.paint fills transparent pixels only (#RRGGBB). Default preflight only. Commit with ticket + commit:true or ops + commit:true. One Undo; new engine errors cancel.',schema,async raw=>{
+  return zodTool('mc_build_batch','Generic/free: group (parent optional), cube (parent/from/to, optional texture), edit (name or UUID, by or absolute bounds). Declare parents first. Use ops (1–96) or chunks (2–4 arrays of 1–96, one atomic transaction, no repeated edits). Optional atlas packs new cubes and map:true edits on one texture; reuse shares equal same-direction tiles. atlas.paint fills transparent pixels only (#RRGGBB). Default preflight only. Commit with ticket + commit:true or ops + commit:true. One Undo; new engine errors cancel.',schema,async raw=>{
     const a=raw as z.infer<typeof schema>,g=globalThis as any,project=g.Project;
     ready(g,project);
-    let ops=a.ops,options=a.atlas,target=a.target??'both';
+    if(a.chunks&&(a.ops||a.ticket))throw Error('Use chunks instead of ops or ticket');
+    let ops=a.chunks?.flat()??a.ops,options=a.atlas,target=a.target??'both';
     const prior=preview;
     if(a.ticket){
       if(!a.commit||a.ops||a.target||a.atlas)throw Error('Use only ticket and commit:true');

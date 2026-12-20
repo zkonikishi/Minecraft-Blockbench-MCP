@@ -1,10 +1,12 @@
-# Minecraft Blockbench MCP · 2.1.0
+# Minecraft Blockbench MCP · 2.2.0
 
-**Stable release 2.1.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
+[2.2 guide](docs/V2.2.md): reversible UV repair, grouped builds and articulated clothing.
 
-- One operation per task: 57 tools, 301 public actions, 46 old action names removed; use /mcp only (or /mcp/v2). Find a cube with `mc_tool_catalog` → `{"action":"actions","args":{"query":"add cube","brief":true}}`.
+**Stable release 2.2.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
+
+- One operation per task: 57 tools, 302 public actions, 46 old action names removed; use /mcp only (or /mcp/v2). Find a cube with `mc_tool_catalog` → `{"action":"actions","args":{"query":"add cube","brief":true}}`.
 - Windows: `Blockbench-Manager.cmd info --lang en`. Linux/macOS: `sh ./Blockbench-Manager.sh info --lang en`. Requires Node 22+. Use `inspect model.bbmodel` for offline read-only checks of a saved model, not game verification.
-- Set `MINECRAFT_BLOCKBENCH_LANG` to en, zh or ja for the relay catalogue. Plugin menu titles follow Blockbench. The 2.1 branch retains AGPL-3.0-only and bridge protocol 2.
+- Set `MINECRAFT_BLOCKBENCH_LANG` to en, zh or ja for the relay catalogue. Plugin menu titles follow Blockbench. This release retains AGPL-3.0-only and bridge protocol 2.
 
 ## 2.0.0 release notes (historical)
 

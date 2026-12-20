@@ -1,6 +1,8 @@
-# Minecraft Blockbench MCP · 2.1.0
+# Minecraft Blockbench MCP · 2.2.0
 
-正式版は 2.1.0 です。 [English](README.md) · [中文](README.zh-CN.md)
+[2.2 ガイド](docs/V2.2.md)：取り消せる UV 修正、一括編集、体型と衣装のアニメーション。
+
+正式版は 2.2.0 です。 [English](README.md) · [中文](README.zh-CN.md)
 
 Node.js 22 以上が必要です。ソースから利用する場合は先に `npm ci --ignore-scripts` と `npm run build` を実行します。
 

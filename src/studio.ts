@@ -4,6 +4,7 @@ import {referenceTool} from './studio-reference.js';
 import {z} from './schema.js';
 import {zodTool,type ToolDefinition} from './registry.js';
 import {fingerprint} from './revisions.js';
+import {drapeMotion,stanceReport,figureReport,type Look} from './studio-figure.js';
 import {recipe} from './make-creature.js';
 import {design,type Scaffold} from './design.js';
 import {rigCopy} from './auto-rig.js';
@@ -34,9 +35,19 @@ function cues(prompt:string){
 
 async function compile(a:Style,scaffold:Scaffold){
   const prompt=a.prompt??'机器人';
+  const ceremonial=/嫁衣|花嫁|bridal/i.test(prompt);
+  const figure=a.figure??(/长腿|修长|heroic|長身/i.test(prompt)?'hero':/大头|Q版|ちび|chibi/i.test(prompt)?'chibi':'classic');
+  const drapes=a.drapes??([
+    ...(/长发|長髪|long hair/i.test(prompt)||ceremonial?['hair' as const]:[]),
+    ...(/水袖|长袖|振袖|long sleeves/i.test(prompt)||ceremonial?['sleeves' as const]:[]),
+    ...(/裙摆|长裙|スカート|skirt/i.test(prompt)||ceremonial?['skirt' as const]:[])
+  ]);
+  const look:Look|undefined=figure!=='classic'||drapes.length?{figure,drapes:[...new Set(drapes)]}:undefined;
   const accessories=a.accessories??cues(prompt);
-  const {ticks,...base}=recipe(prompt.replace(/六足|\bsix.legged\b/gi,' quadruped '));
+  const {ticks,...base}=recipe((look&&!/双足|人形|机器人|四足|龙|龍|robot|biped|humanoid|quadruped|dragon|六足|six.legged/i.test(prompt)?'biped '+prompt:prompt).replace(/六足|\bsix.legged\b/gi,' quadruped '));
   const custom=a.geometry==='hull'||a.geometry==='free';
+  if(look&&(custom||base.archetype!=='biped'))throw Error('Figure and drapes require a preset biped');
+  if(look&&drapes.includes('sleeves'))base.detail=true;
   if(custom&&accessories.length)throw Error('Use parts for custom geometry');
   if(!custom&&a.joints?.length)throw Error('Custom joints require free or hull geometry');
   if(a.geometry==='free'&&!a.parts?.length)throw Error('Free geometry needs parts');
@@ -46,8 +57,8 @@ async function compile(a:Style,scaffold:Scaffold){
   const hull=a.geometry==='hull'?builder!.reconstruct(a):undefined;
   const source=custom?builder!.freeForm(a,hull?.boxes??[]):scaffold;
   const built=await design({...base,palette:a.palette??base.palette,name:a.name??'walker',brief:false},
-    customScaffold(source,{...a,accessories}),{colors:a.colors?.map(c=>parseInt(c.slice(1),16)),
-      gradient:a.gradient??true,share:a.share??true},stretch);
+    customScaffold(source,{...a,accessories}),{slippers:ceremonial,portrait:look?.drapes.includes('hair'),colors:a.colors?.map(c=>parseInt(c.slice(1),16))??(ceremonial?[0xb52036,0xe9973d,0xffda89,0x281633]:undefined),
+      gradient:a.gradient??true,share:a.share??true},stretch,look);
   const names=new Set();
   for(const c of built.model!.elements){
     if(names.has(c.name)||c.name==='hitbox_shape')throw Error('Duplicate part name: '+c.name);
@@ -55,6 +66,7 @@ async function compile(a:Style,scaffold:Scaffold){
   }
   const {model}=await rigCopy(built.model!,true,true,true,!custom,0,true,ticks);
   if(!custom)secondary(model,a.motion??.7);
+  const joints=look?drapeMotion(model,look,a.motion??.7):[];
   if(a.tail_target)reach(model,a.tail_target);
   const ikResidual=a.ik||a.blend?(await import('./studio-motion.js')).animate(model,a):undefined;
   const pass=qualityPass(model,{target:'both',remap_uv:true,limit:3,mirror_x:0,tolerance:.25,
@@ -66,7 +78,8 @@ async function compile(a:Style,scaffold:Scaffold){
   const keys=ready.animations.reduce((sum:number,clip:Obj)=>sum+(Object.values(clip.animators) as Obj[])
     .reduce((n:number,t)=>n+t.keyframes.length,0),0);
   const score=Math.max(0,100-25*issues.errors-3*issues.warnings-2*issues.motion-issues.shape-issues.uv);
-  const summary={...built.summary,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
+  const gait=custom?undefined:stanceReport(ready);
+  const summary={...built.summary,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
     score,issues,motionHints:motion.counts,warnings:engine.warnings.counts,ok:engine.ok,runtimeVerified:false,visualVerified:false,
     ...(reference?{reference:Object.fromEntries(Object.entries(reference).filter(([,v])=>v)
       .map(([k,v])=>[k,[v!.width,v!.height]]))}:{}),
@@ -105,7 +118,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','Generate a robot/四足/龙. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
     if(action==='history')return {events:log.slice()};
     const start=Date.now();
