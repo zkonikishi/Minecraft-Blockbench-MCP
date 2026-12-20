@@ -1,8 +1,8 @@
-# Minecraft Blockbench MCP · 2.3.0
+# Minecraft Blockbench MCP · 2.4.0
 
-[2.3 ガイド](docs/V2.3.md)：バニラ風の設計、刺繍衣装、色の抽出、歩行と多視点の確認。
+[2.4.0](docs/V2.4.md) · 画像からの立体化と顔の輪郭
 
-正式版は 2.3.0 です。 [English](README.md) · [中文](README.zh-CN.md)
+正式版は 2.4.0 です。 [English](README.md) · [中文](README.zh-CN.md)
 
 Node.js 22 以上が必要です。ソースから利用する場合は先に `npm ci --ignore-scripts` と `npm run build` を実行します。
 

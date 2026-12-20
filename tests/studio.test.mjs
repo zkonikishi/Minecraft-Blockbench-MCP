@@ -444,3 +444,20 @@ test('2.3: flat plan, embroidered sidecar and synchronised performance clips',as
       assert(Object.values(clips.get(a).animators).some(t=>t.name===n),a+' '+n);
   await assert.rejects(run(r,{action:'deliver',design:d}),/Model format is missing or not installed/);
 });
+
+test('2.4: bounded hull reduces dense masks without changing the caller, preserves dimensions on even grids',async()=>{
+  const r=runtime.createRuntime();
+  const front=Array.from({length:32},(_,i)=>((i%2)?'01':'10').repeat(16));
+  const design={geometry:'hull',reference:{front},relief:8,hullBudget:24};
+  const a=await run(r,{design});
+  assert(a.ok&&a.hull.approximated&&a.hull.scale>1&&a.hull.merged<=24);
+  assert.equal(front.length,32);
+  const m=(await run(r,{action:'export',revision:a.revision})).variants[0].model;
+  const pixels=m.elements.filter(p=>p.name.startsWith('pixel'));
+  assert.equal(Math.max(...pixels.map(p=>p.to[1])),32);
+  assert(new Set(pixels.map(p=>p.to[2])).size>1);
+  await assert.rejects(run(r,{design:{...design,reference:{front,side:front}}}),/without side/);
+  await assert.rejects(run(r,{design:{face:'tapered'}}),/hair/);
+  const face=await run(r,{design:{prompt:'长发',face:'tapered'},action:'export'});
+  assert(face.variants[0].model.elements.find(e=>e.name==='face_chin'));
+});

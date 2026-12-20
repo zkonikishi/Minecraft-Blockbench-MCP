@@ -5,7 +5,7 @@ type Obj=Record<string,any>;
 export type Figure='classic'|'hero'|'chibi';
 export type Drape='hair'|'sleeves'|'skirt';
 export type Prop='fan'|'bell'|'blade'|'cape';
-export type Look={figure:Figure;drapes:Drape[];props:Prop[];fine:boolean;clearance:boolean};
+export type Look={figure:Figure;drapes:Drape[];props:Prop[];fine:boolean;tapered:boolean;clearance:boolean};
 
 // Coordinates are authored in the canonical 32 unit rest pose. A single
 // continuous map moves geometry and pivots together without opening seams.
@@ -40,6 +40,17 @@ export function dress(bones:Obj[],parts:Obj[],look:Look){
     box('sash','body',0,13.5,-2.23,8,1,4.46);
   }
   if(has('hair')){
+    if(look.tapered){
+      const skull=parts.find(p=>p.name==='skull')!;
+      skull.from[1]=27;
+      box('face_jaw','head',0,25,-4,7,2,7.8);
+      box('face_chin','head',0,24,-3.85,5.6,1,7.5);
+      for(const side of [-1,1]){
+        const n=side===1?'left':'right';
+        box(n+'_locks_side','head',side*3.75,25,-3.8,.5,2,7.6);
+        box(n+'_locks_taper','head',side*3.45,24,-3.2,1.3,1,6.8);
+      }
+    }
     box('lip','head',0,25.3,-4.16,1.25,.4,.16);
     box('nose','head',0,26.25,-4.32,.75,.85,.32);
     box('locks_cap','head',0,32,-4,8.6,1,8.5);

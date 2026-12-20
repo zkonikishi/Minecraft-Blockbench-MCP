@@ -5,13 +5,13 @@ import {z} from './schema.js';
 
 const png=z.string().max(1600000);
 const schema=z.object({size:z.number().int().min(8).max(512),
-  current:z.boolean().optional(),front:png.optional(),side:png.optional(),back:png.optional()}).strict();
+  hullBudget:z.number().int().min(8).max(256).optional(),current:z.boolean().optional(),front:png.optional(),side:png.optional(),back:png.optional()}).strict();
 
 // Reduce square, transparent PNGs to a tiny transferable palette and occupancy masks.
 // Decode through the editor's canvas, without filesystem or remote URLs.
 export function referenceTool(tools:Map<string,ToolDefinition>){
-  return zodTool('mc_studio_reference','Extract a palette and masks from transparent square PNG data URLs of equal size (front, optional side and back). Or current:true and size 192 to capture the active model locally. Reuse design in studio; no mesh or texture transfer.',schema,async raw=>{
-    const {size,current,...images}=raw as z.infer<typeof schema>;
+  return zodTool('mc_studio_reference','Extract a palette and masks from transparent square PNG data URLs of equal size (front, optional side and back). Or current:true and size 192 to capture the active model locally. Set hullBudget for a hull recipe. Reuse design in studio; no mesh or texture transfer.',schema,async raw=>{
+    const {size,current,hullBudget,...images}=raw as z.infer<typeof schema>;
     const g=globalThis as any,project=g.Project;
     if(current){
       if(Object.keys(images).length||size<64)throw Error('Current reference requires size >=64 and no images');
@@ -55,6 +55,6 @@ export function referenceTool(tools:Map<string,ToolDefinition>){
     }
     for(const [name,grid] of grids)
       reference[name]=Array.from({length:edge},(_,y)=>Array.from(grid.subarray(y*edge,(y+1)*edge),closest).join(''));
-    return {design:{reference,colors},edge,swatches:top.length};
+    return {design:{reference,colors,...(hullBudget?{geometry:'hull',hullBudget}:{})},edge,swatches:top.length};
   },{annotations:{readOnlyHint:true}});
 }

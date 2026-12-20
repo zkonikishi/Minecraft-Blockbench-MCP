@@ -4,7 +4,46 @@ import type {Scaffold} from './design.js';
 type Box={name:string;parent:string;from:number[];to:number[]};
 // Intersect front/back occupancy with each row of the side projection.
 // Positions in the back projection are reversed. Only the front supplies color.
+type Mask=NonNullable<Style['reference']>;
+function reduceGrid(rows:string[]){
+  // Preserve thin silhouettes, and vote for a color instead of sampling
+  // the last opaque pixel. All projections share the same vertical scale.
+  const result:string[]=[];
+  for(let y=0;y<rows.length;y+=2){
+    let row='';
+    for(let x=0;x<rows[0].length;x+=2){
+      const votes=[0,0,0,0];
+      for(const line of rows.slice(y,y+2))for(const c of line.slice(x,x+2))if(c!=='.')votes[+c]++;
+      const best=Math.max(...votes);
+      row+=best?String(votes.indexOf(best)):'.';
+    }
+    result.push(row);
+  }
+  return result;
+}
 export function reconstruct(a:Style){
+  if(!a.reference)throw Error('Hull needs a front reference');
+  if(a.relief&&a.reference.side)throw Error('Relief is only for a front projection without side');
+  const budget=a.hullBudget??256;
+  let ref:Mask=a.reference,scale=1;
+  for(;;){
+    try{
+      const {boxes,report}=intersect({...a,reference:ref},budget);
+      if(scale>1)for(const b of boxes)for(const endpoint of [b.from,b.to]){
+        endpoint[0]*=scale;endpoint[1]*=scale;
+        if(a.reference.side)endpoint[2]*=scale;
+      }
+      return {boxes,report:{...report,budget,scale,approximated:scale>1||!!a.relief,depth:a.relief}};
+    }catch(e){
+      if(!a.hullBudget||!(e instanceof Error)||!e.message.startsWith('Hull exceeds')||scale>=128)throw e;
+      const coarse:Mask={front:reduceGrid(ref.front)};
+      if(ref.side)coarse.side=reduceGrid(ref.side);
+      if(ref.back)coarse.back=reduceGrid(ref.back);
+      ref=coarse;scale*=2;
+    }
+  }
+}
+function intersect(a:Style,budget:number){
   const r=a.reference;
   if(!r)throw Error('Hull needs a front reference');
   const h=r.front.length,w=r.front[0].length,d=r.side?.[0].length??1;
@@ -31,13 +70,15 @@ export function reconstruct(a:Style){
         if(side[z]==='.'){z++;continue;}
         const near=z++;
         while(z<d&&side[z]!=='.')z++;
-        const key=[start,x,near,z,c].join(':');
-        voxels+=(x-start)*(z-near);
+        // Row-dependent half ellipse for a single frontal drawing.
+        const depth=a.relief?Math.max(1,Math.round(a.relief*Math.sqrt(1-((row+.5)*2/h-1)**2))):0;
+        const key=[start,x,near,z,c,depth].join(':');
+        voxels+=(x-start)*(depth||z-near);
         let box=previous.get(key);
         if(!box){
-          if(boxes.length>=256)throw Error('Hull exceeds 256 merged boxes; simplify the reference');
+          if(boxes.length>=budget)throw Error('Hull exceeds '+budget+' merged boxes; simplify the reference');
           box={name:'pixel'+c+'_'+boxes.length,parent:'body',
-            from:[start-w/2,y,near-d/2],to:[x-w/2,y+1,z-d/2]};
+            from:[start-w/2,y,depth?-depth/2:near-d/2],to:[x-w/2,y+1,depth?depth/2:z-d/2]};
           boxes.push(box);
         }else box.from[1]=y;
         next.set(key,box);
