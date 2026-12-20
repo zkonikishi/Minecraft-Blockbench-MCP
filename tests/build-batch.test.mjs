@@ -330,3 +330,10 @@ test('chunks: validate every group before committing up to 384 edits in a single
   assert(Cube.all.filter(c=>c.name.startsWith('block')).every(c=>c.from[1]===1));
   await assert.rejects(run({ticket,commit:true}));
 });
+
+test('indexed bulk selection rejects name vs UUID conflicts without an edit',async t=>{
+  const {run,body,Cube,part,calls}=setup(t);
+  new Cube({name:part.uuid,from:[1,1,1],to:[2,2,2]}).init().addTo(body);
+  const ops=Array.from({length:16},()=>({kind:'edit',name:part.uuid,by:[1,0,0]}));
+  await assert.rejects(run({ops,commit:true}),/ambiguous/);assert.equal(calls.start,0);
+});

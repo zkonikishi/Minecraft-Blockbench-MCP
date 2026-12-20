@@ -1,6 +1,8 @@
 # 后续开发计划
 
-**正式版：[2.2.0](V2.2.md)**，新增可撤销修复、分组批建与服饰动画。上一版见 [2.1.0](V2.1.md)。下方为历史基线。
+**正式版：[2.3.0](V2.3.md)**，加入原版规划、服饰联动和实机步态复核。
+
+[2.2.0](V2.2.md)，新增可撤销修复、分组批建与服饰动画。上一版见 [2.1.0](V2.1.md)。下方为历史基线。
 
 **历史桌面版本：2.0.0**。见 [迁移指南](MIGRATION-V2.md)、[功能覆盖与验证矩阵](V2-FEATURE-MATRIX.md)、[Token 报告](reports/TOKEN-OPTIMIZATION.md)、[性能报告](reports/PERFORMANCE.md) 与 [CHANGELOG](../CHANGELOG.md)。旧版本线：1.58.0 [基岩动画导出、YSMWriter 与参考项目同步](UPSTREAM-SYNC.md)、[YSM 一键转换、动作目录与数值分卷](FX-REFERENCE.md)、[1.51–1.56 功能范围](1.51-1.56.md)。
 

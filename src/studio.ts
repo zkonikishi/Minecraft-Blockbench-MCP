@@ -4,7 +4,7 @@ import {referenceTool} from './studio-reference.js';
 import {z} from './schema.js';
 import {zodTool,type ToolDefinition} from './registry.js';
 import {fingerprint} from './revisions.js';
-import {drapeMotion,stanceReport,figureReport,type Look} from './studio-figure.js';
+import {performanceClips,drapeMotion,stanceReport,figureReport,type Look} from './studio-figure.js';
 import {recipe} from './make-creature.js';
 import {design,type Scaffold} from './design.js';
 import {rigCopy} from './auto-rig.js';
@@ -13,13 +13,13 @@ import {engineVariants} from './brief-review.js';
 import {qualityPass} from './quality-pass.js';
 import {customScaffold,proportions,secondary,reach,style,type Style} from './studio-shape.js';
 import {packTool,editTool} from './studio-pack.js';
-import {reviewViews} from './studio-review.js';
+import {reviewViews,reviewWalk} from './studio-review.js';
 import {frameSchema} from './visual-detail.js';
 
 type Obj=Record<string,any>;
 const id=z.string().regex(/^[a-f0-9]{24}$/);
 const schema=z.object({
-  action:z.enum(['preview','open','export','diff','batch','restore','recipe','review','review_current','save','resume','slots','remove','graft','history','refine']).default('preview'),
+  action:z.enum(['preview','open','export','diff','batch','restore','recipe','review','review_current','save','resume','slots','remove','graft','history','refine','deliver']).default('preview'),
   slot:label.optional(),transfer:transfer.optional(),
   review_frame:frameSchema.optional(),revision:id.optional(),since:id.optional(),design:style.optional(),
   variants:z.array(style).min(1).max(4).optional(),
@@ -35,17 +35,27 @@ function cues(prompt:string){
 
 async function compile(a:Style,scaffold:Scaffold){
   const prompt=a.prompt??'机器人';
-  const ceremonial=/嫁衣|花嫁|bridal/i.test(prompt);
+  const flat=a.finish==='vanilla'||(!a.finish&&/原版风格|バニラ|vanilla/i.test(prompt));
+  const fine=a.finish==='embroidered';
+  const ceremonial=!flat&&/嫁衣|花嫁|bridal/i.test(prompt);
+  const props=[...new Set(a.props??[])];
+  if(props.includes('fan')&&props.includes('blade'))throw Error('Only one right hand prop');
+  let glow:string|undefined;
   const figure=a.figure??(/长腿|修长|heroic|長身/i.test(prompt)?'hero':/大头|Q版|ちび|chibi/i.test(prompt)?'chibi':'classic');
   const drapes=a.drapes??([
     ...(/长发|長髪|long hair/i.test(prompt)||ceremonial?['hair' as const]:[]),
     ...(/水袖|长袖|振袖|long sleeves/i.test(prompt)||ceremonial?['sleeves' as const]:[]),
     ...(/裙摆|长裙|スカート|skirt/i.test(prompt)||ceremonial?['skirt' as const]:[])
   ]);
-  const look:Look|undefined=figure!=='classic'||drapes.length?{figure,drapes:[...new Set(drapes)]}:undefined;
+  const look:Look|undefined=figure!=='classic'||drapes.length||props.length?{figure,drapes:[...new Set(drapes)],props,fine,clearance:!!a.clearance}:undefined;
   const accessories=a.accessories??cues(prompt);
   const {ticks,...base}=recipe((look&&!/双足|人形|机器人|四足|龙|龍|robot|biped|humanoid|quadruped|dragon|六足|six.legged/i.test(prompt)?'biped '+prompt:prompt).replace(/六足|\bsix.legged\b/gi,' quadruped '));
   const custom=a.geometry==='hull'||a.geometry==='free';
+  if(flat){
+    if(look||custom||a.parts?.length||a.glow||a.gradient)throw Error('Vanilla needs a plain preset without gradients, props or drapes');
+    base.detail=false;
+  }
+  if(custom&&a.performance)throw Error('Performance clips require a preset');
   if(look&&(custom||base.archetype!=='biped'))throw Error('Figure and drapes require a preset biped');
   if(look&&drapes.includes('sleeves'))base.detail=true;
   if(custom&&accessories.length)throw Error('Use parts for custom geometry');
@@ -57,8 +67,8 @@ async function compile(a:Style,scaffold:Scaffold){
   const hull=a.geometry==='hull'?builder!.reconstruct(a):undefined;
   const source=custom?builder!.freeForm(a,hull?.boxes??[]):scaffold;
   const built=await design({...base,palette:a.palette??base.palette,name:a.name??'walker',brief:false},
-    customScaffold(source,{...a,accessories}),{slippers:ceremonial,portrait:look?.drapes.includes('hair'),colors:a.colors?.map(c=>parseInt(c.slice(1),16))??(ceremonial?[0xb52036,0xe9973d,0xffda89,0x281633]:undefined),
-      gradient:a.gradient??true,share:a.share??true},stretch,look);
+    customScaffold(source,{...a,accessories}),{flat,fine,glow:a.glow?(data:string)=>{glow=data;}:undefined,slippers:ceremonial,portrait:look?.drapes.includes('hair'),colors:a.colors?.map(c=>parseInt(c.slice(1),16))??(ceremonial?[0xb52036,0xe9973d,0xffda89,0x281633]:undefined),
+      gradient:!flat&&(a.gradient??true),share:a.share??true},stretch,look);
   const names=new Set();
   for(const c of built.model!.elements){
     if(names.has(c.name)||c.name==='hitbox_shape')throw Error('Duplicate part name: '+c.name);
@@ -67,6 +77,7 @@ async function compile(a:Style,scaffold:Scaffold){
   const {model}=await rigCopy(built.model!,true,true,true,!custom,0,true,ticks);
   if(!custom)secondary(model,a.motion??.7);
   const joints=look?drapeMotion(model,look,a.motion??.7):[];
+  if(a.performance)performanceClips(model);
   if(a.tail_target)reach(model,a.tail_target);
   const ikResidual=a.ik||a.blend?(await import('./studio-motion.js')).animate(model,a):undefined;
   const pass=qualityPass(model,{target:'both',remap_uv:true,limit:3,mirror_x:0,tolerance:.25,
@@ -79,12 +90,15 @@ async function compile(a:Style,scaffold:Scaffold){
     .reduce((n:number,t)=>n+t.keyframes.length,0),0);
   const score=Math.max(0,100-25*issues.errors-3*issues.warnings-2*issues.motion-issues.shape-issues.uv);
   const gait=custom?undefined:stanceReport(ready);
-  const summary={...built.summary,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
+  const plan=flat?{style:'vanilla',parts:built.model!.elements.map((c:Obj)=>[c.name,...c.to.map((v:number,i:number)=>+(v-c.from[i]).toFixed(2))]),
+    hierarchy:built.summary.parents,motion:ready.animations.map((a:Obj)=>a.name)}:undefined;
+  const {parents,...designSummary}=built.summary;
+  const summary={...designSummary,plan,glowReady:!!glow,runGait:a.performance?stanceReport(ready,'run'):undefined,...(look?{figurePlan:figureReport(ready,look,joints)}:{}),gait,...(custom?{archetype:a.geometry,hull:hull?.report}:{}),ikResidual,stretch,accessories,ticks,clips:ready.animations.length,keys,
     score,issues,motionHints:motion.counts,warnings:engine.warnings.counts,ok:engine.ok,runtimeVerified:false,visualVerified:false,
     ...(reference?{reference:Object.fromEntries(Object.entries(reference).filter(([,v])=>v)
       .map(([k,v])=>[k,[v!.width,v!.height]]))}:{}),
     ...(engine.ok?{}:{examples:engine.errors.examples})};
-  return {design:a,model:ready,summary};
+  return {design:a,model:ready,summary,glow};
 }
 type Snapshot=Awaited<ReturnType<typeof compile>>;
 
@@ -118,7 +132,7 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
     if(cache.size>6)cache.delete(cache.keys().next().value!);
     return {revision,...snap.summary};
   }
-  const studio=zodTool('mc_studio','Generate a robot/四足/龙. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
+  const studio=zodTool('mc_studio','Generate a robot/四足/龙. finish vanilla for flat colors and plan, embroidered for brocade. props: fan or blade, bell, cape. performance adds run/turn; glow adds a separate PNG to export. Biped: figure classic/hero/chibi; drapes hair/sleeves/skirt. 嫁衣 or bridal enables a ceremonial palette and all drapes. design.prompt + parts, colors or attachments. Reuse revision and send only changed design fields. open/restore/review create a NEW tab; review checks four silhouettes; review_current checks the active tab without importing. review_frame optionally sets initial framing. save/resume: editor recipe slots. graft copies named parts from a slot. history shows recent steps. deliver: preset only, opens NEW tab(s), checks five views + walk; export chosen revision separately. refine: compare front/side proportions, open up to two NEW tabs.',schema,async raw=>{
     const {action,revision,since,design:patch,variants,target,review_frame}=raw as z.infer<typeof schema>;
     if(action==='history')return {events:log.slice()};
     const start=Date.now();
@@ -170,15 +184,51 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
       const old=action==='diff'?lookup(since??revision??''):undefined;
       const entry=await prepare(design),{snap}=entry;
       const header=remember(entry);record('generated');
-      if(action==='refine'){
+      const examine=async(selected:typeof entry,opened:unknown,check:Awaited<ReturnType<typeof reviewViews>>)=>{
+        const {model,summary}=selected.snap;
+        const walk=await reviewWalk(tools,model,'refit' in check?check.refit.frame:check.frame);
+        const audit=engineVariants(model,true,true,3,undefined,target);
+        const ready=!check.needsReview&&!walk.needsReview&&summary.gait?.stable&&
+          (!summary.runGait||summary.runGait.stable)&&audit.variants.every(v=>v.report.ok);
+        return {...remember(selected),opened,check,walk,audit,needsReview:!ready,
+          ...(ready?{next:{action:'export',revision:selected.revision,target}}:{})};
+      };
+      const delivery=async(selected:typeof entry,opened:unknown,check:Awaited<ReturnType<typeof reviewViews>>)=>{
+        const original=g.Project;
+        const first=await examine(selected,opened,check);
+        const hits=first.walk.contacts.filter(p=>p.flagged);
+        if(selected.snap.design.clearance!==undefined||check.needsReview||
+          !hits.some(p=>p.left==='fan'||p.left==='front_hem'))return first;
+        const candidate=await prepare({...selected.snap.design,clearance:true});
+        if(g.Project!==original)throw Error('Project changed before clearance adjustment');
+        if(!candidate.snap.summary.ok)return first;
+        const model=candidate.snap.model;
+        const secondTab=loadModel({model,name:model.name});
+        const active=g.Project;
+        let accepted=false;
+        try{
+          const second=await examine(candidate,secondTab,await reviewViews(tools,check.frame,true,true));
+          if(g.Project!==active)throw Error('Project changed during clearance adjustment');
+          const after=second.walk.contacts.filter(p=>p.flagged);
+          accepted=!second.needsReview&&after.length<hits.length&&second.issues.uv<=first.issues.uv&&
+            second.issues.warnings<=first.issues.warnings;
+          return {...(accepted?second:first),adjustment:{accepted,previous:first.revision,before:hits.length,
+            after:after.length,trialContacts:after,originalFrames:first.walk.frames,trialFrames:second.walk.frames}};
+        }finally{
+          if(!accepted&&g.Project===active&&active!==original)original.select();
+        }
+      };
+      if(action==='deliver'&&(!header.ok||!header.gait))throw Error('Delivery requires a valid preset');
+      if(action==='refine'||(action==='deliver'&&design.reference?.side)){
         if(!header.ok||!header.reference||!design.reference?.side||design.geometry==='hull')
           throw Error('Refine needs a valid preset/free design with front and side reference masks');
+        let candidateTab:any;
         const inspect=async(candidate:typeof entry,expected:any)=>{
           if(g.Project!==expected)throw Error('Project changed during refinement');
           const model=candidate.snap.model;
           const opened=loadModel({model,name:model.name});
-          const active=g.Project;
-          const check=await reviewViews(tools,undefined,true);
+          const active=g.Project;candidateTab=active;
+          const check=await reviewViews(tools,undefined,true,action==='deliver');
           if(g.Project!==active)throw Error('Project changed during refinement');
           if(check.needsReview)throw Error('Unresolved framing; inspect the newly opened model');
           const ratios=['north','east'].map(view=>{
@@ -191,20 +241,29 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
           });
           const adjust=ratios.map((ratio,i)=>target[i]/ratio);
           const error=adjust.reduce((sum,v)=>sum+Math.abs(Math.log(v)),0);
-          return {opened,active,adjust,error};
+          return {opened,active,adjust,error,check};
         };
         const before=await inspect(entry,previous);
         const fit=(v:number)=>Math.max(.5,Math.min(2,+v.toFixed(4)));
         const [x,y,z]=header.stretch;
         const stretch=[fit(x*before.adjust[0]),y,fit(z*before.adjust[1])];
         if(before.error<.04||stretch.every((v,i)=>v===header.stretch[i]))
-          return {...header,opened:before.opened,refinement:{before:before.error,attempted:false}};
+          return {...(action==='deliver'?await delivery(entry,before.opened,before.check):header),opened:before.opened,refinement:{before:before.error,attempted:false}};
         const next=await prepare(style.parse({...design,stretch}));
         if(!next.snap.summary.ok)throw Error('Refined candidate failed engine checks');
-        const after=await inspect(next,before.active);
-        const accepted=after.error<before.error;
+        let after;
+        try{after=await inspect(next,before.active);}
+        catch(e){
+          // Never switch away from an unrelated tab chosen by the user.
+          if(g.Project===candidateTab&&candidateTab!==before.active)before.active.select();
+          throw e;
+        }
+        const accepted=after.error<before.error&&next.snap.summary.issues.errors<=header.issues.errors&&
+          next.snap.summary.issues.uv<=header.issues.uv&&(!header.gait?.stable||next.snap.summary.gait?.stable);
         if(!accepted)before.active.select();
-        return {...(accepted?remember(next):header),opened:accepted?after.opened:before.opened,
+        const chosen=accepted?after:before;
+        if(g.Project!==chosen.active)throw Error('Could not restore selected project');
+        return {...(action==='deliver'?await delivery(accepted?next:entry,chosen.opened,chosen.check):accepted?remember(next):header),opened:chosen.opened,
           refinement:{previous:entry.revision,before:before.error,after:after.error,attempted:true,accepted}};
       }
       if(action==='preview')return since===entry.revision?{revision:since,unchanged:true}:header;
@@ -212,12 +271,13 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
       if(action==='export'){
         const result=engineVariants(snap.model,true,false,3,undefined,target);
         if(!result.variants.every(v=>v.report.ok))throw Error('Target audit failed');
-        return {...header,...result};
+        return {...header,...result,...(snap.glow?{emissive:{file:snap.model.name+'_e.png',source:snap.glow}}:{})};
       }
       if(!header.ok)throw Error('Fix preview errors before opening');
       if(g.Project!==previous)throw Error('Project changed during generation');
       const opened=loadModel({model:snap.model,name:snap.model.name});
       record('opened');
+      if(action==='deliver')return delivery(entry,opened,await reviewViews(tools,undefined,true,true));
       if(action!=='review')return {...header,opened};
       try{
         const check=await reviewViews(tools,review_frame,true);
@@ -225,5 +285,5 @@ export function studioTools(scaffold:Scaffold,tools:Map<string,ToolDefinition>){
       }catch(e){return {...header,opened,check:{error:String(e),needsReview:true}};}
     }catch(e){record('failed');throw e;}finally{record('end');}
   },{projectChange:true});
-  return [studio,referenceTool(),packTool(key=>lookup(key),tools),editTool()];
+  return [studio,referenceTool(tools),packTool(key=>lookup(key),tools),editTool()];
 }

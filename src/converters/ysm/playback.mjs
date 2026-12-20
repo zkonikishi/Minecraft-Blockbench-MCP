@@ -120,7 +120,9 @@ function summary(index){
 export async function writePlayback(model,scene,save,measure,{maxBytes=512*1024*1024,...limits}={}){
  if(!model.animations.length)return;
  const {clips,pages}=planPlayback(model,scene,limits);
- const volumes=[],index={schema:1,full:'OPEN.bbmodel',hidden:scene.hidden.length,volumes,clips};
+ const inventory={elements:model.elements.length,bones:scene.groups.length,cubes:scene.cubes.length,
+  textures:model.textures?.length??0,clips:clips.length,limited:Object.values(scene.limit).some(n=>n>0)};
+ const volumes=[],index={schema:1,inventory,full:'OPEN.bbmodel',hidden:scene.hidden.length,volumes,clips};
  let remaining=maxBytes;
  for(const page of pages){
   const file=volumeName(volumes.length);
@@ -163,6 +165,7 @@ export async function writePlayback(model,scene,save,measure,{maxBytes=512*1024*
    for(const r of rows.splice(mixed))keys-=r.keys;
   }
  }
+ index.exclusions=Object.fromEntries(reasons.map(reason=>[reason,clips.filter(c=>c.reason===reason).length]).filter(([,n])=>n));
  return {index,playback:summary(index)};
 }
 
@@ -200,6 +203,12 @@ export function verifyPlayback(index,playback,sizes,original){
       !c.layers.length||c.layers.length>c.linkedScales||new Set(c.layers).size!==c.layers.length||
       c.layers.some(id=>!ids.has(id)||id===c.uuid))throw Error('Invalid playback layer link');
   }
+ }
+ if(index.inventory!==undefined||index.exclusions!==undefined){
+  const i=index.inventory,counts=index.exclusions;
+  if(!i||!counts||i.clips!==original.length||![i.elements,i.bones,i.cubes,i.textures].every(nat)||
+     typeof i.limited!=='boolean'||Object.keys(counts).some(k=>!reasons.includes(k)||!nat(counts[k]))||
+     reasons.some(k=>(counts[k]??0)!==index.clips.filter(c=>c.reason===k).length))throw Error('Playback inventory mismatch');
  }
  const estimates=index.clips.filter(c=>c.estimateKeys!==undefined);
  if(index.drive!==undefined||sizes.has(DRIVE)||estimates.length||playback?.drive!==undefined||playback?.driveClips!==undefined){

@@ -1,8 +1,8 @@
-# Minecraft Blockbench MCP · 2.2.0
+# Minecraft Blockbench MCP · 2.3.0
 
-[2.2 guide](docs/V2.2.md): reversible UV repair, grouped builds and articulated clothing.
+[2.3 guide](docs/V2.3.md): vanilla planning, embroidered costumes, motion review and reversible clearance tuning.
 
-**Stable release 2.2.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
+**Stable release 2.3.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
 
 - One operation per task: 57 tools, 302 public actions, 46 old action names removed; use /mcp only (or /mcp/v2). Find a cube with `mc_tool_catalog` → `{"action":"actions","args":{"query":"add cube","brief":true}}`.
 - Windows: `Blockbench-Manager.cmd info --lang en`. Linux/macOS: `sh ./Blockbench-Manager.sh info --lang en`. Requires Node 22+. Use `inspect model.bbmodel` for offline read-only checks of a saved model, not game verification.

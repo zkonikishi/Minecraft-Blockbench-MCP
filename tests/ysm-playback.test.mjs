@@ -450,3 +450,12 @@ test('Blockbench split group definitions survive scene construction and playback
  assert.throws(()=>sceneFor({...m,groups:[rest,rest]}),/Ambiguous/);
  assert.throws(()=>sceneFor({...m,outliner:[...m.outliner,...m.outliner]}),/Repeated/);
 });
+
+test('2.3: inventory and exclusion counts match source, still verify older indexes',async()=>{
+ const m=model(),r=await produce(m,{maxBytes:0});
+ assert.equal(r.index.inventory.bones,1);assert.equal(r.index.inventory.cubes,1);
+ assert.equal(r.index.exclusions.budget,m.animations.length);
+ const check=()=>verifyPlayback(r.index,r.playback,r.hashes,m.animations);
+ r.index.exclusions.budget++;assert.throws(check,/inventory/);
+ delete r.index.inventory;delete r.index.exclusions;check();
+});
