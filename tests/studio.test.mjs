@@ -519,3 +519,22 @@ test('2.7: deterministic, bounded performance sheet with explicit resource refer
     await assert.rejects(pack([{...event,...change}]));
   await assert.rejects(pack([event,event]),/Duplicate/);
 });
+
+test('2.8: native handoff verifier accepts studio files and detects changes, no manifest on conflict',async()=>{
+ const {validateHandoff}=await import('../relay/server-tools.mjs');
+ const r=runtime.createRuntime(),{revision}=await run(r,{design:{prompt:'四足',materials:{}}});
+ const pack=opts=>run(r,{revision,handoff:true,include_files:true,...opts},'mc_studio_pack');
+ const inventory={elements:10,cubes:10,bones:2,textures:1,clips:4,limited:false};
+ const a=await pack({targets:['geckolib','bettermodel','modelengine'],playback:{inventory,exclusions:{events:2}}});
+ assert.equal(a.manifest.sourcePreview.inventory.clips,4);
+ assert.equal(a.manifest.inventory.length,a.files.length-1);
+ const models=Object.fromEntries(['bettermodel','modelengine'].map(engine=>
+   [engine,JSON.parse(a.files.find(f=>f.path.startsWith(engine+'/')).content)]));
+ assert(validateHandoff({manifest:a.manifest,models}).ok);
+ models.bettermodel.name='changed';
+ assert(!validateHandoff({manifest:a.manifest,models}).ok);
+ const conflict=await pack({existing:[{path:a.files[0].path,sha256:'0'.repeat(64)}]});
+ assert(!conflict.ok&&!conflict.manifest&&!conflict.files.some(f=>f.content));
+ await assert.rejects(pack({targets:['modelengine']}),/both engines/);
+ await assert.rejects(pack({playback:{inventory,exclusions:{events:5}}}),/totals/);
+});

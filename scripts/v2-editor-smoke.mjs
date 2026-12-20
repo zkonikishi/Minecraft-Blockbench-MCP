@@ -295,6 +295,12 @@ try {
   const mats=(await fromOperation('mc_studio_pack',{revision:hero.revision},{detail:'full'})).env.data;
   report.materials=mats.files.filter(f=>f.path.startsWith('materials/')).map(f=>[f.path,f.bytes]);
   if(report.materials.length!==5||report.materials.some(m=>!m[1]))throw Error('Missing material map');
+  const handoff=(await fromOperation('mc_studio_pack',{revision:hero.revision,handoff:true,include_files:true,
+    targets:['bettermodel','modelengine','geckolib']},{detail:'full'})).env.data;
+  const models=Object.fromEntries(['bettermodel','modelengine'].map(n=>
+    [n,JSON.parse(handoff.files.find(f=>f.path.startsWith(n+'/')).content)]));
+  await record('mc_server_validate',{action:'validate',args:{manifest:handoff.manifest,models},detail:'full'});
+  report.handoff={files:handoff.manifest.inventory.length,gecko:handoff.reports.geckolib.validation};
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;
