@@ -199,7 +199,13 @@ function extensions(model:Obj,a:z.infer<typeof input>){
 }
 
 const target=z.enum(['bettermodel','modelengine','craftengine','geckolib']);
+const count=z.number().int().min(0).max(10000000);
+const playback=z.object({
+  inventory:z.object({elements:count,bones:count,cubes:count,textures:count,clips:count,limited:z.boolean()}).strict(),
+  exclusions:z.record(z.string().regex(/^(empty|events|runtime|unsupported|drive|geometry|scene-limit|channel-limit|clip-limit|oversize|budget)$/),count)
+}).strict();
 const input=z.object({
+  handoff:z.boolean().default(false),playback:playback.optional(),
   cues:cues.optional(),revision:z.string().regex(/^[a-f0-9]{24}$/),namespace:label.default('studio'),
   targets:z.array(target).min(1).max(4).default(['bettermodel','modelengine']),
   better_head:z.enum(['head','inherited_head']).optional(),
@@ -211,11 +217,18 @@ const input=z.object({
   deduplicate:z.boolean().default(false),include_files:z.boolean().default(false)
 }).strict();
 export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition>){
-  return zodTool('mc_studio_pack','Optional cues: clip, at (seconds), bone, sound / particle / camera. Plan per-target files and compare existing SHA-256 paths. CraftEngine furniture references BetterModel; GeckoLib is experimental. include_files returns a conflict-free payload.',input,async raw=>{
+  return zodTool('mc_studio_pack','handoff:true emits a dual-engine server manifest. Optional playback:{inventory,exclusions} from a converted play-index. Optional cues: clip, at (seconds), bone, sound / particle / camera. Plan per-target files and compare existing SHA-256 paths. CraftEngine furniture references BetterModel; GeckoLib is experimental. include_files returns a conflict-free payload.',input,async raw=>{
     const a=raw as z.infer<typeof input>,snap=fetch(a.revision),model=snap.model,name=model.name;
     const paths=new Map<string,string>(),reports:Obj={},files:Obj[]=[];
     const targets=new Set(a.targets);
     if(targets.has('craftengine'))targets.add('bettermodel');
+    if(a.handoff&&(!targets.has('bettermodel')||!targets.has('modelengine')))throw Error('Handoff needs both engines');
+    if(a.playback){
+      if(!a.handoff)throw Error('Playback inventory requires handoff');
+      const {inventory,exclusions}=a.playback;
+      if(inventory.cubes>inventory.elements||Object.values(exclusions).reduce((s,n)=>s+n,0)>inventory.clips)
+        throw Error('Inconsistent playback totals');
+    }
     if(a.better_head&&!targets.has('bettermodel'))throw Error('better_head requires BetterModel');
     if(a.controller&&!targets.has('geckolib'))throw Error('controller requires GeckoLib');
     if(a.block&&!targets.has('craftengine'))throw Error('block requires CraftEngine');
@@ -306,6 +319,20 @@ export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition
       await file(dir+'material.json',{name,size:snap.summary.atlas.size,
         maps:Object.keys(maps).map(k=>k+'.png'),...(snap.maps?{normal:'tangent +Y',orm:['constant 1','roughness','metalness']}:{})});
     }
+    let manifest:Obj|undefined;
+    if(a.handoff&&Object.values(reports).every(r=>r.ok)){
+      const models:Record<string,string>={};
+      for(const target of ['bettermodel','modelengine']){
+        const asset=files.find(f=>f.path===target+'/'+name+'.bbmodel');
+        if(!asset)throw Error('Handoff asset missing: '+target);
+        models[target]=asset.sha256;
+      }
+      const inventory=files.map(({path,sha256,bytes})=>({path,sha256,bytes}));
+      manifest={schema:1,source:'studio-pack',models,inventory,
+        generated:{elements:model.elements.length,bones:model.groups.length,clips:model.animations.length},
+        ...(a.playback?{sourcePreview:a.playback}:{}),serverVerified:false,runtimeVerified:false};
+      await file('handoff/'+name+'/manifest.json',manifest);
+    }
     const byHash=new Map<string,string>();
     for(const item of [...a.existing,...files]){
       const prior=byHash.get(item.sha256);
@@ -320,6 +347,6 @@ export function packTool(fetch:(key:string)=>Obj,tools:Map<string,ToolDefinition
     }
     const ok=Object.values(reports).every(r=>r.ok)&&!files.some(f=>f.status==='conflict');
     if(!ok)for(const f of files){delete f.content;delete f.copyFrom;}
-    return {ok,reports,files,runtimeVerified:false};
+    return {ok,reports,files,...(ok&&manifest?{manifest}:{}),runtimeVerified:false};
   },{annotations:{readOnlyHint:true}});
 }

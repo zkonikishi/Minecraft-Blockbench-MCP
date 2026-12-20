@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 · 多格式资源与离线交接
+
+studio_pack 的 handoff:true 生成与 mc_server_validate 兼容的双引擎 SHA-256 清单，并列出本次所有材质、特效与 GeckoLib 文件。可选 playback 输入为已转换模型 play-index.json 的 inventory、exclusions 摘要，原样保留来源统计，与当前工程数量分开。
+
+请替换 revision。把返回的 manifest 和两个 .bbmodel 的 JSON 按 bettermodel、modelengine 键传给 mc_server_validate 的 validate 动作。统计来自调用方，不证明外部文件身份。GeckoLib 为实验输出，不安装到游戏或服务器。
+
+[API](docs/V2.8.md)
+
 ## 2.7.0 · 动作事件与特效演出
 
 studio_pack 的 cues 将粒子、音效、相机标记绑定到动作和骨骼，按秒与 20 Hz 时间刻度导出时间线。校验片段长度、重复事件与不存在的骨骼；支持按种子生成确定性环、螺旋和爆发采样。
