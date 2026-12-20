@@ -63,7 +63,7 @@ async function connect(){
     const ws=new WebSocket(url);socket=ws;
     matchesActiveSettings=()=>setting('token')===token && setting('relay')===address &&
       (setting('advanced')===true)===advanced && setting('autoconnect')===auto;
-    ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
+    ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,blockbenchVersion:G.Blockbench?.version,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
     ws.onmessage=async event=>{
       if(ticket!==generation)return;
       let data:any;
@@ -123,11 +123,13 @@ G.Plugin.register(ID,{
   onload(){
     if(loaded)return;
     loaded=true;
+    const locale=String(G.settings?.language?.value ?? G.navigator?.language ?? 'en').toLowerCase().split(/[-_]/)[0];
+    const label=(en:string,zh:string,ja:string)=>locale==='zh'?zh:locale==='ja'?ja:en;
     for(const [key,options] of Object.entries({
-      relay:{value:'ws://127.0.0.1:39800/bridge',type:'text',name:'Minecraft MCP bridge URL',description:'Local relay address. Automatically reconnects when auto connect is enabled.'},
-      token:{value:'',type:'password',name:'Minecraft MCP token',description:'Use the same secret token as your local relay. Automatically connects when saved and auto connect is enabled.'},
-      advanced:{value:false,type:'toggle',name:'Minecraft MCP advanced tools',description:'Enable script execution and general UI/plugin operations. Refreshes the connection when auto connect is enabled.'},
-      autoconnect:{value:true,type:'toggle',name:'Minecraft MCP auto connect',description:'Connect to your configured loopback relay when the plugin loads.'},
+      relay:{value:'ws://127.0.0.1:39800/bridge',type:'text',name:label('Minecraft MCP bridge URL','Minecraft MCP 桥接地址','Minecraft MCP 接続先'),description:'Local relay address. Automatically reconnects when auto connect is enabled.'},
+      token:{value:'',type:'password',name:label('Minecraft MCP token','Minecraft MCP 令牌','Minecraft MCP トークン'),description:'Use the same secret token as your local relay. Automatically connects when saved and auto connect is enabled.'},
+      advanced:{value:false,type:'toggle',name:label('Minecraft MCP advanced tools','Minecraft MCP 高级工具','Minecraft MCP 高度なツール'),description:'Enable script execution and general UI/plugin operations. Refreshes the connection when auto connect is enabled.'},
+      autoconnect:{value:true,type:'toggle',name:label('Minecraft MCP auto connect','Minecraft MCP 自动连接','Minecraft MCP 自動接続'),description:'Connect to your configured loopback relay when the plugin loads.'},
     })) {
       const id=`${ID}_${key}`;
       if(!G.settings?.[id])new G.Setting(id,{category:'general',...options});
@@ -139,9 +141,9 @@ G.Plugin.register(ID,{
       G.BarItems?.[id]?.delete();
       const action=new G.Action(id,{name,icon:'smart_toy',click});disposables.push(action);G.MenuBar.addAction(action,'tools');
     };
-    add(`${ID}_connect`,'Connect Minecraft MCP',()=>{void connect();});
-    add(`${ID}_disconnect`,'Disconnect Minecraft MCP',()=>{disconnect();message('Minecraft MCP stopped');});
-    if(G.Dialog)add(ID+'_studio_log','Minecraft MCP · 制作记录',()=>{
+    add(`${ID}_connect`,label('Connect Minecraft MCP','连接 Minecraft MCP','Minecraft MCP に接続'),()=>{void connect();});
+    add(`${ID}_disconnect`,label('Disconnect Minecraft MCP','断开 Minecraft MCP','Minecraft MCP を切断'),()=>{disconnect();message('Minecraft MCP stopped');});
+    if(G.Dialog)add(ID+'_studio_log',label('Minecraft MCP · History','Minecraft MCP · 制作记录','Minecraft MCP · 制作履歴'),()=>{
       if(!runtime){message('请先连接 Minecraft MCP');return;}
       void runtime.call('mc_studio',{action:'history'}).then(result=>{
         const text=result.content.find(c=>c.type==='text');

@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "protocolVersion": 2,
   "apiVersion": "2",
-  "measuredAt": "2026-12-19T23:55:19.199Z",
+  "measuredAt": "2026-12-20T01:12:25.792Z",
   "tokenizer": "gpt-tokenizer 4.1.2 default o200k_base",
   "baseline": {
     "gitTag": "v1.58.0",
@@ -13,7 +13,7 @@
   },
   "method": {
     "sameTask": true,
-    "fixtures": "Fixed mock editor reply per tool; identical payload for legacy and v2 calls.",
+    "fixtures": "Historical baseline metrics from 2.0.0; v2 replays the same six mock editor replies.",
     "schemaBasis": "JSON encoding of the complete tools/list result ({tools:[...]}) before transport envelope.",
     "responseBasis": "JSON encoding of the complete MCP CallToolResult returned to the client (text content plus images if any).",
     "requestBasis": "JSON encoding of the tool call name and arguments sent by the client.",
@@ -23,14 +23,13 @@
   "toolCounts": {
     "baseline": 319,
     "v2": 57,
-    "actualLegacyList": 322,
     "actualV2List": 57,
     "reductionPercent": 82.13
   },
   "toolSchemaTokens": {
     "baseline": 86981,
-    "v2": 11055,
-    "reductionPercent": 87.29
+    "v2": 10889,
+    "reductionPercent": 87.48
   },
   "responseTokens": {
     "legacy": 367,
@@ -48,19 +47,19 @@
   },
   "completeTaskTokens": {
     "legacy": 87525,
-    "v2Direct": 11740,
-    "v2Pipeline": 11345,
-    "directReductionPercent": 86.59,
-    "pipelineReductionPercent": 87.04
+    "v2Direct": 11584,
+    "v2Pipeline": 11187,
+    "directReductionPercent": 86.76,
+    "pipelineReductionPercent": 87.22
   },
   "discovery": {
     "status": {
-      "regular": 294,
+      "regular": 307,
       "brief": 71
     },
     "actions": {
-      "regular": 471,
-      "brief": 147
+      "regular": 460,
+      "brief": 131
     },
     "describe": {
       "regular": 620,
@@ -102,7 +101,7 @@
     ],
     "v2Direct": [
       {
-        "requestTokens": 34,
+        "requestTokens": 39,
         "responseTokens": 57,
         "isError": false
       },
@@ -112,12 +111,12 @@
         "isError": false
       },
       {
-        "requestTokens": 33,
+        "requestTokens": 36,
         "responseTokens": 49,
         "isError": false
       },
       {
-        "requestTokens": 31,
+        "requestTokens": 33,
         "responseTokens": 39,
         "isError": false
       },
@@ -133,7 +132,7 @@
       }
     ],
     "v2Pipeline": {
-      "requestTokens": 230,
+      "requestTokens": 238,
       "responseTokens": 60
     }
   },

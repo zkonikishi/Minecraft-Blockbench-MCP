@@ -1,3 +1,4 @@
+import {inventory} from './task-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runtime,content} from './helpers.mjs';
@@ -73,12 +74,12 @@ test('design cache is bounded, revision-aware and isolates output mode',async()=
   for(const name of ['one','two','three','four'])await run({name},r);
   assert.equal((await run(args,r)).revision,full.revision);
 });
-test('compact design profile exposes a bounded subset of the editor inventory',async()=>{
-  const {profileForPath,buildProfile}=await import('../relay/tool-catalog.mjs');
+test('design action is discoverable without inlining its full schema',()=>{
   const all=runtime.createRuntime().list();
-  const p=buildProfile(all,profileForPath('/mcp/compact/design'));
-  assert(p.names.has('mc_design_creature'));assert(!p.names.has('mc_build_batch'));
-  assert(JSON.stringify(p.tools).length<JSON.stringify(all).length/20);
+  const results=inventory(all,'mc_design_creature');
+  assert(results.some(t=>t.id==='mc_design_creature'));
+  assert(!results.some(t=>t.id==='mc_build_batch'));
+  assert(JSON.stringify(results).length<JSON.stringify(all).length/20);
 });
 
 test('one-shot recipes generate audited, textured, animated copies with explicit engine selection',async()=>{

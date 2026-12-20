@@ -1,4 +1,5 @@
 // Two MCP clients, two trust boundaries. No server commands, file installation, or GUI automation.
+import {editorCall} from './editor-transport.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {editorTransport} from './editor-transport.mjs';
@@ -14,7 +15,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const client=()=>new Client({name:'blockbench-server-handoff',version:'1'});
 async function call(c,name,args={}){
-  const r=await c.callTool({name,arguments:args});
+  const r=name==='mc_export_engine_variants'?await editorCall(c,name,args):await c.callTool({name,arguments:args});
   if(r.isError||r.content[0]?.type!=='text')throw Error(name+' failed: '+String(r.content[0]?.text??'no text').slice(0,300));
   return r.content[0].text;
 }

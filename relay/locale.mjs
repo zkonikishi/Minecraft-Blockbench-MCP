@@ -1,0 +1,106 @@
+// Only display strings change; canonical identifiers and diagnostics stay stable.
+export function language(value) {
+  const code=String(value??'').toLowerCase().split(/[-_.]/)[0];
+  return ['zh','ja','en'].includes(code)?code:'en';
+}
+
+const labels = new Map(`status|Relay and editor status|リレーとエディターの状態
+tool_catalog|Find actions and provider schemas|操作と引数を検索
+workflow|Plan or run a sequence of operations|作業手順の計画と実行
+diagnose|Inspect editor health and model nodes|エディターとノードの診断
+project_create|Create a project|プロジェクトを作成
+project_open|Open or close a project|プロジェクトを開く・閉じる
+project_save|Save, undo or redo|保存・元に戻す・やり直し
+project_manage|Project metadata and collections|プロジェクトとコレクションの管理
+project_admin|Advanced plugin and UI operations|プラグインと高度な操作
+model_create|Create cubes, groups and meshes|キューブ・グループ・メッシュを作成
+model_edit|Edit or remove geometry|形状を編集・削除
+model_batch|Batch geometry operations|形状の一括操作
+model_query|Read the outline, elements and selection|階層・要素・選択を取得
+model_mesh|Edit mesh vertices and faces|メッシュの頂点・面を編集
+model_optimize|Optimize geometry and generate LOD|形状を最適化・LOD 作成
+model_measure|Measure geometry|モデルの計測
+model_plan|Plan a model|モデルを設計
+texture_create|Create and manage textures|テクスチャを作成・管理
+texture_apply|Assign textures|テクスチャを適用
+texture_paint|Paint or resize textures|テクスチャの描画・サイズ変更
+texture_query|Read textures, palettes and UV|テクスチャ・パレット・UV を取得
+uv_edit|Edit UV mapping|UV を編集
+uv_optimize|Pack UV islands|UV を配置
+bone_create|Create bones and rigs|ボーンとリグを作成
+bone_edit|Edit bones and hierarchy|ボーン階層を編集
+bone_bind|Set skin weights and IK|ウェイト・IK を設定
+bone_query|Inspect bones and rigging|ボーンとリグを検査
+rig_scaffold|Build a creature scaffold|生物の骨格を生成
+animation_create|Create clips and keyframes|アニメーション・キーフレーム作成
+animation_edit|Edit animation tracks and timing|アニメーションを編集
+animation_query|Read animations and easing|アニメーションを取得
+animation_preview|Preview animation|アニメーションをプレビュー
+animation_generate|Generate motion|モーションを生成
+animation_retarget|Transform keyframes|キーフレーム変換
+animation_optimize|Simplify animation curves|アニメーションを最適化
+animation_transition|Create a transition clip|遷移アニメーション作成
+material_pbr|Configure PBR materials|PBR マテリアルを設定
+material_assign|Assign material instances|マテリアルを適用
+display_edit|Edit display transforms|表示位置を編集
+effect_manage|Render modes and material sets|描画モードと材質
+import_model|Import model files|モデルをインポート
+import_asset|Import textures|テクスチャをインポート
+export_model|Export model variants|モデルを書き出す
+export_animation|Export animation|アニメーションを書き出す
+export_pack|Plan and export resource packs|リソースパック生成
+export_texture|Export PNG textures|テクスチャを書き出す
+ysm_inspect|Inspect YSM metadata|YSM の情報を確認
+ysm_convert|Convert YSM assets|YSM を変換
+ysm_preview|Preview YSM actions and effects|YSM をプレビュー
+validate_project|Check UV and engine compatibility|UV と互換性を検査
+review_model|Inspect model quality|モデルの品質検査
+review_animation|Review animation quality|アニメーションの品質検査
+review_visual|Capture views and compare references|画像を撮影・比較
+server_preflight|Check server integration offline|サーバー連携をオフライン検査
+server_package|Prepare engine handoff|引き渡しデータ作成
+server_validate|Validate handoff files|引き渡しファイル検査
+server_feedback|Interpret runtime feedback|実行結果を分析`.split('\n').map(line=>{
+  const [key,en,ja]=line.split('|'); return ['mc_'+key,{en,ja}];
+}));
+export function descriptionFor(name,zh,lang) {
+  return labels.get(name)?.[language(lang)] ?? zh;
+}
+export function toolSummary(name,zh,count,lang) {
+  const title=descriptionFor(name,zh,lang);
+  if(lang==='ja')return title+'（'+count+' 操作：mc_tool_catalog）';
+  if(lang==='zh')return title+'（'+count+' 项操作，见 mc_tool_catalog）';
+  return title+' ('+count+' actions; see mc_tool_catalog)';
+}
+
+const terms={
+  'mc_model_create.cube':'new cube add cube 新建方块 创建方块 添加方块 创建立方体 キューブを作成',
+  'mc_model_create.group':'new group 创建组 新建分组 グループを作成',
+  'mc_model_query.outline':'list cubes list groups 查看模型 大纲 层级 階層',
+  'mc_texture_create.create':'new texture 创建贴图 创建纹理 テクスチャを作成',
+  'mc_texture_apply.apply':'apply texture 应用贴图 贴材质 テクスチャを適用',
+  'mc_texture_query.list':'list textures 贴图列表 テクスチャ一覧',
+  'mc_animation_create.create':'create animation 新建动画 创建动画 アニメーション作成',
+  'mc_animation_preview.preview':'preview animation 动画预览 アニメーション再生',
+  'mc_export_model.export':'export model 导出模型 モデルを書き出す',
+  'mc_export_model.export_engine_variants':'dual export 双引擎导出 双格式导出 両形式',
+  'mc_validate_project.quality_pass':'quality check check uv 检查uv 质量检查 UVチェック',
+  'mc_validate_project.audit_model':'validate file 校验模型 检查模型 互換性検査',
+  'mc_uv_optimize.pack_box_uv':'pack uv 自动uv 排布uv UV配置',
+  'mc_review_visual.capture_views':'capture views screenshot 多视角 截图 撮影',
+};
+const keyword={批量建模:'build_batch',批建:'build_batch',局部修改:'build_batch',增量:'mc_context',变化:'mc_context',上下文:'mc_context',批检:'review_batch',摘要:'review_batch',精简:'quality_pass',冗余:'quality_pass',利用率:'quality_pass',穿模:'visual_motion_review',滑步:'visual_motion_review',滑动:'visual_motion_review',对比:'visual_compare',差分:'visual_compare',质检:'quality_pass',比例:'quality_pass',枢轴:'quality_pass',规划:'plan_model',倒角:'bevel_cubes',网格:'mesh',立方体:'cube',骨骼:'bone',动画:'animation',关键帧:'keyframe',贴图:'texture',纹理:'texture',截图:'capture screenshot',导出:'export',导入:'import'};
+export function searchRank(tool,action,providers,query) {
+  const key=tool+'.'+action;
+  if([action,key,...providers].includes(query))return 3;
+  if(terms[key]?.toLowerCase().includes(query))return 2;
+  if(Object.hasOwn(keyword,query) && keyword[query].split(" ").some(word=>[key,...providers].some(text=>text.includes(word))))return 2;
+  return [key,...providers].some(text=>text.includes(query.replaceAll(' ','_')))?1:0;
+}
+
+const japaneseCategories={status:'接続状態と診断',project:'プロジェクト管理',model:'モデリング',texture:'テクスチャと UV',
+  rig:'リグとウェイト',animation:'アニメーション',material:'材質と効果',io:'入出力',ysm:'YSM 変換',quality:'品質検査',server:'サーバー連携'};
+export function categoryLabel(cat,locale) {
+  const lang=language(locale);
+  return lang==='zh'?cat.label:lang==='ja'?japaneseCategories[cat.id]??cat.title:cat.title;
+}

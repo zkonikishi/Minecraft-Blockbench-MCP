@@ -9,7 +9,7 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import WebSocket from 'ws';
 import {startRelay} from '../relay/server.mjs';
-import {legacyLookup} from '../relay/api-v2.mjs';
+import {operation} from './editor-transport.mjs';
 import {root} from './bundle-options.mjs';
 
 if (!process.argv.includes('--confirm-isolated-desktop')) throw new Error('Pass --confirm-isolated-desktop for an isolated test profile');
@@ -56,13 +56,23 @@ try {
     if (!env.ok) throw Error(`${name}.${args.action}: ${JSON.stringify(env).slice(0, 800)}`);
     return env;
   };
-  const legacy = async (old, args, options = {}) => { const m = legacyLookup(old); if (!m) throw Error('Not mapped: ' + old); return await record(m.tool, {action: m.action, args, detail: options.detail ?? 'summary'}); };
+  const byId = async (old, args, options = {}) => { const m = operation(old); if (!m) throw Error('Not mapped: ' + old); return await record(m.tool, {action: m.action, args: m.provider ? {...args,provider:m.provider} : args, detail: options.detail ?? 'summary'}); };
   await record('mc_project_create', {action: 'create', args: {name: 'mcp_editor_export', target: 'both', texture_size: 16}});
-  await legacy('mc_scaffold_creature', {archetype: 'dragon', hitbox: true});
-  await legacy('mc_create_animation_set', {});
-  await legacy('craft_ensure_texture', {name: 'acceptance_skin', width: 128, height: 128, fill: '#358070'});
-  await legacy('craft_pack_box_uv', {mode: 'face', auto_resize: true});
-  const exported = await legacy('mc_export_engine_variants', {}, {detail: 'full'});
+  await byId('mc_scaffold_creature', {archetype: 'dragon', hitbox: true});
+  await byId('mc_create_animation_set', {});
+  // Real keyframe round-trip: slot counts alone would allow six empty clips.
+  const tracks = [
+    ['idle','head',[0,6,0]], ['walk','left_front_leg',[-20,20,-20]],
+    ['spawn','neck',[-30,8,0]], ['death','body',[0,20,60]],
+    ['attack','jaw',[0,35,0]], ['hurt','head',[0,-14,0]],
+  ];
+  for (const [animation,node,angles] of tracks) {
+    const keys=angles.map((angle,i)=>({time:i/2,channel:'rotation',value:[angle,0,0]}));
+    await byId('mc_transform_keyframes',{animation,node,replace:true,keys});
+  }
+  await byId('craft_ensure_texture', {name: 'acceptance_skin', width: 128, height: 128, fill: '#358070'});
+  await byId('craft_pack_box_uv', {mode: 'face', auto_resize: true});
+  const exported = await byId('mc_export_engine_variants', {}, {detail: 'full'});
   mkdirSync(out, {recursive: true});
   evidence.variants = [];
   for (const v of exported.data.variants) {
@@ -73,10 +83,13 @@ try {
         v.model.elements.some(el => Object.values(el.faces ?? {}).some(face =>
           face.uv?.some((n,i) => !Number.isFinite(n) || n<0 || n>(i%2 ? height : width)))))
       throw Error('Invalid UV extent in ' + v.target + ': '+ JSON.stringify([width,height,tex.uv_width,tex.uv_height]));
+    const frames=Object.fromEntries(v.model.animations.map(a=>[a.name,Object.values(a.animators??{}).flatMap(b=>b.keyframes??[]).length]));
+    if (v.report.findings?.some(f=>f.code==='ANIMATION_EMPTY') || tracks.some(([name])=>frames[name]!==3))
+      throw Error('Expected three real keys per clip: '+JSON.stringify(frames));
     const bytes = Buffer.from(JSON.stringify(v.model, null, 2));
     const filename = v.filename ?? (v.target + '.bbmodel');
     writeFileSync(resolve(out, filename), bytes);
-    evidence.variants.push({target: v.target, uvBoundsChecked:true, width,height, filename, bytes: bytes.length, elements: v.model.elements?.length ?? 0,
+    evidence.variants.push({target: v.target, uvBoundsChecked:true, frames, width,height, filename, bytes: bytes.length, elements: v.model.elements?.length ?? 0,
       animations: v.model.animations?.length ?? 0, textures: v.model.textures?.length ?? 0, sha256: (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex'),
       report: {ok: v.report.ok, counts: v.report.counts, findings: v.report.findings}});
   }
@@ -88,8 +101,8 @@ try {
     v.reopened = await evaluate('(async()=>{const path=' + JSON.stringify(file) +
       ';const files=await new Promise(resolve=>Blockbench.read([path],{readtype:"text"},resolve));const data=JSON.parse(files[0].content);' +
       'const old=Project.uuid; await Codecs.project.load(data,{path});' +
-      'return {newTab:Project.uuid!==old,elements:Project.elements.length,animations:Project.animations.length,textures:Project.textures.length}})()');
-    if (!v.reopened.newTab || !['elements','animations','textures'].every(key => v[key]>0 && v[key]===v.reopened[key]))
+      'return {newTab:Project.uuid!==old,elements:Project.elements.length,animations:Project.animations.length,textures:Project.textures.length,frames:Object.fromEntries(Project.animations.map(a=>[a.name,Object.values(a.animators).flatMap(b=>b.keyframes??[]).length]))}})()');
+    if (!v.reopened.newTab || tracks.some(([name])=>v.reopened.frames[name]!==v.frames[name]) || !['elements','animations','textures'].every(key => v[key]>0 && v[key]===v.reopened[key]))
       throw Error('Desktop readback did not match ' + v.target + ': '+ JSON.stringify(v.reopened));
   }
   evidence.ok = true;

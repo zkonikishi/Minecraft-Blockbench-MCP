@@ -1,7 +1,7 @@
+import {inventory} from './task-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runtime,modelFixture,content} from './helpers.mjs';
-import {buildProfile,catalogTool} from '../relay/tool-catalog.mjs';
 
 function fixture(t){
   const previous={Project:globalThis.Project,Codecs:globalThis.Codecs};
@@ -21,14 +21,11 @@ function fixture(t){
   };
   return {read,model,r,calls};
 }
-test('context is per runtime and reachable from compact without expanding check',async t=>{
-  const {read,r}=fixture(t),tools=[catalogTool,...r.list()];
-  assert(buildProfile(tools,'compact').names.has('mc_context'));
-  assert(buildProfile(tools,'project').names.has('mc_context'));
-  const context=buildProfile(tools,'context');
-  assert.equal(context.tools.length,6);assert(context.names.has('mc_visual_capture'));
-  assert(!context.names.has('mc_export_bbmodel'));
-  assert(!buildProfile(tools,'check').names.has('mc_context'));
+test('context is per runtime and reachable with read permission',async t=>{
+  const {read,r}=fixture(t),tools=[...r.list()];
+  const visible=inventory(tools,'',['read']).map(t=>t.id);
+  assert(visible.includes('mc_context'));assert(visible.includes('mc_visual_capture'));
+  assert(!visible.includes('mc_export_bbmodel'));
   const {revision}=await read();
   assert((await runtime.createRuntime().call('mc_context',{since:revision})).isError);
   globalThis.Project={uuid:'demo'};

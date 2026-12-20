@@ -1,7 +1,5 @@
-// Public v2 API: a small, stable, task-oriented surface over the existing
-// editor provider inventory. Legacy tools stay available through /mcp/legacy
-// and the v1 compact profiles; this module never removes their implementation.
-
+import {toolSummary} from './locale.mjs';
+// One canonical action table for discovery, validation and dispatch.
 export const API_VERSION = '2';
 export const DETAIL_LEVELS = ['minimal', 'summary', 'full', 'debug'];
 
@@ -19,313 +17,10 @@ export const V2_CATEGORIES = [
   {id: 'server', label: 'Server MCP 联动', title: 'Server MCP link', tools: ['mc_server_preflight', 'mc_server_package', 'mc_server_validate', 'mc_server_feedback']},
 ];
 
-// Each legacy provider tool is assigned to exactly one public tool. The
-// action name is derived mechanically (strip provider prefix, resolve
-// collisions with the unprefixed legacy name) unless UNIFIED overrides it.
-// This makes coverage auditable and lets the legacy -> v2 map be regenerated.
-const GROUPS = {
-  mc_status: {
-    description: '连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。',
-    legacy: ['mc_status', 'anim_get_status', 'mc_context', 'studio_get_project_info', 'studio_get_undo_stack'],
-  },
-  mc_tool_catalog: {
-    description: '按分类发现公开工具和动作，按需读取动作参数说明与新旧工具映射。',
-    legacy: ['mc_tool_catalog'],
-  },
-  mc_workflow: {
-    description: '制作流程、指南、Blockbench 能力和目标引擎能力资料（只读）。',
-    legacy: ['mc_get_workflow', 'anim_get_guide', 'craft_get_guide', 'mc_workflow_capabilities', 'mc_visual_capabilities',
-      'mc_engine_profile', 'mc_modelengine_features', 'mc_craftengine_profile', 'anim_list_formats', 'craft_list_formats',
-      'studio_list_export_formats', 'anim_list_plugins', 'studio_geckolib_get_format_info', 'studio_geckolib_list_easings',
-      'studio_list_molang_variables'],
-  },
-  mc_diagnose: {
-    description: '节点、动画、Blockbench 5.2 原生能力与工程健康诊断。',
-    legacy: ['mc_inspect_nodes', 'mc_blockbench_52', 'craft_health', 'mc_animation_diagnose'],
-  },
-
-  mc_project_create: {
-    description: '创建新工程；统一 create 入口，可通过 args.provider 选择 mc/anim/craft/studio 实现。',
-    legacy: ['mc_create_project', 'studio_create_project', 'craft_create_project', 'anim_new_project'],
-  },
-  mc_project_open: {
-    description: '打开或关闭工程；不会静默覆盖当前工程。',
-    legacy: ['anim_load_project', 'anim_close_project'],
-  },
-  mc_project_save: {
-    description: '保存工程、保存检查点以及撤销/重做。写文件动作需要 filesystem 权限。',
-    legacy: ['anim_save_project', 'craft_save_project', 'studio_save_checkpoint', 'studio_undo', 'studio_redo'],
-  },
-  mc_project_manage: {
-    description: '工程信息、元数据、集合、作用域目录和工程级配置。',
-    legacy: ['anim_set_project_meta', 'craft_set_project_meta', 'craft_get_project_summary', 'mc_collection',
-      'craft_propose_scoped_directory', 'studio_geckolib_set_project_settings', 'studio_variable_placeholders'],
-  },
-  mc_project_admin: {
-    description: '高级管理操作：脚本、UI 触发和插件管理；默认不向普通客户端开放。',
-    legacy: ['anim_execute_script', 'anim_install_plugin', 'anim_uninstall_plugin', 'studio_emulate_clicks', 'studio_fill_dialog',
-      'studio_trigger_action', 'studio_risky_eval'],
-  },
-
-  mc_model_create: {
-    description: '创建方块、网格、基础几何体、组、绑定盒和挂点；批量创建优先用 mc_model_batch。',
-    legacy: ['anim_add_cube', 'anim_add_cubes', 'anim_add_cylinder', 'anim_add_flare', 'anim_add_gear', 'anim_add_group', 'anim_add_groups',
-      'anim_add_hair', 'anim_add_hollow_volume', 'anim_add_mesh', 'anim_add_meshes', 'anim_add_pipe', 'anim_add_plane', 'anim_add_wing',
-      'anim_extrude_chain', 'anim_voxelize_matrix', 'mc_bounding_box', 'mc_convert_hitbox', 'mc_control_node', 'studio_add_group',
-      'studio_create_cylinder', 'studio_create_mesh_face', 'studio_create_polyhedron', 'studio_create_sphere', 'studio_place_cube',
-      'studio_place_mesh'],
-  },
-  mc_model_edit: {
-    description: '修改或删除已有几何对象，移动、旋转、缩放、重命名、镜像和翻转。',
-    legacy: ['anim_delete_element', 'anim_edit_element', 'anim_mirror_element', 'craft_transform_elements', 'craft_update_elements',
-      'studio_flip_in_place', 'studio_modify_cube', 'studio_remove_element', 'studio_rename_element'],
-  },
-  mc_model_batch: {
-    description: '批量生成、复制、几何补丁和事务建模；mc_build_batch 默认只预检，commit:true 才写入。',
-    legacy: ['anim_generate_array', 'mc_build_batch', 'craft_apply_geometry_batch', 'craft_array_cubes', 'craft_duplicate_hierarchy',
-      'craft_mirror_elements', 'craft_radial_array_cubes', 'studio_duplicate_element'],
-  },
-  mc_model_query: {
-    description: '查询元素、轮廓、选择和筛选结果（只读）。',
-    legacy: ['anim_get_element', 'anim_list_outliner', 'craft_get_elements', 'studio_find_elements_by_criteria', 'studio_get_selection',
-      'studio_list_outline'],
-  },
-  mc_model_mesh: {
-    description: '网格专用操作：挤出、细分、切割、环切、合并顶点和面选择。',
-    legacy: ['studio_delete_mesh_elements', 'studio_extrude_mesh', 'studio_knife_tool', 'studio_loop_cut_mesh', 'studio_merge_mesh_vertices',
-      'studio_move_mesh_vertices', 'studio_select_all_of_type', 'studio_select_mesh_elements', 'studio_subdivide_mesh'],
-  },
-  mc_model_optimize: {
-    description: '可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。',
-    legacy: ['anim_audit_complexity', 'anim_bevel_cubes', 'anim_fix_z_fighting'],
-    internal: ['lod'],
-  },
-  mc_model_measure: {
-    description: '测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。',
-    legacy: ['anim_measure_model', 'craft_measure_model'],
-  },
-  mc_model_plan: {
-    description: '根据目标生成立体模型规划（只读指南性质）。',
-    legacy: ['anim_plan_model'],
-  },
-
-  mc_texture_create: {
-    description: '创建、调整参数、删除和生成调色板/贴图；导入素材见 mc_import_asset。',
-    legacy: ['anim_create_texture', 'anim_create_textures', 'anim_create_vfx_texture', 'anim_make_palette', 'craft_ensure_texture',
-      'studio_create_texture', 'studio_delete_texture', 'mc_texture_workflow'],
-  },
-  mc_texture_apply: {
-    description: '把已有纹理应用到元素/面，或激活纹理。',
-    legacy: ['anim_apply_texture', 'craft_assign_texture', 'studio_apply_texture', 'studio_activate_texture'],
-  },
-  mc_texture_paint: {
-    description: '像素、形状、填充、渐变、画笔、图层和选区等绘制操作。',
-    legacy: ['anim_detail_cubes', 'anim_paint_face', 'anim_paint_faces', 'anim_paint_texture', 'anim_resize_texture', 'craft_copy_face_pixels',
-      'craft_edit_texture_pixels', 'craft_flood_fill_texture', 'craft_paint_face_feature', 'craft_paint_face_features', 'craft_paint_face_grid',
-      'craft_paint_pixel_batch', 'craft_replace_texture_color', 'craft_resize_texture', 'craft_shade_model_base', 'studio_color_picker_tool',
-      'studio_copy_brush_tool', 'studio_create_brush_preset', 'studio_draw_shape_tool', 'studio_eraser_tool', 'studio_gradient_tool',
-      'studio_load_brush_preset', 'studio_paint_fill_tool', 'studio_paint_settings', 'studio_paint_with_brush', 'studio_texture_layer_management',
-      'studio_texture_selection'],
-  },
-  mc_texture_query: {
-    description: '查询纹理、像素区域、调色板、UV 布局和修订版本（只读）。',
-    legacy: ['anim_list_textures', 'anim_get_texture', 'anim_get_palette', 'craft_analyze_texture_palette', 'craft_get_face_grid',
-      'craft_get_texture', 'craft_get_texture_region', 'craft_get_texture_revision', 'craft_get_uv_layout', 'craft_get_uv_map',
-      'craft_list_textures', 'studio_get_texture', 'studio_list_textures'],
-  },
-  mc_uv_edit: {
-    description: '设置或变换面/网格 UV。',
-    legacy: ['anim_set_cube_uv', 'craft_set_face_uv', 'craft_transform_texture_region', 'craft_transform_uv_islands', 'studio_rotate_mesh_uv',
-      'studio_set_mesh_uv'],
-  },
-  mc_uv_optimize: {
-    description: '自动排布、打包和修复 UV，减少重叠与浪费。',
-    legacy: ['anim_pack_uv', 'craft_auto_uv_cubes', 'craft_pack_box_uv', 'studio_auto_uv_mesh'],
-  },
-
-  mc_bone_create: {
-    description: '创建骨骼、骨架、肢体和骨架绑定。',
-    legacy: ['anim_create_rig', 'craft_create_limb', 'studio_add_armature', 'studio_add_armature_bone', 'studio_bone_rigging'],
-  },
-  mc_bone_edit: {
-    description: '修改、重命名、重挂父级、删除骨骼和设置骨骼行为标签。',
-    legacy: ['mc_reparent_bone', 'mc_set_bone_behavior', 'studio_remove_armature', 'studio_remove_armature_bone', 'studio_select_armature_bones',
-      'studio_update_armature', 'studio_update_armature_bone', 'studio_update_armature_bones_batch'],
-  },
-  mc_bone_bind: {
-    description: '顶点权重、蒙皮、IK 控制器等骨骼绑定操作。',
-    legacy: ['studio_clear_vertex_weights', 'studio_set_ik_controller', 'studio_set_vertex_weight', 'studio_set_vertex_weights_batch'],
-  },
-  mc_bone_query: {
-    description: '查询骨架、骨骼、权重、左右侧和绑定质量（只读）。',
-    legacy: ['anim_check_rig', 'anim_check_sides', 'anim_get_orientation', 'anim_get_rig', 'anim_which_side', 'studio_get_armature',
-      'studio_get_armature_bone', 'studio_get_vertex_weights', 'studio_list_armature_bones', 'studio_list_armatures'],
-  },
-  mc_rig_scaffold: {
-    description: '高层角色设计/搭骨架：mc_studio、模板生物、自定义骨架和比例生成。',
-    legacy: ['craft_scaffold_biped', 'mc_design_creature', 'mc_make_creature', 'mc_scaffold_creature', 'mc_studio', 'mc_studio_edit',
-      'mc_studio_pack', 'mc_studio_reference'],
-  },
-
-  mc_animation_create: {
-    description: '创建动画片段和关键帧，支持批量关键帧与脚本化关键帧。',
-    legacy: ['anim_add_keyframe', 'anim_add_keyframes', 'anim_create_animation', 'craft_upsert_animation', 'mc_create_animation_set',
-      'mc_script_keyframes', 'studio_create_animation', 'studio_manage_keyframes'],
-  },
-  mc_animation_edit: {
-    description: '编辑已有动画关键帧、时间轴、曲线/缓动、复制粘贴和删除。',
-    legacy: ['anim_remove_animation', 'craft_delete_animation', 'studio_animation_copy_paste', 'studio_animation_graph_editor',
-      'studio_animation_timeline', 'studio_batch_keyframe_operations', 'studio_geckolib_reverse_keyframe_easing',
-      'studio_geckolib_set_keyframe_easing'],
-  },
-  mc_animation_query: {
-    description: '查询动画列表、关键帧、缓动、Molang 变量和动画代码（只读）。',
-    legacy: ['anim_list_animations', 'craft_list_animations', 'studio_geckolib_get_keyframe_easing'],
-  },
-  mc_animation_preview: {
-    description: '预览/采样动画姿势，返回受控数量的视图或数值结果。',
-    legacy: ['anim_preview_animation', 'mc_preview_animation', 'mc_visual_animation'],
-  },
-  mc_animation_generate: {
-    description: '自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。',
-    legacy: ['anim_animate_mechanism', 'anim_generate_animation', 'mc_animation_chain'],
-  },
-  mc_animation_retarget: {
-    description: '关键帧整体平移/缩放/镜像和骨骼动画复制到另一侧。',
-    legacy: ['mc_mirror_animating', 'mc_mirror_animation', 'mc_transform_keyframes', 'craft_transform_animation_keys'],
-  },
-  mc_animation_optimize: {
-    description: '关键帧压缩、循环平滑和运动范围检查（新增内部能力，输出为诊断/可审阅结果）。',
-    legacy: [],
-    internal: ['optimize'],
-  },
-  mc_animation_transition: {
-    description: '自动生成或检查片段间过渡，支持循环衔接和次级运动参数。',
-    legacy: [],
-    internal: ['transition'],
-  },
-
-  mc_material_pbr: {
-    description: 'PBR 材质、通道、纹理组和材质配置管理。',
-    legacy: ['studio_configure_material', 'studio_create_pbr_material', 'studio_get_material_info', 'studio_list_materials',
-      'studio_save_material_config', 'studio_add_texture_group', 'studio_assign_texture_channel'],
-  },
-  mc_material_assign: {
-    description: '材质实例分配、清理和查询。',
-    legacy: ['studio_bulk_set_material_instances', 'studio_clear_material_instances', 'studio_filter_by_material',
-      'studio_get_face_material_instances', 'studio_list_material_instances', 'studio_set_face_material_instance'],
-  },
-  mc_display_edit: {
-    description: 'Java 展示设置、显示模式和渲染模式。',
-    legacy: ['studio_enter_display_mode', 'studio_get_display_transform', 'studio_set_display_transform'],
-  },
-  mc_effect_manage: {
-    description: '发光/叠加等渲染模式以及材质通道集合的创建与审计。',
-    legacy: ['anim_set_texture_render_mode', 'craft_ensure_material_set', 'craft_audit_material_set'],
-  },
-
-  mc_import_model: {
-    description: '导入 BBMODEL、OptiFine CEM 或 Bedrock geo JSON 为新工程/新内容。',
-    legacy: ['mc_import_bbmodel', 'mc_import_cem', 'studio_from_geo_json'],
-  },
-  mc_import_asset: {
-    description: '导入贴图或材质纹理集到当前工程；不会执行外部路径。',
-    legacy: ['anim_import_texture', 'craft_import_texture_png', 'studio_import_texture_set'],
-  },
-  mc_export_model: {
-    description: '导出 BBMODEL、引擎变体、集合、GeckoLib 模型和工程原生格式。',
-    legacy: ['anim_export_model', 'anim_export_project', 'craft_export_model', 'studio_export_model', 'mc_export_bbmodel',
-      'mc_export_collection', 'mc_export_engine_variants', 'studio_geckolib_export_model', 'studio_geckolib_export_display'],
-  },
-  mc_export_animation: {
-    description: '导出 GeckoLib 动画并编译动画代码。',
-    legacy: ['studio_geckolib_export_animations', 'mc_animation_codec'],
-  },
-  mc_export_pack: {
-    description: 'CraftEngine 资源包、打包计划和引擎导出准备。',
-    legacy: ['mc_craftengine_export', 'mc_craftengine_pack_plan', 'mc_prepare_variants'],
-  },
-  mc_export_texture: {
-    description: '导出原始分辨率纹理 PNG。',
-    legacy: ['craft_export_texture_png'],
-  },
-
-  mc_ysm_inspect: {
-    description: '离线识别 YSM 容器/格式，不启动游戏、不修改编辑器。',
-    legacy: ['mc_ysm_inspect'],
-  },
-  mc_ysm_convert: {
-    description: '一键恢复 YSM 为 BBMODEL、导出/批量转换并返回显式损失报告；不宣称无损。',
-    legacy: ['mc_ysm_recover', 'mc_ysm_export'],
-  },
-  mc_ysm_preview: {
-    description: '离线检查 YSM 控制器、动作、特效与时序采样，不执行来源脚本。',
-    legacy: ['mc_ysm_director', 'mc_ysm_fx'],
-  },
-
-  mc_validate_project: {
-    description: '整模质检、兼容性审计、双引擎预检和 GeckoLib 校验；默认不返回整份模型。',
-    legacy: ['mc_quality_pass', 'mc_review_batch', 'mc_audit_model', 'studio_geckolib_validate_model'],
-  },
-  mc_review_model: {
-    description: '检查模型重叠、对称性、阶梯感、UV/贴图质量等（只读）。',
-    legacy: ['anim_check_model', 'anim_inspect_model', 'craft_audit_symmetry', 'craft_audit_texture_quality', 'craft_check_model'],
-  },
-  mc_review_animation: {
-    description: '检查关键帧、循环接缝、脚底接触/滑步、运动范围和穿模（只读）。',
-    legacy: ['anim_analyze_animation', 'craft_inspect_animation', 'mc_visual_motion_review'],
-  },
-  mc_review_visual: {
-    description: '截图、多视角对比、参考图与轮廓检查（只读；图片作为资源返回）。',
-    legacy: ['anim_clear_references', 'anim_compare_reference', 'anim_get_reference', 'anim_list_references', 'anim_load_reference',
-      'anim_zoom_reference', 'anim_screenshot', 'anim_screenshot_views', 'anim_set_camera_angle', 'craft_analyze_view_silhouette',
-      'craft_capture_views', 'mc_visual_capture', 'mc_visual_compare', 'mc_visual_detail', 'mc_visual_texture', 'studio_capture_app_screenshot',
-      'studio_capture_screenshot', 'studio_create_offscreen_view', 'studio_delete_offscreen_view', 'studio_list_views',
-      'studio_resize_offscreen_view', 'studio_set_camera_angle'],
-  },
-
-  mc_server_preflight: {
-    description: '离线 Server MCP 预检；仅在操作者配置 BLOCKBENCH_SERVER_MCP_ROOT 后注册。',
-    legacy: ['mc_server_preflight'],
-  },
-  mc_server_package: {
-    description: '从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。',
-    legacy: [],
-  },
-  mc_server_validate: {
-    description: '校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。',
-    legacy: [],
-  },
-  mc_server_feedback: {
-    description: '解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。',
-    legacy: [],
-  },
-};
-
-// Duplicate provider entry points that should share one action name. `targets`
-// are tried in order; args.provider can explicitly select a provider prefix.
-const UNIFIED = {
-  'mc_project_create.create': ['mc_create_project', 'anim_new_project', 'craft_create_project', 'studio_create_project'],
-  'mc_project_save.save': ['anim_save_project', 'craft_save_project'],
-  'mc_project_manage.set_project_meta': ['anim_set_project_meta', 'craft_set_project_meta'],
-};
-
-const SOURCE_PREFIXES = ['anim_', 'craft_', 'studio_', 'mc_'];
-const stripPrefix = name => {
-  for (const prefix of SOURCE_PREFIXES) if (name.startsWith(prefix)) return name.slice(prefix.length);
-  return name;
-};
-
-const TOOL_BY_NAME = new Map();
-const LEGACY_TO_V2 = new Map();
-const V2_TO_LEGACY = new Map();
-const unifiedLegacy = new Set(Object.values(UNIFIED).flat());
-const duplicateLegacy = [];
-// Built-in relay actions are available even when no editor is connected.
 const BUILTIN = {
   'mc_status': {status: '状态诊断（连接、版本、协议、编辑器和权限）'},
   'mc_workflow': {pipeline: '一次调用顺序编排多个 v2 工具步骤（每步独立鉴权；仅编排，不是跨工具事务）。'},
-  'mc_tool_catalog': {list: '列出公开工具', actions: '列出某工具的动作', describe: '读取工具或动作的参数说明', legacy: '查询新旧工具映射', coverage: '覆盖统计'},
+  'mc_tool_catalog': {list: '列出公开工具', actions: '列出某工具的动作', describe: '读取工具或动作的参数说明', coverage: '覆盖统计'},
   'mc_server_package': {package: '从当前编辑器导出生成交接 manifest/SHA-256（不写文件，不连接服务器）。'},
   'mc_server_validate': {validate: '校验交接 manifest 与模型哈希/JSON（纯离线）。'},
   'mc_server_feedback': {feedback: '解析隔离观察/错误并给出修复建议（不连接服务器）。'},
@@ -336,89 +31,449 @@ const BUILTIN_PERMISSIONS = {
 };
 const builtinPermission = (tool, action) => BUILTIN_PERMISSIONS[`${tool}.${action}`] ?? ['read'];
 
-for (const category of V2_CATEGORIES) {
-  for (const tool of category.tools) {
-    const spec = GROUPS[tool];
-    if (!spec) continue;
-    const entry = {name: tool, description: spec.description, actions: new Map(), legacy: new Set()};
-    TOOL_BY_NAME.set(tool, entry);
-    const legacyNames = (spec.legacy ?? []).filter(name => {
-      if (LEGACY_TO_V2.has(name) && !unifiedLegacy.has(name)) { duplicateLegacy.push(name); return false; }
-      return true;
-    });
-    // Pre-compute collisions: if two provider tools in one group reduce to the
-    // same verb, both keep their provider-qualified legacy name as the action.
-    const stripped = legacyNames.map(stripPrefix);
-    const counts = new Map();
-    for (const name of stripped) counts.set(name, (counts.get(name) ?? 0) + 1);
-    for (let i = 0; i < legacyNames.length; i++) {
-      const legacy = legacyNames[i];
-      entry.legacy.add(legacy);
-      if (unifiedLegacy.has(legacy)) continue;
-      let action = counts.get(stripped[i]) > 1 ? legacy : stripped[i];
-      if (tool === 'mc_tool_catalog' && legacy === 'mc_tool_catalog') action = 'list';
-      if (entry.actions.has(action)) throw new Error(`Action collision in ${tool}: ${action}`);
-      entry.actions.set(action, {name: action, targets: [legacy]});
-      LEGACY_TO_V2.set(legacy, {tool, action});
+// Strings are private editor operations. Multiple adapters share one public action.
+export const INTERNAL_TARGETS = {optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod'};
+const TASKS = {
+  mc_status: {description: '连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。', routes: {
+    status: [],
+    editor: 'mc_status',
+    get_status: 'anim_get_status',
+    context: 'mc_context',
+    get_project_info: 'studio_get_project_info',
+    get_undo_stack: 'studio_get_undo_stack',
+  }},
+  mc_tool_catalog: {description: '按分类发现公开工具和动作，按需读取动作参数说明。', routes: {
+    list: [],
+    actions: [],
+    describe: [],
+    coverage: [],
+  }},
+  mc_workflow: {description: '制作流程、指南、Blockbench 能力和目标引擎能力资料（只读）。', routes: {
+    get_workflow: 'mc_get_workflow',
+    workflow_capabilities: 'mc_workflow_capabilities',
+    visual_capabilities: 'mc_visual_capabilities',
+    engine_profile: 'mc_engine_profile',
+    modelengine_features: 'mc_modelengine_features',
+    craftengine_profile: 'mc_craftengine_profile',
+    list_export_formats: 'studio_list_export_formats',
+    list_plugins: 'anim_list_plugins',
+    geckolib_get_format_info: 'studio_geckolib_get_format_info',
+    geckolib_list_easings: 'studio_geckolib_list_easings',
+    list_molang_variables: 'studio_list_molang_variables',
+    pipeline: [],
+    guide: ['anim_get_guide', 'craft_get_guide'],
+    formats: ['anim_list_formats', 'craft_list_formats'],
+  }},
+  mc_diagnose: {description: '节点、动画、Blockbench 5.2 原生能力与工程健康诊断。', routes: {
+    inspect_nodes: 'mc_inspect_nodes',
+    blockbench_52: 'mc_blockbench_52',
+    health: 'craft_health',
+    animation_diagnose: 'mc_animation_diagnose',
+  }},
+  mc_project_create: {description: '创建新工程；统一 create 入口，可通过 args.provider 选择 mc/anim/craft/studio 实现。', routes: {
+    create: ['mc_create_project', 'anim_new_project', 'craft_create_project', 'studio_create_project'],
+  }},
+  mc_project_open: {description: '打开或关闭工程；不会静默覆盖当前工程。', routes: {
+    load_project: 'anim_load_project',
+    close_project: 'anim_close_project',
+  }},
+  mc_project_save: {description: '保存工程、保存检查点以及撤销/重做。写文件动作需要 filesystem 权限。', routes: {
+    save_checkpoint: 'studio_save_checkpoint',
+    undo: 'studio_undo',
+    redo: 'studio_redo',
+    save: ['anim_save_project', 'craft_save_project'],
+  }},
+  mc_project_manage: {description: '工程信息、元数据、集合、作用域目录和工程级配置。', routes: {
+    get_project_summary: 'craft_get_project_summary',
+    collection: 'mc_collection',
+    propose_scoped_directory: 'craft_propose_scoped_directory',
+    geckolib_set_project_settings: 'studio_geckolib_set_project_settings',
+    variable_placeholders: 'studio_variable_placeholders',
+    set_project_meta: ['anim_set_project_meta', 'craft_set_project_meta'],
+  }},
+  mc_project_admin: {description: '高级管理操作：脚本、UI 触发和插件管理；默认不向普通客户端开放。', routes: {
+    execute_script: 'anim_execute_script',
+    install_plugin: 'anim_install_plugin',
+    uninstall_plugin: 'anim_uninstall_plugin',
+    emulate_clicks: 'studio_emulate_clicks',
+    fill_dialog: 'studio_fill_dialog',
+    trigger_action: 'studio_trigger_action',
+    risky_eval: 'studio_risky_eval',
+  }},
+  mc_model_create: {description: '创建方块、网格、基础几何体、组、绑定盒和挂点；批量创建优先用 mc_model_batch。', routes: {
+    add_cubes: 'anim_add_cubes',
+    add_flare: 'anim_add_flare',
+    add_gear: 'anim_add_gear',
+    add_groups: 'anim_add_groups',
+    add_hair: 'anim_add_hair',
+    add_hollow_volume: 'anim_add_hollow_volume',
+    add_meshes: 'anim_add_meshes',
+    add_pipe: 'anim_add_pipe',
+    add_plane: 'anim_add_plane',
+    add_wing: 'anim_add_wing',
+    extrude_chain: 'anim_extrude_chain',
+    voxelize_matrix: 'anim_voxelize_matrix',
+    bounding_box: 'mc_bounding_box',
+    convert_hitbox: 'mc_convert_hitbox',
+    control_node: 'mc_control_node',
+    create_mesh_face: 'studio_create_mesh_face',
+    create_polyhedron: 'studio_create_polyhedron',
+    create_sphere: 'studio_create_sphere',
+    cube: ['studio_place_cube', 'anim_add_cube'],
+    group: ['studio_add_group', 'anim_add_group'],
+    mesh: ['studio_place_mesh', 'anim_add_mesh'],
+    cylinder: ['studio_create_cylinder', 'anim_add_cylinder'],
+  }},
+  mc_model_edit: {description: '修改或删除已有几何对象，移动、旋转、缩放、重命名、镜像和翻转。', routes: {
+    edit_element: 'anim_edit_element',
+    mirror_element: 'anim_mirror_element',
+    transform_elements: 'craft_transform_elements',
+    update_elements: 'craft_update_elements',
+    flip_in_place: 'studio_flip_in_place',
+    modify_cube: 'studio_modify_cube',
+    rename_element: 'studio_rename_element',
+    remove: ['studio_remove_element', 'anim_delete_element'],
+  }},
+  mc_model_batch: {description: '批量生成、复制、几何补丁和事务建模；mc_build_batch 默认只预检，commit:true 才写入。', routes: {
+    generate_array: 'anim_generate_array',
+    build_batch: 'mc_build_batch',
+    apply_geometry_batch: 'craft_apply_geometry_batch',
+    array_cubes: 'craft_array_cubes',
+    duplicate_hierarchy: 'craft_duplicate_hierarchy',
+    mirror_elements: 'craft_mirror_elements',
+    radial_array_cubes: 'craft_radial_array_cubes',
+    duplicate_element: 'studio_duplicate_element',
+  }},
+  mc_model_query: {description: '查询元素、轮廓、选择和筛选结果（只读）。', routes: {
+    get_element: 'anim_get_element',
+    get_elements: 'craft_get_elements',
+    find_elements_by_criteria: 'studio_find_elements_by_criteria',
+    get_selection: 'studio_get_selection',
+    outline: ['studio_list_outline', 'anim_list_outliner'],
+  }},
+  mc_model_mesh: {description: '网格专用操作：挤出、细分、切割、环切、合并顶点和面选择。', routes: {
+    delete_mesh_elements: 'studio_delete_mesh_elements',
+    extrude_mesh: 'studio_extrude_mesh',
+    knife_tool: 'studio_knife_tool',
+    loop_cut_mesh: 'studio_loop_cut_mesh',
+    merge_mesh_vertices: 'studio_merge_mesh_vertices',
+    move_mesh_vertices: 'studio_move_mesh_vertices',
+    select_all_of_type: 'studio_select_all_of_type',
+    select_mesh_elements: 'studio_select_mesh_elements',
+    subdivide_mesh: 'studio_subdivide_mesh',
+  }},
+  mc_model_optimize: {description: '可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。', routes: {
+    audit_complexity: 'anim_audit_complexity',
+    bevel_cubes: 'anim_bevel_cubes',
+    fix_z_fighting: 'anim_fix_z_fighting',
+    lod: {'internal': 'lod'},
+  }},
+  mc_model_measure: {description: '测量模型或子树包围盒、尺寸、中心、数量和比例（只读）。', routes: {
+    measure: ['craft_measure_model', 'anim_measure_model'],
+  }},
+  mc_model_plan: {description: '根据目标生成立体模型规划（只读指南性质）。', routes: {
+    plan_model: 'anim_plan_model',
+  }},
+  mc_texture_create: {description: '创建、调整参数、删除和生成调色板/贴图；导入素材见 mc_import_asset。', routes: {
+    create_textures: 'anim_create_textures',
+    create_vfx_texture: 'anim_create_vfx_texture',
+    make_palette: 'anim_make_palette',
+    ensure_texture: 'craft_ensure_texture',
+    delete_texture: 'studio_delete_texture',
+    texture_workflow: 'mc_texture_workflow',
+    create: ['studio_create_texture', 'anim_create_texture'],
+  }},
+  mc_texture_apply: {description: '把已有纹理应用到元素/面，或激活纹理。', routes: {
+    activate_texture: 'studio_activate_texture',
+    apply: ['studio_apply_texture', 'anim_apply_texture', 'craft_assign_texture'],
+  }},
+  mc_texture_paint: {description: '像素、形状、填充、渐变、画笔、图层和选区等绘制操作。', routes: {
+    detail_cubes: 'anim_detail_cubes',
+    paint_face: 'anim_paint_face',
+    paint_faces: 'anim_paint_faces',
+    paint_texture: 'anim_paint_texture',
+    copy_face_pixels: 'craft_copy_face_pixels',
+    edit_texture_pixels: 'craft_edit_texture_pixels',
+    flood_fill_texture: 'craft_flood_fill_texture',
+    paint_face_feature: 'craft_paint_face_feature',
+    paint_face_features: 'craft_paint_face_features',
+    paint_face_grid: 'craft_paint_face_grid',
+    paint_pixel_batch: 'craft_paint_pixel_batch',
+    replace_texture_color: 'craft_replace_texture_color',
+    shade_model_base: 'craft_shade_model_base',
+    color_picker_tool: 'studio_color_picker_tool',
+    copy_brush_tool: 'studio_copy_brush_tool',
+    create_brush_preset: 'studio_create_brush_preset',
+    draw_shape_tool: 'studio_draw_shape_tool',
+    eraser_tool: 'studio_eraser_tool',
+    gradient_tool: 'studio_gradient_tool',
+    load_brush_preset: 'studio_load_brush_preset',
+    paint_fill_tool: 'studio_paint_fill_tool',
+    paint_settings: 'studio_paint_settings',
+    paint_with_brush: 'studio_paint_with_brush',
+    texture_layer_management: 'studio_texture_layer_management',
+    texture_selection: 'studio_texture_selection',
+    resize: ['craft_resize_texture', 'anim_resize_texture'],
+  }},
+  mc_texture_query: {description: '查询纹理、像素区域、调色板、UV 布局和修订版本（只读）。', routes: {
+    get_palette: 'anim_get_palette',
+    analyze_texture_palette: 'craft_analyze_texture_palette',
+    get_face_grid: 'craft_get_face_grid',
+    get_texture_region: 'craft_get_texture_region',
+    get_texture_revision: 'craft_get_texture_revision',
+    get_uv_layout: 'craft_get_uv_layout',
+    get_uv_map: 'craft_get_uv_map',
+    list: ['studio_list_textures', 'craft_list_textures', 'anim_list_textures'],
+    get: ['studio_get_texture', 'craft_get_texture', 'anim_get_texture'],
+  }},
+  mc_uv_edit: {description: '设置或变换面/网格 UV。', routes: {
+    set_cube_uv: 'anim_set_cube_uv',
+    set_face_uv: 'craft_set_face_uv',
+    transform_texture_region: 'craft_transform_texture_region',
+    transform_uv_islands: 'craft_transform_uv_islands',
+    rotate_mesh_uv: 'studio_rotate_mesh_uv',
+    set_mesh_uv: 'studio_set_mesh_uv',
+  }},
+  mc_uv_optimize: {description: '自动排布、打包和修复 UV，减少重叠与浪费。', routes: {
+    pack_uv: 'anim_pack_uv',
+    auto_uv_cubes: 'craft_auto_uv_cubes',
+    pack_box_uv: 'craft_pack_box_uv',
+    auto_uv_mesh: 'studio_auto_uv_mesh',
+  }},
+  mc_bone_create: {description: '创建骨骼、骨架、肢体和骨架绑定。', routes: {
+    create_rig: 'anim_create_rig',
+    create_limb: 'craft_create_limb',
+    add_armature: 'studio_add_armature',
+    add_armature_bone: 'studio_add_armature_bone',
+    bone_rigging: 'studio_bone_rigging',
+  }},
+  mc_bone_edit: {description: '修改、重命名、重挂父级、删除骨骼和设置骨骼行为标签。', routes: {
+    reparent_bone: 'mc_reparent_bone',
+    set_bone_behavior: 'mc_set_bone_behavior',
+    remove_armature: 'studio_remove_armature',
+    remove_armature_bone: 'studio_remove_armature_bone',
+    select_armature_bones: 'studio_select_armature_bones',
+    update_armature: 'studio_update_armature',
+    update_armature_bone: 'studio_update_armature_bone',
+    update_armature_bones_batch: 'studio_update_armature_bones_batch',
+  }},
+  mc_bone_bind: {description: '顶点权重、蒙皮、IK 控制器等骨骼绑定操作。', routes: {
+    clear_vertex_weights: 'studio_clear_vertex_weights',
+    set_ik_controller: 'studio_set_ik_controller',
+    set_vertex_weight: 'studio_set_vertex_weight',
+    set_vertex_weights_batch: 'studio_set_vertex_weights_batch',
+  }},
+  mc_bone_query: {description: '查询骨架、骨骼、权重、左右侧和绑定质量（只读）。', routes: {
+    check_rig: 'anim_check_rig',
+    check_sides: 'anim_check_sides',
+    get_orientation: 'anim_get_orientation',
+    get_rig: 'anim_get_rig',
+    which_side: 'anim_which_side',
+    get_armature: 'studio_get_armature',
+    get_armature_bone: 'studio_get_armature_bone',
+    get_vertex_weights: 'studio_get_vertex_weights',
+    list_armature_bones: 'studio_list_armature_bones',
+    list_armatures: 'studio_list_armatures',
+  }},
+  mc_rig_scaffold: {description: '高层角色设计/搭骨架：mc_studio、模板生物、自定义骨架和比例生成。', routes: {
+    scaffold_biped: 'craft_scaffold_biped',
+    design_creature: 'mc_design_creature',
+    make_creature: 'mc_make_creature',
+    scaffold_creature: 'mc_scaffold_creature',
+    studio: 'mc_studio',
+    studio_edit: 'mc_studio_edit',
+    studio_pack: 'mc_studio_pack',
+    studio_reference: 'mc_studio_reference',
+  }},
+  mc_animation_create: {description: '创建动画片段和关键帧，支持批量关键帧与脚本化关键帧。', routes: {
+    add_keyframe: 'anim_add_keyframe',
+    add_keyframes: 'anim_add_keyframes',
+    upsert_animation: 'craft_upsert_animation',
+    create_animation_set: 'mc_create_animation_set',
+    script_keyframes: 'mc_script_keyframes',
+    manage_keyframes: 'studio_manage_keyframes',
+    create: ['studio_create_animation', 'anim_create_animation'],
+  }},
+  mc_animation_edit: {description: '编辑已有动画关键帧、时间轴、曲线/缓动、复制粘贴和删除。', routes: {
+    animation_copy_paste: 'studio_animation_copy_paste',
+    animation_graph_editor: 'studio_animation_graph_editor',
+    animation_timeline: 'studio_animation_timeline',
+    batch_keyframe_operations: 'studio_batch_keyframe_operations',
+    geckolib_reverse_keyframe_easing: 'studio_geckolib_reverse_keyframe_easing',
+    geckolib_set_keyframe_easing: 'studio_geckolib_set_keyframe_easing',
+    remove: ['anim_remove_animation', 'craft_delete_animation'],
+  }},
+  mc_animation_query: {description: '查询动画列表、关键帧、缓动、Molang 变量和动画代码（只读）。', routes: {
+    geckolib_get_keyframe_easing: 'studio_geckolib_get_keyframe_easing',
+    list: ['craft_list_animations', 'anim_list_animations'],
+  }},
+  mc_animation_preview: {description: '预览/采样动画姿势，返回受控数量的视图或数值结果。', routes: {
+    visual_animation: 'mc_visual_animation',
+    preview: ['mc_preview_animation', 'anim_preview_animation'],
+  }},
+  mc_animation_generate: {description: '自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。', routes: {
+    animate_mechanism: 'anim_animate_mechanism',
+    generate_animation: 'anim_generate_animation',
+    animation_chain: 'mc_animation_chain',
+  }},
+  mc_animation_retarget: {description: '关键帧整体平移/缩放/镜像和骨骼动画复制到另一侧。', routes: {
+    mirror_animating: 'mc_mirror_animating',
+    mirror_animation: 'mc_mirror_animation',
+    transform_keyframes: 'mc_transform_keyframes',
+    transform_animation_keys: 'craft_transform_animation_keys',
+  }},
+  mc_animation_optimize: {description: '关键帧压缩、循环平滑和运动范围检查（新增内部能力，输出为诊断/可审阅结果）。', routes: {
+    optimize: {'internal': 'optimize'},
+  }},
+  mc_animation_transition: {description: '自动生成或检查片段间过渡，支持循环衔接和次级运动参数。', routes: {
+    transition: {'internal': 'transition'},
+  }},
+  mc_material_pbr: {description: 'PBR 材质、通道、纹理组和材质配置管理。', routes: {
+    configure_material: 'studio_configure_material',
+    create_pbr_material: 'studio_create_pbr_material',
+    get_material_info: 'studio_get_material_info',
+    list_materials: 'studio_list_materials',
+    save_material_config: 'studio_save_material_config',
+    add_texture_group: 'studio_add_texture_group',
+    assign_texture_channel: 'studio_assign_texture_channel',
+  }},
+  mc_material_assign: {description: '材质实例分配、清理和查询。', routes: {
+    bulk_set_material_instances: 'studio_bulk_set_material_instances',
+    clear_material_instances: 'studio_clear_material_instances',
+    filter_by_material: 'studio_filter_by_material',
+    get_face_material_instances: 'studio_get_face_material_instances',
+    list_material_instances: 'studio_list_material_instances',
+    set_face_material_instance: 'studio_set_face_material_instance',
+  }},
+  mc_display_edit: {description: 'Java 展示设置、显示模式和渲染模式。', routes: {
+    enter_display_mode: 'studio_enter_display_mode',
+    get_display_transform: 'studio_get_display_transform',
+    set_display_transform: 'studio_set_display_transform',
+  }},
+  mc_effect_manage: {description: '发光/叠加等渲染模式以及材质通道集合的创建与审计。', routes: {
+    set_texture_render_mode: 'anim_set_texture_render_mode',
+    ensure_material_set: 'craft_ensure_material_set',
+    audit_material_set: 'craft_audit_material_set',
+  }},
+  mc_import_model: {description: '导入 BBMODEL、OptiFine CEM 或 Bedrock geo JSON 为新工程/新内容。', routes: {
+    import_bbmodel: 'mc_import_bbmodel',
+    import_cem: 'mc_import_cem',
+    from_geo_json: 'studio_from_geo_json',
+  }},
+  mc_import_asset: {description: '导入贴图或材质纹理集到当前工程；不会执行外部路径。', routes: {
+    import_texture: 'anim_import_texture',
+    import_texture_png: 'craft_import_texture_png',
+    import_texture_set: 'studio_import_texture_set',
+  }},
+  mc_export_model: {description: '导出 BBMODEL、引擎变体、集合、GeckoLib 模型和工程原生格式。', routes: {
+    export_project: 'anim_export_project',
+    export_bbmodel: 'mc_export_bbmodel',
+    export_collection: 'mc_export_collection',
+    export_engine_variants: 'mc_export_engine_variants',
+    geckolib_export_model: 'studio_geckolib_export_model',
+    geckolib_export_display: 'studio_geckolib_export_display',
+    export: ['studio_export_model', 'craft_export_model', 'anim_export_model'],
+  }},
+  mc_export_animation: {description: '导出 GeckoLib 动画并编译动画代码。', routes: {
+    geckolib_export_animations: 'studio_geckolib_export_animations',
+    animation_codec: 'mc_animation_codec',
+  }},
+  mc_export_pack: {description: 'CraftEngine 资源包、打包计划和引擎导出准备。', routes: {
+    craftengine_export: 'mc_craftengine_export',
+    craftengine_pack_plan: 'mc_craftengine_pack_plan',
+    prepare_variants: 'mc_prepare_variants',
+  }},
+  mc_export_texture: {description: '导出原始分辨率纹理 PNG。', routes: {
+    export_texture_png: 'craft_export_texture_png',
+  }},
+  mc_ysm_inspect: {description: '离线识别 YSM 容器/格式，不启动游戏、不修改编辑器。', routes: {
+    ysm_inspect: 'mc_ysm_inspect',
+  }},
+  mc_ysm_convert: {description: '一键恢复 YSM 为 BBMODEL、导出/批量转换并返回显式损失报告；不宣称无损。', routes: {
+    ysm_recover: 'mc_ysm_recover',
+    ysm_export: 'mc_ysm_export',
+  }},
+  mc_ysm_preview: {description: '离线检查 YSM 控制器、动作、特效与时序采样，不执行来源脚本。', routes: {
+    ysm_director: 'mc_ysm_director',
+    ysm_fx: 'mc_ysm_fx',
+  }},
+  mc_validate_project: {description: '整模质检、兼容性审计、双引擎预检和 GeckoLib 校验；默认不返回整份模型。', routes: {
+    quality_pass: 'mc_quality_pass',
+    review_batch: 'mc_review_batch',
+    audit_model: 'mc_audit_model',
+    geckolib_validate_model: 'studio_geckolib_validate_model',
+  }},
+  mc_review_model: {description: '检查模型重叠、对称性、阶梯感、UV/贴图质量等（只读）。', routes: {
+    inspect_model: 'anim_inspect_model',
+    audit_symmetry: 'craft_audit_symmetry',
+    audit_texture_quality: 'craft_audit_texture_quality',
+    check: ['craft_check_model', 'anim_check_model'],
+  }},
+  mc_review_animation: {description: '检查关键帧、循环接缝、脚底接触/滑步、运动范围和穿模（只读）。', routes: {
+    analyze_animation: 'anim_analyze_animation',
+    inspect_animation: 'craft_inspect_animation',
+    visual_motion_review: 'mc_visual_motion_review',
+  }},
+  mc_review_visual: {description: '截图、多视角对比、参考图与轮廓检查（只读；图片作为资源返回）。', routes: {
+    clear_references: 'anim_clear_references',
+    compare_reference: 'anim_compare_reference',
+    get_reference: 'anim_get_reference',
+    list_references: 'anim_list_references',
+    load_reference: 'anim_load_reference',
+    zoom_reference: 'anim_zoom_reference',
+    screenshot: 'anim_screenshot',
+    screenshot_views: 'anim_screenshot_views',
+    analyze_view_silhouette: 'craft_analyze_view_silhouette',
+    capture_views: 'craft_capture_views',
+    visual_capture: 'mc_visual_capture',
+    visual_compare: 'mc_visual_compare',
+    visual_detail: 'mc_visual_detail',
+    visual_texture: 'mc_visual_texture',
+    capture_app_screenshot: 'studio_capture_app_screenshot',
+    capture_screenshot: 'studio_capture_screenshot',
+    create_offscreen_view: 'studio_create_offscreen_view',
+    delete_offscreen_view: 'studio_delete_offscreen_view',
+    list_views: 'studio_list_views',
+    resize_offscreen_view: 'studio_resize_offscreen_view',
+    camera: ['studio_set_camera_angle', 'anim_set_camera_angle'],
+  }},
+  mc_server_preflight: {description: '离线 Server MCP 预检；仅在操作者配置 BLOCKBENCH_SERVER_MCP_ROOT 后注册。', routes: {
+    server_preflight: 'mc_server_preflight',
+  }},
+  mc_server_package: {description: '从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。', routes: {
+    package: [],
+  }},
+  mc_server_validate: {description: '校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。', routes: {
+    validate: [],
+  }},
+  mc_server_feedback: {description: '解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。', routes: {
+    feedback: [],
+  }},
+};
+const TOOL_ORDER = V2_CATEGORIES.flatMap(c => c.tools);
+const TOOL_BY_NAME = new Map();
+for (const [name, {description, routes}] of Object.entries(TASKS)) {
+  const actions = new Map();
+  for (const [key, route] of Object.entries(routes)) {
+    const targets = typeof route === 'string' ? [route] : Array.isArray(route) ? route : [];
+    const action = {name: key, targets};
+    if (route.internal) {
+      action.internal = route.internal;
+      targets.push(INTERNAL_TARGETS[route.internal]);
     }
-    for (const internal of spec.internal ?? []) {
-      entry.actions.set(internal, {name: internal, targets: [], internal});
+    else if (targets.length > 1) action.unified = true;
+    else if (!targets.length) {
+      if (!BUILTIN[name]?.[key]) throw Error('Missing handler: ' + name + '.' + key);
+      action.builtin = true;
     }
+    actions.set(key, action);
   }
+  TOOL_BY_NAME.set(name, {name, description, actions});
 }
-if (duplicateLegacy.length) throw new Error(`Legacy tools mapped twice: ${[...new Set(duplicateLegacy)].join(', ')}`);
-
-// Apply unified actions after automatic names have been built.
-for (const [key, targets] of Object.entries(UNIFIED)) {
-  const [tool, action] = key.split('.');
-  const entry = TOOL_BY_NAME.get(tool);
-  if (!entry) throw new Error(`Unknown unified tool: ${tool}`);
-  // Remove the automatically generated actions that are fully subsumed by
-  // this unified entry. A unified action never hides an unrelated legacy tool.
-  for (const legacy of targets) {
-    const old = LEGACY_TO_V2.get(legacy);
-    if (!old || old.tool !== tool) continue;
-    const oldAction = entry.actions.get(old.action);
-    if (oldAction && oldAction.targets.every(t => targets.includes(t))) entry.actions.delete(old.action);
-  }
-  entry.actions.set(action, {name: action, targets: [...new Set(targets)], unified: true});
-  for (const target of targets) LEGACY_TO_V2.set(target, {tool, action});
-}
-
-for (const [tool, actions] of Object.entries(BUILTIN)) {
-  const entry = TOOL_BY_NAME.get(tool);
-  if (!entry) continue;
-  for (const name of Object.keys(actions)) if (!entry.actions.has(name)) entry.actions.set(name, {name, targets: [], builtin: true});
-}
-
-for (const entry of TOOL_BY_NAME.values()) {
-  for (const action of entry.actions.values()) {
-    V2_TO_LEGACY.set(`${entry.name}.${action.name}`, action.targets);
-  }
-}
-
 export const PUBLIC_TOOL_NAMES = [...TOOL_BY_NAME.keys()];
-export const LEGACY_COVERAGE = [...LEGACY_TO_V2.entries()].map(([legacy, target]) => ({legacy, ...target}));
-
-export function legacyTargets(tool, action) {
-  return V2_TO_LEGACY.get(`${tool}.${action}`) ?? [];
-}
-
-export function legacyLookup(legacy) {
-  return LEGACY_TO_V2.get(legacy) ?? null;
-}
 
 export function toolSpec(tool) {
   return TOOL_BY_NAME.get(tool) ?? null;
-}
-
-export function isInternalAction(tool, action) {
-  return TOOL_BY_NAME.get(tool)?.actions.get(action)?.internal ?? null;
-}
-
-export const INTERNAL_TARGETS = {optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod'};
-export function internalTarget(action) {
-  return action?.internal ? (INTERNAL_TARGETS[action.internal] ?? null) : null;
 }
 
 export function categoryForTool(tool) {
@@ -432,7 +487,7 @@ const ADVANCED = new Set(['anim_execute_script', 'anim_install_plugin', 'anim_un
 const FILESYSTEM = new Set(['anim_load_project', 'anim_save_project', 'anim_export_model', 'anim_export_project', 'anim_import_texture', 'craft_save_project',
   'craft_export_model', 'craft_import_texture_png', 'craft_export_texture_png', 'craft_propose_scoped_directory', 'studio_export_model',
   'studio_capture_app_screenshot', 'studio_save_checkpoint', 'mc_ysm_recover', 'mc_ysm_export']);
-const EXPORT = new Set(['mc_export_bbmodel', 'mc_export_engine_variants', 'mc_export_collection', 'mc_export_collection', 'mc_craftengine_export',
+const EXPORT = new Set(['mc_export_bbmodel', 'mc_export_engine_variants', 'mc_export_collection', 'mc_craftengine_export',
   'mc_prepare_variants', 'mc_animation_codec', 'anim_export_model', 'anim_export_project', 'craft_export_model', 'craft_export_texture_png',
   'studio_export_model', 'studio_geckolib_export_model', 'studio_geckolib_export_animations', 'studio_geckolib_export_display', 'mc_ysm_export']);
 const READ_PREFIX = /^(anim_get_|anim_list_|anim_measure_|anim_check_|anim_analyze_|anim_compare_|anim_audit_|anim_plan_|anim_preview_|anim_which_side|anim_get_orientation|craft_get_|craft_list_|craft_measure_|craft_check_|craft_audit_|craft_analyze_|studio_get_|studio_list_|studio_find_|studio_filter_|studio_geckolib_get_|studio_geckolib_list_|studio_geckolib_validate_model|mc_visual_|mc_inspect_nodes|mc_animation_diagnose|mc_status|mc_context|mc_tool_catalog|mc_get_workflow|mc_workflow_capabilities|mc_engine_profile|mc_modelengine_features|mc_craftengine_profile|mc_quality_pass|mc_review_batch|mc_audit_model)/;
@@ -460,7 +515,7 @@ for (const name of ['anim_clear_references', 'anim_load_reference', 'anim_zoom_r
   if (name !== 'anim_detail_cubes') READ_EXACT.add(name);
 }
 
-export function permissionsForLegacy(name, spec) {
+export function handlerPermissions(name, spec) {
   const need = new Set();
   if (ADVANCED.has(name)) need.add('advanced');
   const exportish = EXPORT.has(name) || /(?:^|_)export_/.test(name) || name === 'mc_ysm_recover';
@@ -493,7 +548,7 @@ function permissionsForAction(action) {
   if (action.internal) return ['edit'];
   if (!action.targets?.length) return ['read'];
   const needs = new Set();
-  for (const target of action.targets) for (const p of permissionsForLegacy(target)) needs.add(p);
+  for (const target of action.targets) for (const p of handlerPermissions(target)) needs.add(p);
   return [...needs];
 }
 
@@ -519,56 +574,30 @@ function minimalSchema() {
 }
 const COMMON_SCHEMA = minimalSchema();
 
-// Build the v2 tools/list inventory. `legacyTools` is the authenticated editor
-// inventory plus local relay tools. Actions unavailable in this inventory are
-// not advertised; this keeps a disconnected or read-only client honest.
-export function buildV2Tools(legacyTools, permissions = ['read']) {
-  const available = new Map((legacyTools ?? []).map(t => [t.name, t]));
-  const builtinAllowed = hasPermissions(permissions, ['read']);
+export function buildV2Tools(handlers, permissions = ['read'], lang='zh') {
+  const available = new Set((handlers ?? []).map(t => t.name));
   const tools = [];
   for (const [tool, entry] of TOOL_BY_NAME) {
-    const actions = [];
-    for (const action of entry.actions.values()) {
-      if (BUILTIN[tool]?.[action.name]) {
-        if (!builtinAllowed) continue;
-        const permission = builtinPermission(tool, action.name);
-        if (!hasPermissions(permissions, permission)) continue;
-        actions.push({name: action.name, description: BUILTIN[tool][action.name], permission, builtin: true});
-        continue;
-      }
-      if (action.internal) {
-        if (!available.has(INTERNAL_TARGETS[action.internal])) continue;
-        if (!hasPermissions(permissions, ['edit'])) continue;
-        actions.push({name: action.name, description: 'Internal v2 capability.', permission: ['edit'], internal: action.internal});
-        continue;
-      }
-      if (!action.targets?.some(t => available.has(t))) continue;
-      if (!hasPermissions(permissions, permissionsForAction(action))) continue;
-      actions.push({name: action.name, description: action.unified ? 'Unified entry point; optional args.provider selects provider.' : '',
-        permission: permissionsForAction(action)});
-    }
+    const actions = availableActions(tool, available, permissions);
     if (!actions.length) continue;
     const readOnly = actions.every(a => a.permission.length === 1 && a.permission[0] === 'read');
     tools.push({
       name: tool,
-      description: `${entry.description} (${actions.length} actions; use mc_tool_catalog to list them)`,
+      description: toolSummary(tool,entry.description,actions.length,lang),
       inputSchema: COMMON_SCHEMA,
       annotations: {readOnlyHint: readOnly},
     });
   }
-  tools.sort((a, b) => {
-    const order = V2_CATEGORIES.flatMap(c => c.tools);
-    return order.indexOf(a.name) - order.indexOf(b.name);
-  });
+  tools.sort((a,b) => TOOL_ORDER.indexOf(a.name) - TOOL_ORDER.indexOf(b.name));
   return tools;
 }
 
-// Return the action metadata available to a caller. No legacy schemas are
+// Return the action metadata available to a caller. No handler schemas are
 // embedded here; `describe` adds one schema at a time on demand.
-export function availableActions(tool, legacyTools, permissions = ['read']) {
+export function availableActions(tool, handlers, permissions = ['read']) {
   const entry = TOOL_BY_NAME.get(tool);
   if (!entry) return [];
-  const available = new Set((legacyTools ?? []).map(t => t.name));
+  const available = handlers instanceof Set ? handlers : new Set((handlers ?? []).map(t => t.name));
   const out = [];
   for (const action of entry.actions.values()) {
     if (BUILTIN[tool]?.[action.name]) {
@@ -577,27 +606,23 @@ export function availableActions(tool, legacyTools, permissions = ['read']) {
         out.push({name: action.name, description: BUILTIN[tool][action.name], permission, builtin: true});
       continue;
     }
-    if (action.internal) {
-      if (!available.has(INTERNAL_TARGETS[action.internal])) continue;
-      if (hasPermissions(permissions, ['edit'])) out.push({name: action.name, description: 'Internal v2 capability.', permission: ['edit'], internal: action.internal});
-      continue;
-    }
     if (!action.targets?.some(t => available.has(t))) continue;
-    if (!hasPermissions(permissions, permissionsForAction(action))) continue;
+    const permission = permissionsForAction(action);
+    if (!hasPermissions(permissions, permission)) continue;
     out.push({name: action.name, description: action.unified ? 'Unified entry point; args.provider selects the implementation.' : '',
-      permission: permissionsForAction(action), targets: action.targets});
+      permission, targets: action.targets});
   }
   return out;
 }
 
-// Choose the legacy target for an action. A unified action must match exactly
-// one target's schema; args.provider short-circuits the selection.
-export function chooseTarget(action, args, legacyTools) {
-  const available = new Map((legacyTools ?? []).map(t => [t.name, t]));
+// Resolve before dispatch, in declared order. Explicit providers never fall back.
+export function chooseTarget(action, args, handlers, matches = () => true) {
+  const available = new Map((handlers ?? []).map(t => [t.name, t]));
   const candidates = action.targets ?? [];
   if (candidates.length === 0) return null;
   if (candidates.length === 1) return candidates[0];
   const provider = args?.provider;
+  if (provider !== undefined && (typeof provider!=='string'||!['mc','anim','studio','craft'].includes(provider.toLowerCase()))) return null;
   let list = candidates;
   if (typeof provider === 'string' && provider) {
     const wanted = provider.toLowerCase();
@@ -614,25 +639,13 @@ export function chooseTarget(action, args, legacyTools) {
     delete a.provider;
     if (schema.additionalProperties === false) for (const key of Object.keys(a)) if (!Object.hasOwn(props, key)) return false;
     for (const key of schema.required ?? []) if (!Object.hasOwn(a, key)) return false;
-    return true;
+    return matches(t,a);
   };
-  const matched = list.find(fits) ?? list.find(name => available.has(name));
-  if (!matched) return null;
-  if (!fits(matched)) return null;
-  return matched;
+  return list.find(fits) ?? null;
 }
 
 export function actionMeta(tool, action) {
   return TOOL_BY_NAME.get(tool)?.actions.get(action) ?? null;
-}
-
-export function builtinTicket(tool, action) {
-  return Boolean(BUILTIN[tool]?.[action]);
-}
-
-export function isReadOnlyAction(action) {
-  const p = permissionsForAction(action);
-  return p.length === 1 && p[0] === 'read';
 }
 
 // ---- Response envelope ---------------------------------------------------
@@ -785,10 +798,10 @@ function resultErrorCode(text) {
   return 'ACTION_FAILED';
 }
 
-// Convert a legacy MCP ToolResult into the v2 envelope. `applyDetail` is
+// Convert an editor MCP ToolResult into the v2 envelope. `applyDetail` is
 // applied before conversion; image/other content is preserved after the text
 // envelope when present.
-export function legacyToEnvelope(result, {tool, action, detail = 'summary', fields, durationMs, target, extraWarnings = []} = {}) {
+export function handlerToEnvelope(result, {tool, action, detail = 'summary', fields, durationMs, target, extraWarnings = []} = {}) {
   if (!result || !Array.isArray(result.content)) {
     return {ok: false, code: 'INVALID_EDITOR_RESPONSE', data: null, runtimeVerified: false};
   }
@@ -810,8 +823,8 @@ export function legacyToEnvelope(result, {tool, action, detail = 'summary', fiel
   // parsed is private to this response; lift metadata without serializing
   // the entire model a second time. Nested values are treated as immutable.
   if (isObj(data)) data = {...data};
-  const legacyWarnings = isObj(parsed) && Array.isArray(parsed.warnings) ? parsed.warnings.slice(0, 8) : [];
-  const legacyNext = isObj(parsed)
+  const handlerWarnings = isObj(parsed) && Array.isArray(parsed.warnings) ? parsed.warnings.slice(0, 8) : [];
+  const handlerNext = isObj(parsed)
     ? (Array.isArray(parsed.next) ? parsed.next : Array.isArray(parsed.nextSteps) ? parsed.nextSteps : [])
       .filter(item => typeof item === 'string').slice(0, 4) : [];
   if (isObj(data)) {
@@ -841,12 +854,12 @@ export function legacyToEnvelope(result, {tool, action, detail = 'summary', fiel
   const env = {ok: true, code: 'OK', data};
   const changes = extractChanges(parsed);
   if (changes.created || changes.updated || changes.deleted) env.changes = changes;
-  const warnings = [...extraWarnings, ...legacyWarnings];
+  const warnings = [...extraWarnings, ...handlerWarnings];
   if (warnings.length) env.warnings = warnings;
   env.runtimeVerified = false;
-  const next = [...new Set([...nextSuggestions(tool, true), ...legacyNext])].slice(0, 4);
+  const next = [...new Set([...nextSuggestions(tool, true), ...handlerNext])].slice(0, 4);
   if (next.length && detail !== 'minimal') {
-    const suggestions = fields?.length && detail === 'summary' ? legacyNext : next;
+    const suggestions = fields?.length && detail === 'summary' ? handlerNext : next;
     if (suggestions.length) env.next = suggestions;
   }
   if (detail === 'full' || detail === 'debug') {
@@ -874,7 +887,7 @@ export function v2MapRows() {
   for (const [tool, entry] of TOOL_BY_NAME) {
     for (const action of entry.actions.values()) {
       rows.push({tool, action: action.name, category: categoryForTool(tool)?.id ?? null,
-        legacy: action.targets ?? [], internal: action.internal ?? null,
+        targets: action.internal ? [] : action.targets, internal: action.internal ?? null,
         permissions: BUILTIN[tool]?.[action.name] ? builtinPermission(tool, action.name) : permissionsForAction(action)});
     }
   }

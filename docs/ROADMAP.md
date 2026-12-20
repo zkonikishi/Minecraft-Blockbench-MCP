@@ -1,5 +1,7 @@
 # 后续开发计划
 
+**正式版：[2.1.0](V2.1.md)**，完成动作去重、跨平台入口和多语言支持。下方为历史基线。
+
 **当前桌面版本：2.0.0**。见 [迁移指南](MIGRATION-V2.md)、[功能覆盖与验证矩阵](V2-FEATURE-MATRIX.md)、[Token 报告](reports/TOKEN-OPTIMIZATION.md)、[性能报告](reports/PERFORMANCE.md) 与 [CHANGELOG](../CHANGELOG.md)。旧版本线：1.58.0 [基岩动画导出、YSMWriter 与参考项目同步](UPSTREAM-SYNC.md)、[YSM 一键转换、动作目录与数值分卷](FX-REFERENCE.md)、[1.51–1.56 功能范围](1.51-1.56.md)。
 
 2.0.0 已完成 v2 公开工具与兼容层、协议/版本、单实例复用、多客户端/多编辑器 Relay、锁/取消/心跳/熔断、构建与安装修复回滚、动画压缩/过渡、体积阈值多级 LOD 副本、Server package/validate/feedback 离线辅助与 AGPL-3.0-only 切换；并在 Blockbench 5.2.4 Desktop 完成有限 v2 真实编辑器冒烟（[EDITOR-SMOKE.md](reports/EDITOR-SMOKE.md)）、真实编辑器重连/PNG 解码补测，以及隔离 Paper 26.4 + ModelEngine 的模型导入与召唤观察（[LIVE-SERVER-ACCEPTANCE.md](reports/LIVE-SERVER-ACCEPTANCE.md)）。**尚未完成** Blockbench Web/完整旧工作流、BetterModel 实机、图形客户端渲染验收、最新 Blockbench 官方 API 在线核对、完整 LOD rig/动画重定向、专用面部/服装/握持求解与通用原生控制器，详见功能矩阵。时装工坊暂缓。

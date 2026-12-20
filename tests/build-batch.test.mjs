@@ -1,8 +1,8 @@
+import {inventory} from './task-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runtime,content} from './helpers.mjs';
 import {installBuildHost,example,bitmapHost} from './build-host.mjs';
-import {buildProfile,catalogTool} from '../relay/tool-catalog.mjs';
 
 function setup(t){
   const host=installBuildHost(globalThis),r=runtime.createRuntime();
@@ -89,15 +89,11 @@ test('failed cancellation or a different edit owner is never reported as a succe
   assert.equal(undo.current_save,foreign);assert.equal(calls.finish,0);
 });
 test('building is available on write profiles only and annotations remain explicit',t=>{
-  const {r}=setup(t),tools=[catalogTool,...r.list()];
-  for(const profile of ['full','compact','build','model']){
-    const p=buildProfile(tools,profile);
-    const spec=p.tools.find(t=>t.name==='mc_build_batch');
-    assert.equal(spec.annotations.readOnlyHint,false);
-    assert.equal(spec.annotations.idempotentHint,false);
-    assert(p.lookup({query:'批量建模'}).tools.some(t=>t.name===spec.name));
-  }
-  for(const profile of ['context','check'])assert(!buildProfile(tools,profile).names.has('mc_build_batch'));
+  const {r}=setup(t),tools=[...r.list()];
+  const operation=inventory(tools,'批量建模').find(t=>t.id==='mc_build_batch');
+  assert.equal(operation.tool.annotations.readOnlyHint,false);
+  assert.equal(tools.find(t=>t.name===operation.id).annotations.idempotentHint,false);
+  assert(!inventory(tools,'',['read']).some(t=>t.id===operation.id));
 });
 
 test('silent geometry clamping and redraw exceptions cannot commit partial results',async t=>{

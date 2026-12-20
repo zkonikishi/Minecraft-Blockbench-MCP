@@ -7,7 +7,6 @@ import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/st
 import {runtime} from './helpers.mjs';
 import {startRelay} from '../relay/server.mjs';
 import {VERSION, PROTOCOL_VERSION} from '../relay/protocol.mjs';
-import {LEGACY_COVERAGE} from '../relay/api-v2.mjs';
 
 const TOKEN = 'test-only-token-not-a-deployed-secret';
 const TOKENS = {
@@ -86,18 +85,15 @@ const echoCall = (message, state) => state.respond(message, {
   model: {elements: Array.from({length: 50}, (_, i) => ({i}))}, runtimeVerified: true,
 });
 
-test('default /mcp is the compact v2 API with envelopes, detail levels, catalog discovery and full legacy mapping', async () => {
+test('default /mcp is the compact v2 API with envelopes, detail levels, catalog discovery and scoped action counts', async () => {
   const relay = await startRelay({token: TOKEN, port: 0, serverMcpRoot: 'not-a-server-build', heartbeatIntervalMs: 200, pongTimeoutMs: 1000, staleAfterMs: 5000});
   const clients = [];
   let editor;
   try {
     editor = await openEditor(relay, {onCall: echoCall});
     const client = await connectClient(relay); clients.push(client);
-    const legacy = await connectClient(relay, {path: '/mcp/legacy', name: 'legacy-test'}); clients.push(legacy);
     const listed = (await client.listTools()).tools;
-    const legacyListed = (await legacy.listTools()).tools;
     assert.ok(listed.length >= 50 && listed.length <= 57, String(listed.length));
-    assert.ok(legacyListed.length > listed.length * 3, `${listed.length} vs ${legacyListed.length}`);
     assert.equal(listed.some(tool => tool.name.startsWith('studio_') || tool.name.startsWith('craft_') || tool.name.startsWith('anim_')), false);
     for (const tool of listed) {
       assert.equal(tool.inputSchema.properties.detail.default, 'summary');
@@ -121,11 +117,8 @@ test('default /mcp is the compact v2 API with envelopes, detail levels, catalog 
     const describe = parse(await client.callTool({name: 'mc_tool_catalog', arguments: {action: 'describe', args: {tool: 'mc_project_create', action: 'create'}}}));
     assert.equal(describe.data.tool, 'mc_project_create'); assert(describe.data.targets.includes('mc_create_project'));
     assert(describe.data.schema.some(entry => entry.target === 'mc_create_project' && entry.schema.type === 'object'));
-    const mapping = parse(await client.callTool({name: 'mc_tool_catalog', arguments: {action: 'legacy', args: {legacy: 'mc_create_project'}}}));
-    assert.deepEqual(mapping.data.rows, [{legacy: 'mc_create_project', tool: 'mc_project_create', action: 'create'}]);
     const coverage = parse(await client.callTool({name: 'mc_tool_catalog', arguments: {action: 'coverage'}}));
-    assert.equal(coverage.data.declaredPublicTools, 57); assert.equal(coverage.data.legacyMapped, LEGACY_COVERAGE.length);
-    assert.equal(coverage.data.legacyMappingUnique, coverage.data.legacyMapped);
+    assert.equal(coverage.data.declaredPublicTools, 57); assert(coverage.data.currentActions > listed.length);
 
     const created = parse(await client.callTool({name: 'mc_project_create', arguments: {action: 'create', args: {name: 'hero'}}}));
     assert.equal(created.ok, true); assert.equal(created.changes.created, 1); assert.equal(created.changes.updated, 2);
@@ -138,7 +131,7 @@ test('default /mcp is the compact v2 API with envelopes, detail levels, catalog 
     assert.equal(editor.state.calls.at(-1).name, 'anim_new_project');
     const full = parse(await client.callTool({name: 'mc_project_create', arguments: {action: 'create', args: {name: 'hero'}, detail: 'full'}}));
     assert.equal(full.data.model.elements.length, 50); assert.equal(full.runtimeVerified, false);
-    const minimal = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}, detail: 'minimal', fields: ['count', 'tool']}}));
+    const minimal = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}, detail: 'minimal', fields: ['count', 'tool']}}));
     assert.deepEqual(minimal.data, {count: 7, tool: 'studio_list_outline'});
     assert.equal(minimal.runtimeVerified, false);
     assert.equal(editor.state.calls.at(-1).name, 'studio_list_outline');
@@ -146,7 +139,7 @@ test('default /mcp is the compact v2 API with envelopes, detail levels, catalog 
     const unknown = await client.callTool({name: 'mc_model_create', arguments: {action: 'no_such_action', args: {}}});
     assert.equal(unknown.isError, true); assert.equal(parse(unknown).code, 'UNKNOWN_ACTION');
     const before = editor.state.calls.length;
-    const invalid = await client.callTool({name: 'mc_model_create', arguments: {action: 'place_cube', args: {}}});
+    const invalid = await client.callTool({name: 'mc_model_create', arguments: {action: 'cube', args: {provider:'studio'}}});
     assert.equal(invalid.isError, true); assert.equal(parse(invalid).code, 'INVALID_ARGUMENTS');
     assert.equal(editor.state.calls.length, before);
     const badTop = await client.callTool({name: 'mc_status', arguments: {action: 'status', unknown: true}});
@@ -185,7 +178,7 @@ test('per-client permissions gate tools, actions and exports without blocking re
     const material = parse(await reader.callTool({name: 'mc_tool_catalog', arguments: {action: 'actions', args: {tool: 'mc_material_pbr'}}}));
     assert(material.data.actions.length > 0); assert(material.data.actions.every(action => action.permission.includes('read')));
     assert.equal(material.data.actions.some(action => action.name === 'create_pbr_material'), false);
-    const query = parse(await reader.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const query = parse(await reader.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(query.ok, true); assert.equal(editor.state.calls.at(-1).name, 'studio_list_outline');
 
     const writerNames = (await writer.listTools()).tools.map(tool => tool.name);
@@ -203,11 +196,6 @@ test('per-client permissions gate tools, actions and exports without blocking re
     const exported = parse(await exporter.callTool({name: 'mc_export_model', arguments: {action: 'export_bbmodel', args: {}}}));
     assert.equal(exported.ok, true); assert.equal(editor.state.calls.at(-1).name, 'mc_export_bbmodel');
     assert.equal(editor.state.calls.at(-1).arguments.brief, true);
-    const legacyWriter = await connectClient(relay, {path: '/mcp/legacy', token: TOKENS.writer, name: 'legacy-writer'}); clients.push(legacyWriter);
-    const legacyNames = (await legacyWriter.listTools()).tools.map(tool => tool.name);
-    assert(legacyNames.includes('studio_list_outline') && legacyNames.includes('studio_place_cube'));
-    assert.equal(legacyNames.includes('studio_risky_eval'), false);
-    assert.equal(legacyNames.includes('anim_execute_script'), false);
   } finally {
     for (const client of clients) await client.close();
     editor?.close();
@@ -223,7 +211,7 @@ test('workflow pipeline batches several v2 steps in one call, preflights before 
     client = await connectClient(relay);
     const ok = parse(await client.callTool({name: 'mc_workflow', arguments: {action: 'pipeline', args: {steps: [
       {tool: 'mc_project_create', action: 'create', args: {name: 'hero'}},
-      {tool: 'mc_model_query', action: 'list_outline', args: {}},
+      {tool: 'mc_model_query', action: 'outline', args: {}},
     ]}}}));
     assert.equal(ok.ok, true); assert.equal(ok.code, 'OK'); assert.equal(ok.data.total, 2); assert.equal(ok.data.completed, 2);
     assert.equal(ok.data.failed, 0); assert.equal(ok.data.skipped, 0); assert.equal(ok.data.steps, undefined);
@@ -243,7 +231,7 @@ test('workflow pipeline batches several v2 steps in one call, preflights before 
     // already run, later steps are skipped, and the failure index is explicit.
     const partial = parse(await client.callTool({name: 'mc_workflow', arguments: {action: 'pipeline', args: {steps: [
       {tool: 'mc_project_create', action: 'create', args: {name: 'first'}},
-      {tool: 'mc_model_create', action: 'place_cube', args: {}},
+      {tool: 'mc_model_create', action: 'cube', args: {provider:'studio'}},
       {tool: 'mc_project_save', action: 'undo', args: {}},
     ]}}}));
     assert.equal(partial.ok, false); assert.equal(partial.code, 'INVALID_ARGUMENTS');
@@ -256,8 +244,8 @@ test('workflow pipeline batches several v2 steps in one call, preflights before 
     assert.equal(nested.ok, false); assert.equal(nested.code, 'NESTED_PIPELINE');
     // stopOnError:false keeps going and reports all outcomes.
     const continuing = parse(await client.callTool({name: 'mc_workflow', arguments: {action: 'pipeline', args: {stopOnError: false, steps: [
-      {tool: 'mc_model_create', action: 'place_cube', args: {}},
-      {tool: 'mc_model_query', action: 'list_outline', args: {}},
+      {tool: 'mc_model_create', action: 'cube', args: {provider:'studio'}},
+      {tool: 'mc_model_query', action: 'outline', args: {}},
     ]}}}));
     assert.equal(continuing.ok, false); assert.equal(continuing.data.steps.length, 2);
     assert.equal(continuing.data.completed, 1); assert.equal(continuing.data.failed, 1); assert.equal(continuing.data.skipped, 0);
@@ -266,7 +254,7 @@ test('workflow pipeline batches several v2 steps in one call, preflights before 
   }
 });
 
-test('multiple editors are addressable; ambiguous v2 and legacy calls refuse to guess', async () => {
+test('multiple editors are addressable; ambiguous calls refuse to guess', async () => {
   const relay = await startRelay({token: TOKEN, port: 0, heartbeatIntervalMs: 500, pongTimeoutMs: 3000, staleAfterMs: 5000});
   const clients = [];
   let alpha, beta;
@@ -274,21 +262,18 @@ test('multiple editors are addressable; ambiguous v2 and legacy calls refuse to 
     alpha = await openEditor(relay, {id: 'alpha', onCall: echoCall});
     beta = await openEditor(relay, {id: 'beta', onCall: echoCall});
     const client = await connectClient(relay); clients.push(client);
-    const ambiguous = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const ambiguous = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(ambiguous.ok, false); assert.equal(ambiguous.code, 'EDITOR_REQUIRED');
     assert.equal(alpha.state.calls.length + beta.state.calls.length, 0);
-    const routed = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}, editor: 'alpha'}}));
+    const routed = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}, editor: 'alpha'}}));
     assert.equal(routed.ok, true); assert.equal(alpha.state.calls.length, 1); assert.equal(beta.state.calls.length, 0);
-    const wrong = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}, editor: 'missing'}}));
+    const wrong = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}, editor: 'missing'}}));
     assert.equal(wrong.code, 'UNKNOWN_EDITOR');
     const status = parse(await client.callTool({name: 'mc_status', arguments: {action: 'status'}}));
     assert.deepEqual(status.data.editors.map(editor => editor.id).sort(), ['alpha', 'beta']);
-    const legacy = await connectClient(relay, {path: '/mcp/legacy', name: 'legacy-routing'}); clients.push(legacy);
-    const refused = await legacy.callTool({name: 'studio_list_outline', arguments: {}});
-    assert.equal(refused.isError, true); assert.match(refused.content[0].text, /Multiple editors/);
-    const targeted = await connectClient(relay, {path: '/mcp/legacy?editor=beta', name: 'legacy-targeted'}); clients.push(targeted);
-    const okLegacy = await targeted.callTool({name: 'studio_list_outline', arguments: {}});
-    assert(!okLegacy.isError, okLegacy.content[0].text);
+    const targeted = await connectClient(relay, {path: '/mcp?editor=beta', name: 'scoped'}); clients.push(targeted);
+    const scopedResult = await targeted.callTool({name: 'mc_model_query', arguments: {action:'outline'}});
+    assert(!scopedResult.isError, scopedResult.content[0].text);
     assert.equal(beta.state.calls.length, 1); assert.equal(alpha.state.calls.length, 1);
   } finally {
     for (const client of clients) await client.close();
@@ -343,17 +328,17 @@ test('heartbeat marks a blocked editor unresponsive quickly and late pong restor
   try {
     editor = await openEditor(relay, {onCall: echoCall});
     client = await connectClient(relay);
-    const ok = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const ok = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(ok.ok, true);
     editor.state.autoPong = false;
     await waitFor(() => relay.status().editors[0]?.status === 'unresponsive', {timeout: 1500, label: 'unresponsive detection'});
-    const failed = await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const failed = await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     assert.equal(failed.isError, true); assert.equal(parse(failed).code, 'EDITOR_UNRESPONSIVE');
     assert(editor.state.lastPing, 'heartbeat ping was not observed');
     editor.state.autoPong = true;
     editor.ws.send(JSON.stringify({type: 'pong', nonce: editor.state.lastPing.nonce, sentAt: editor.state.lastPing.sentAt, project: editor.state.project}));
     await waitFor(() => relay.status().editors[0]?.status === 'ready', {timeout: 1000, label: 'editor recovery'});
-    const recovered = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const recovered = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(recovered.ok, true);
     assert.equal(relay.status().editors[0].latencyMs >= 0, true);
   } finally {
@@ -372,23 +357,23 @@ test('tiered timeouts open a breaker, never auto-retry, and a half-open probe cl
       state.respond(message, {ok: true, note: 'late or later reply'});
     }});
     client = await connectClient(relay);
-    const timed = await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const timed = await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     let env = parse(timed);
     assert.equal(env.ok, false); assert.equal(env.code, 'EDITOR_TIMEOUT'); assert.equal(env.runtimeVerified, false);
     assert.equal(editor.state.calls.length, 1);
     await sleep(20);
     assert.equal(editor.state.calls.length, 1, 'timed-out write/read was retried automatically');
-    const second = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const second = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(second.code, 'EDITOR_TIMEOUT');
     const callCount = editor.state.calls.length;
     const before = Date.now();
-    const open = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const open = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(open.code, 'CIRCUIT_OPEN'); assert.ok(Date.now() - before < 50);
     assert.equal(editor.state.calls.length, callCount, 'circuit-open call must not reach the editor');
     await sleep(230);
-    const probe = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const probe = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(probe.ok, true); assert.equal(editor.state.calls.length, callCount + 1);
-    const after = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}}));
+    const after = parse(await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}}));
     assert.equal(after.ok, true);
     // A timed-out mutation keeps its lock, blocks concurrent writers and is
     // released after the lock TTL so the next explicit attempt can proceed.
@@ -455,9 +440,9 @@ test('queue limit rejects excess calls and stateful clients receive independent 
     const sb = parse(await b.callTool({name: 'mc_status', arguments: {action: 'status'}}));
     assert.notEqual(sa.data.session.sessionId, sb.data.session.sessionId);
     assert.equal(sa.data.clientCount, 1); assert.equal(sa.data.sessionCount, 2);
-    const first = a.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const first = a.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     await waitFor(() => editor.state.calls.length === 1, {label: 'first pending call'});
-    const queued = await b.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const queued = await b.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     assert.equal(queued.isError, true); assert.equal(parse(queued).code, 'QUEUE_FULL');
     editor.state.respond(editor.state.calls[0], {ok: true});
     assert.equal(parse(await first).ok, true);
@@ -559,7 +544,7 @@ test('stale pong cannot revive a stalled window; heartbeat timeout cancels queue
     await waitFor(() => editor.state.lastPing);
     const first = editor.state.lastPing;
     editor.state.autoPong = false;
-    const pending = client.callTool({name:'mc_model_query', arguments:{action:'list_outline'}});
+    const pending = client.callTool({name:'mc_model_query', arguments:{action:'outline'}});
     await waitFor(() => editor.state.calls.length);
     assert.equal(parse(await pending).code,'EDITOR_UNRESPONSIVE');
     const pong = ping => editor.ws.send(JSON.stringify({type:'pong',nonce:ping.nonce,sentAt:ping.sentAt}));
@@ -580,7 +565,7 @@ test('aborting a half-open read probe does not wedge the breaker', async () => {
   try {
     editor = await openEditor(relay,{onCall:(msg,state)=>{if(state.calls.length===3)state.respond(msg,{count:1});}});
     client = await connectClient(relay);
-    const read = {name:'mc_model_query',arguments:{action:'list_outline'}};
+    const read = {name:'mc_model_query',arguments:{action:'outline'}};
     assert.equal(parse(await client.callTool(read)).code,'EDITOR_TIMEOUT');
     await sleep(120);
     const controller = new AbortController();
@@ -632,7 +617,7 @@ test('summary pipeline returns only requested step fields and preserves original
   try {
     editor=await openEditor(relay,{onCall:echoCall});
     client=await connectClient(relay);
-    const step={tool:'mc_model_query',action:'list_outline'};
+    const step={tool:'mc_model_query',action:'outline'};
     const batch=parse(await client.callTool({name:'mc_workflow',arguments:{action:'pipeline',
       args:{steps:[step,{...step,fields:['model.elements.49.i','count']},step]}}}));
     assert.equal(batch.data.completed,3);
@@ -655,7 +640,7 @@ test('summary workflow keeps requested values without a second editor call or au
   try {
     editor=await openEditor(relay,{onCall:echoCall});
     client=await connectClient(relay);
-    const step={tool:'mc_model_query',action:'list_outline'};
+    const step={tool:'mc_model_query',action:'outline'};
     const result=parse(await client.callTool({name:'mc_workflow',arguments:{action:'pipeline',
       args:{steps:[step,step]},fields:['steps.1.data.count']}}));
     assert.deepEqual(result.data,{steps:{1:{data:{count:7}}}});
@@ -703,4 +688,41 @@ test('brief catalog collapses names and describes required keys without embeddin
     assert.ok(actions.actions.includes('create'));
     assert.equal(editor.state.calls.length,0);
   } finally {await client?.close();editor?.close();await relay.close();}
+});
+
+test('2.1 workflow search and unified actions are scoped to permission, provider and selected editor', async()=>{
+  const relay=await startRelay({port:0,token:TOKEN,lang:'ja',clients:[{id:'onlyRead',token:TOKENS.reader,permissions:['read']}]});
+  let a,b,c,r;
+  try{
+    const spec=(name,type)=>({name,inputSchema:{type:'object',properties:{n:{type}},additionalProperties:false}});
+    const one=spec('studio_place_cube','integer'), two=spec('anim_add_cube','string');
+    a=await openEditor(relay,{id:'both',tools:[one,two],onCall:echoCall});
+    b=await openEditor(relay,{id:'one',tools:[one],onCall:echoCall});
+    c=await connectClient(relay);r=await connectClient(relay,{token:TOKENS.reader});
+    const call=async(client,name,action,args,editor='both')=>parse(await client.callTool({name,arguments:{action,args,editor}}));
+    const categories=await call(c,'mc_tool_catalog','list',{lang:'ja-JP'});
+    assert.equal(categories.data.categories[0].label,'接続状態と診断');
+    const english=await call(c,'mc_tool_catalog','list',{lang:'en',category:'model'});
+    assert.match(english.data.tools.find(t=>t.name==='mc_model_create').description,/cubes/);
+    const search=(client,query,editor)=>call(client,'mc_tool_catalog','actions',{query,brief:true},editor);
+    for(const term of ['创建方块','add cube','キューブを作成','studio_place_cube']){
+      assert.deepEqual((await search(c,term)).data.actions,['mc_model_create.cube']);
+      assert.deepEqual((await search(r,term)).data.actions,[]);
+    }
+    assert.equal((await search(c,'anim_add_cube','one')).data.total,0);
+    const cube=(action,args,editor)=>call(c,'mc_model_create',action,args,editor);
+    assert((await cube('cube',{n:'size'})).ok);
+    assert.equal(a.state.calls.at(-1).name,'anim_add_cube');
+    assert.equal((await cube('place_cube',{n:2})).code,'UNKNOWN_ACTION');
+    assert((await cube('cube',{n:2})).ok);
+    assert.equal(a.state.calls.at(-1).name,'studio_place_cube');
+    assert((await cube('cube',{provider:'anim',n:2})).ok===false);
+    assert((await cube('add_cube',{n:'size'},'one')).ok===false);
+    assert((await call(r,'mc_model_create','add_cube',{n:'size'})).ok===false);
+    assert.equal(a.state.calls.length,2);
+    assert.equal(b.state.calls.length,0);
+    assert(!(await call(c,'mc_workflow','pipeline',{steps:[{tool:'mc_model_create',action:'place_cube',args:{n:1}}]})).ok);
+    assert((await call(c,'mc_workflow','pipeline',{steps:[{tool:'mc_model_create',action:'cube',args:{n:1}}]})).ok);
+    assert.equal(a.state.calls.length,3);
+  }finally{await c?.close();await r?.close();a?.close();b?.close();await relay.close();}
 });

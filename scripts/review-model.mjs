@@ -1,3 +1,4 @@
+import {editorCall} from './editor-transport.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {editorTransport} from './editor-transport.mjs';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -15,7 +16,7 @@ const report={createdAt:new Date().toISOString(),sha256:createHash('sha256').upd
 const client=new Client({name:'model-visual-review',version:'1'});
 try {
   await client.connect(editorTransport());
-  await collectReview({model,report,call:(name,args)=>client.callTool({name,arguments:args},undefined,{timeout:120000}),saveImage:(name,bytes)=>writeFile(join(output,name),bytes,{flag:'wx'})});
+  await collectReview({model,report,call:(name,args)=>editorCall(client,name,args,{timeout:120000}),saveImage:(name,bytes)=>writeFile(join(output,name),bytes,{flag:'wx'})});
 }catch(error){report.error=error.message;}
 finally {
   await writeFile(join(output,'review.json'),JSON.stringify(report,null,2),{flag:'wx'});

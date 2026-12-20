@@ -12,7 +12,7 @@ try {
   } else {
     const relay = outcome.relay;
     console.error(`Minecraft Blockbench MCP: http://127.0.0.1:${relay.port}/mcp`);
-    console.error('v2 is the default endpoint. /mcp/legacy keeps old tool names; /mcp/compact/* keeps v1 compact profiles.');
+    console.error('Public tools: /mcp (or /mcp/v2).');
     console.error('Load minecraft_blockbench_mcp.js in Blockbench Desktop or Web, set the same token, then Connect Minecraft MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { void relay.close().then(() => process.exit(0)); });
   }

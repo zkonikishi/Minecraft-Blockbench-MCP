@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "protocolVersion": 2,
   "counts": {
     "publicTools": 57,
-    "actions": 326,
+    "actions": 301,
     "legacyMapped": 320,
     "mappedLegacyUnique": 320,
-    "oldCatalogNames": 323,
+    "oldCatalogNames": 320,
     "unmappedLegacy": 0
   },
   "internalTargets": [

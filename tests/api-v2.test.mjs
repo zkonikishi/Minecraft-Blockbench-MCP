@@ -3,42 +3,26 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runtime} from './helpers.mjs';
 import * as api from '../relay/api-v2.mjs';
-import {catalogTool} from '../relay/tool-catalog.mjs';
 import {ysmTools} from '../relay/ysm-tools.mjs';
 import {preflightTool} from '../relay/server-link.mjs';
 
 const ALL = ['read', 'edit', 'export', 'filesystem', 'advanced', 'admin'];
 const editorTools = runtime.createRuntime({desktop: true, advanced: true}).list();
-const localTools = [catalogTool, ...ysmTools, preflightTool];
+const localTools = [...ysmTools, preflightTool];
 const allTools = [...editorTools, ...localTools];
 
 test('v2 catalogue has 57 declared public tools and maps all 320 legacy capabilities exactly once', () => {
   const names = api.V2_CATEGORIES.flatMap(category => category.tools);
   assert.equal(names.length, 57);
   assert.equal(new Set(names).size, 57);
-  assert.ok(api.LEGACY_COVERAGE.length >= 320);
-  assert.equal(new Set(api.LEGACY_COVERAGE.map(row => row.legacy)).size, api.LEGACY_COVERAGE.length);
-  const source = readFileSync(new URL('../relay/tool-catalog.mjs', import.meta.url), 'utf8');
-  const legacyNames = new Set();
-  for (const match of source.matchAll(/^  (\w+): \{label:[^\n]*names:`([\s\S]*?)`/gm)) {
-    for (const name of match[2].trim().split(/\s+/)) if (name) legacyNames.add(name);
-  }
-  // The two v2-only internal animation tools are classified by the old task
-  // catalog too, but they are new capabilities rather than legacy aliases.
-  for (const internal of Object.values(api.INTERNAL_TARGETS)) legacyNames.delete(internal);
-  assert.equal(legacyNames.size, 320);
-  for (const legacy of legacyNames) assert.ok(api.legacyLookup(legacy), 'missing mapping: ' + legacy);
-  assert.equal(api.LEGACY_COVERAGE.length, legacyNames.size);
-  // Every actual offline editor tool, and every relay-local legacy tool, is covered.
-  assert.ok(editorTools.length >= 315);
-  for (const tool of allTools) {
-    if (Object.values(api.INTERNAL_TARGETS).includes(tool.name)) continue;
-    assert.ok(api.legacyLookup(tool.name), 'runtime tool not mapped: ' + tool.name);
-  }
-  for (const row of api.v2MapRows()) {
-    assert.ok(api.V2_CATEGORIES.some(category => category.tools.includes(row.tool)), row.tool);
-    if (row.legacy.length) for (const legacy of row.legacy) assert.equal(legacy, legacy.trim());
-  }
+  const rows=api.v2MapRows();
+  const targets=rows.flatMap(row=>row.targets);
+  assert.equal(targets.length,319);
+  assert.equal(new Set(targets).size,319);
+  const previous=JSON.parse(readFileSync(new URL('../docs/reports/baseline-routes.json',import.meta.url),'utf8'));
+  assert.deepEqual([...targets,'mc_tool_catalog'].sort(),Object.values(previous).flat().sort());
+  for(const tool of allTools) assert(targets.includes(tool.name)||Object.values(api.INTERNAL_TARGETS).includes(tool.name),tool.name);
+  assert(api.actionMeta('mc_tool_catalog','list').builtin);
 });
 
 test('default v2 inventory is far smaller than legacy schemas (target: at least 65% fewer schema chars)', () => {
@@ -101,23 +85,23 @@ test('v2 envelopes are uniform, summary-sized, field-selectable and never upgrad
   const legacy = {content: [{type: 'text', text: JSON.stringify({created: 3, updated: 2, deleted: 1, warnings: ['a warning'],
     model: {elements: Array.from({length: 100}, (_, i) => ({i}))}, runtimeVerified: true, status: 'passed', nested: {a: 1, b: 2}})},
   {type: 'image', mimeType: 'image/png', data: 'aGVsbG8='}]};
-  const summary = api.legacyToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'summary', target: 'studio_place_cube'});
+  const summary = api.handlerToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'summary', target: 'studio_place_cube'});
   assert.equal(summary.ok, true); assert.equal(summary.code, 'OK'); assert.equal(summary.runtimeVerified, false);
   assert.deepEqual(summary.changes, {created: 3, updated: 2, deleted: 1});
   assert.deepEqual(summary.warnings, ['a warning']);
   assert.equal(summary.data.model.elements._omitted, true);
   assert.deepEqual(summary.next, ['mc_validate_project', 'mc_project_save']);
-  const full = api.legacyToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'full'});
+  const full = api.handlerToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'full'});
   assert.equal(full.data.model.elements.length, 100);
   assert.equal(full.runtimeVerified, false);
   assert.equal(full.data.runtimeVerified, undefined); // duplicated inner flags are lifted/removed
-  const fields = api.legacyToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'full', fields: ['status', 'nested.a', 'missing']});
+  const fields = api.handlerToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'full', fields: ['status', 'nested.a', 'missing']});
   assert.deepEqual(fields.data, {status: 'passed', nested: {a: 1}});
-  const minimal = api.legacyToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'minimal'});
+  const minimal = api.handlerToEnvelope(legacy, {tool: 'mc_model_create', action: 'cube', detail: 'minimal'});
   assert.equal(minimal.data.model, undefined);
   assert.equal(minimal.data.status, 'passed');
   assert.equal(minimal.next, undefined);
-  const failed = api.legacyToEnvelope({isError: true, content: [{type: 'text', text: 'Tool response timed out'}]}, {tool: 'mc_model_create', action: 'cube'});
+  const failed = api.handlerToEnvelope({isError: true, content: [{type: 'text', text: 'Tool response timed out'}]}, {tool: 'mc_model_create', action: 'cube'});
   assert.equal(failed.ok, false); assert.equal(failed.code, 'EDITOR_TIMEOUT');
   assert.equal(failed.changes, undefined);
   assert.equal(failed.runtimeVerified, false);
@@ -129,22 +113,50 @@ test('summary projection avoids raw resource payloads and handles null in short 
   const data = {flags:[null,true,0,1],model:{elements:Array.from({length:400},(_,id)=>({id}))},
     preview:'data:image/png;base64,'+'A'.repeat(10000), scenes:[{values:[null,true,0,1]}]};
   const result = {content:[{type:'text',text:JSON.stringify(data)}]};
-  const summary=api.legacyToEnvelope(result);
+  const summary=api.handlerToEnvelope(result);
   assert.deepEqual(summary.data.flags,data.flags);
   assert.equal(summary.data.preview._resource,true);
   assert.ok(JSON.stringify(summary).length<800);
-  const filtered=api.legacyToEnvelope(result,{fields:['model.elements.310.id']});
+  const filtered=api.handlerToEnvelope(result,{fields:['model.elements.310.id']});
   assert.deepEqual(filtered.data,{model:{elements:{310:{id:310}}}});
-  assert.equal(api.legacyToEnvelope(result,{detail:'full'}).data.preview,data.preview);
+  assert.equal(api.handlerToEnvelope(result,{detail:'full'}).data.preview,data.preview);
 });
 
 test('brief quality summaries omit empty count maps only; retain findings and selected fields', () => {
   const data={brief:true,geometry:{uv:{total:0,counts:{}},shape:{total:1,counts:{overlap:1}}}};
   const result={content:[{type:'text',text:JSON.stringify(data)}]};
-  const env = opts=>api.legacyToEnvelope(result,{target:'mc_quality_pass',tool:'mc_quality_pass',...opts});
+  const env = opts=>api.handlerToEnvelope(result,{target:'mc_quality_pass',tool:'mc_quality_pass',...opts});
   assert.deepEqual(env().data.geometry,{uv:{total:0},shape:data.geometry.shape});
   assert.deepEqual(env({detail:'full'}).data,data);
   const selected=env({fields:['geometry.uv']});
   assert.deepEqual(selected.data.geometry.uv,data.geometry.uv);
   assert.equal(selected.next,undefined);
+});
+
+test('2.1 deletes all 46 provider aliases; the same operations and privileges survive on 21 actions',()=>{
+  const rows=api.v2MapRows();
+  assert.equal(rows.length,301);
+  const previous=JSON.parse(readFileSync(new URL('../docs/reports/baseline-routes.json',import.meta.url),'utf8'));
+  const removed=Object.entries(previous).filter(([key,ids])=>ids.length && !api.actionMeta(...key.split('.')));
+  assert.equal(removed.length,46);
+  const canonical=new Set();
+  for(const [key,[id]] of removed) {
+    const [tool,name]=key.split('.');
+    assert(!api.availableActions(tool,allTools,ALL).some(a=>a.name===name));
+    const row=rows.find(r=>r.tool===tool && r.targets.includes(id));
+    assert(row,key);
+    canonical.add(tool+'.'+row.action);
+    assert.deepEqual(row.permissions,api.handlerPermissions(id));
+    assert.equal(api.chooseTarget(api.actionMeta(tool,row.action),{provider:id.split('_')[0]},[{name:id}]),id);
+  }
+  assert.equal(canonical.size,21);
+  assert.equal(api.actionMeta('mc_tool_catalog','legacy'),null);
+});
+test('2.1 localized tool lists have identical keys and identical input schemas',()=>{
+  const all=api.buildV2Tools(allTools,ALL,'en');
+  for(const lang of ['zh','ja']){
+    const localized=api.buildV2Tools(allTools,ALL,lang);
+    assert.deepEqual(localized.map(t=>[t.name,t.inputSchema]),all.map(t=>[t.name,t.inputSchema]));
+    assert(localized.every((t,i)=>t.description!==all[i].description));
+  }
 });

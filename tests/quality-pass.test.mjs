@@ -1,7 +1,7 @@
+import {inventory} from './task-inventory.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runtime,modelFixture,content} from './helpers.mjs';
-import {catalog} from '../relay/tool-catalog.mjs';
 const editor=runtime.createRuntime();
 async function check(model,args={}){
   const result=await editor.call('mc_quality_pass',{...(model?{model}:{}),...args});
@@ -28,7 +28,7 @@ test('quality pass is discoverable, defaults to a compact read-only preview and 
   }
   const item=editor.list().find(x=>x.name==='mc_quality_pass');
   assert(item.annotations.readOnlyHint);
-  assert(catalog({query:'质检',category:'review'},editor.list()).tools.some(x=>x.name===item.name));
+  assert(inventory(editor.list(),'质检',['read']).some(x=>x.id===item.name));
   const result=await check();
   assert.equal(result.geometry.pairedBones,1);assert.equal(result.geometry.shape.total,0);
   assert.deepEqual(result.geometry.unrotatedSize,[8,4,2]);assert(!('model' in result));

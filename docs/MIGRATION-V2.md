@@ -1,3 +1,8 @@
+# 2.1.0 迁移
+
+使用 /mcp。旧端点、旧动作别名、目录的 legacy 操作已移除，详见 [操作指南](V2.1.md) 和 [对照表](API-V2-MAP.md)。
+例如 studio_list_outline 改为 mc_model_query 的 outline 操作，指定 args.provider 为 studio 可固定旧参数语义。
+
 # 从 1.58.0 迁移到 2.0.0 / Migration guide
 
 本文对应 **`2.0.0` 桌面正式版**。请成对更新插件和 Relay；开发构建不能替代正式包。
@@ -24,13 +29,10 @@
 | 端点 | 用途 |
 |---|---|
 | **`/mcp`**（或 `/mcp/v2`） | 默认 v2 API。只有任务工具，schema 紧凑；所有工具使用 `{action,args,detail,fields,editor}`。 |
-| `/mcp/legacy` | 旧工具原名、旧参数与旧 `/mcp` 行为（全量 legacy），用于旧客户端/脚本过渡。 |
-| `/mcp/compact`、`/mcp/compact/*` | 保留的 v1 compact profiles；原有行为与测试保留。 |
 | `/bridge` | 插件 WebSocket 内部接口，需要 token 与 Origin 校验，不支持多用户远程使用。 |
 | `/health` | 无凭据的极简健康信息；不返回 token。详细状态用 MCP `mc_status`。 |
 | `/relay-info` | 需客户端 token 的只读版本/协议/状态探测，供启动器复用已有 Relay。 |
 
-> 直接升级后若旧客户端仍连 `/mcp` 并调用 `studio_*` 等旧名，需要把 URL 改为 `/mcp/legacy`，或迁移到 v2 的 `mc_*` 工具。**默认 v2 不再向 AI 暴露重复的旧工具名**，但 `/mcp/legacy` 一直保留到明确的弃用周期结束。
 
 ## 4. 调用 v2 工具
 
@@ -63,7 +65,7 @@
 ```json
 {"action":"actions","args":{"tool":"mc_model_create","query":"cube","limit":20}}
 {"action":"describe","args":{"tool":"mc_project_create","action":"create"}}
-{"action":"legacy","args":{"legacy":"studio_list_outline"}}
+{"action":"actions","args":{"query":"studio_list_outline","brief":true}}
 ```
 
 批量编排（一个 MCP 请求内顺序执行最多 25 步；不是跨工具事务、无自动回滚）：
@@ -71,7 +73,7 @@
 ```json
 {"action":"pipeline","args":{"steps":[
   {"tool":"mc_project_create","action":"create","args":{"name":"hero"}},
-  {"tool":"mc_model_query","action":"list_outline","args":{}},
+  {"tool":"mc_model_query","action":"outline","args":{}},
   {"tool":"mc_validate_project","action":"quality_pass","args":{}}
 ],"stopOnError":true}}
 ```
@@ -100,8 +102,7 @@
 
 ### 兼容层保证
 
-- `tests/api-v2.test.mjs` 验证旧目录 320 个工具全部一一映射，`legacyCoverage` 唯一且无未覆盖；旧 `/mcp/legacy`、v1 compact profiles 仍由原回归测试覆盖（`tests/relay.test.mjs` 等）。
-- 旧 `studio_* / craft_* / anim_*` 供应商工具不默认暴露；它们仍存在于插件内部注册表中，由兼容端点/内部动作调用。
+- 旧 `studio_* / craft_* / anim_*` 供应商工具不默认暴露；它们仍存在于插件内部注册表中，仅由统一动作内部调用。
 - **Server MCP 辅助工具**：`mc_server_package`（需 `export` 权限和已连接编辑器，生成交接 manifest/SHA-256，不写磁盘）、`mc_server_validate`（manifest 与模型对象/base64 的离线校验）、`mc_server_feedback`（隔离观察/错误文本的修复建议）均已实现；它们不连接服务器、不替代 `scripts/server-mcp-link.mjs` CLI 写入或服务端验收，`serverVerified/runtimeVerified` 保持 false。
 
 ## 5. 多 AI、权限与安全

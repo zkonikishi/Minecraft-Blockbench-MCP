@@ -137,14 +137,14 @@ try {
     timings.localStatusMs.push(now() - start);
   }
   for (let i = 0; i < 100; i++) {
-    const start = now(); const r = await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const start = now(); const r = await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     if (r.isError) throw new Error('editor read failed: ' + r.content[0].text);
     timings.editorReadMs.push(now() - start);
   }
   const closed = once(ws, 'close'); ws.close(); await closed;
   await sleep(30);
   for (let i = 0; i < 12; i++) {
-    const start = now(); await client.callTool({name: 'mc_model_query', arguments: {action: 'list_outline', args: {}}});
+    const start = now(); await client.callTool({name: 'mc_model_query', arguments: {action: 'outline', args: {}}});
     timings.disconnectedMs.push(now() - start);
   }
 } finally { await client.close(); await relay.close(); }

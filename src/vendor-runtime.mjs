@@ -23,7 +23,7 @@ import { importedJasonTools } from './jason-factory.ts';
 
 // Upstream playbooks name the standalone commands. Explain the local mapping
 // without renaming user-supplied parts, material keys or JSON result fields.
-const guideNote='Local MCP: prepend anim_ to guide commands (plan_model → anim_plan_model). Use tools/list for availability. Use anim_load_reference for local images and chat for review; online search and the standalone panel are not included.\n\n';
+const guideNote='Use mc_tool_catalog with action actions and args.query to find a command (plan_model → mc_model_plan.plan_model). Use the MCP client conversation for review. Online search and the standalone panel are not included.\n\n';
 // Only schemas are shared across reconnects. Scope and execution state stay
 // on the new session. Ajv caches validators by the stable schema object.
 let craftSpecs,ajv;

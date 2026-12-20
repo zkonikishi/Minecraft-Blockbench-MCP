@@ -40,6 +40,8 @@ try{
  const status=envelope.data;
  report.relayStatus=status.status;report.apiVersion=status.apiVersion;report.protocolVersion=status.protocolVersion;
  report.editorCount=status.editors?.length??0;
+ report.editors=(status.editors??[]).map(e=>({blockbench:e.blockbenchVersion??null,plugin:e.pluginVersion,protocol:e.pluginProtocol,compatible:e.compatible}));
+ report.platform=process.platform;report.node=process.versions.node;
  report.editorConnected=status.editors?.some(e=>e.compatible)??false;
  if(status.status==='version_mismatch'){
   report.pluginVersion=status.pluginVersion??status.editors?.[0]?.pluginVersion??null;

@@ -1,3 +1,4 @@
+import {editorCall} from './editor-transport.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {editorTransport} from './editor-transport.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -9,11 +10,11 @@ const evidence=[];
 try {
   await client.connect(editorTransport());
   async function call(name,args={}) {
-    const result=await client.callTool({name,arguments:args});
+    const result=await editorCall(client,name,args);
     evidence.push({name,result});if(result.isError)throw new Error(`${name}: ${JSON.stringify(result.content)}`);
     const text=result.content.find(c=>c.type==='text')?.text;try{return JSON.parse(text);}catch{return text;}
   }
-  const catalogue=await client.listTools();if(!catalogue.tools.some(t=>t.name==='mc_create_project'))throw new Error('Test editor not connected');
+  const catalogue=await client.listTools();if(!catalogue.tools.some(t=>t.name==='mc_project_create'))throw new Error('Test editor not connected');
   writeFileSync(resolve(output,'catalogue.json'),JSON.stringify(catalogue,null,2));
   await call('mc_status');
   await call('mc_create_project',{name:'mcp_smoke_dragon',target:'both',texture_size:128});

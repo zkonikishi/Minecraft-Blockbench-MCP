@@ -1,3 +1,4 @@
+import {editorCall} from './editor-transport.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {editorTransport} from './editor-transport.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const output=resolve(process.env.BLOCKBENCH_TEST_DIR||'.test-output','workflow-l
 const client=new Client({name:'workflow-live',version:'1'}),evidence=[];
 try {
  await client.connect(editorTransport());
- async function call(name,args={}){const result=await client.callTool({name,arguments:args});evidence.push({name,args,result});if(result.isError)throw Error(`${name}: ${JSON.stringify(result.content)}`);console.log(`PASS ${name}`);const t=result.content.find(c=>c.type==='text')?.text;try{return JSON.parse(t);}catch{return t;}}
+ async function call(name,args={}){const result=await editorCall(client,name,args);evidence.push({name,args,result});if(result.isError)throw Error(`${name}: ${JSON.stringify(result.content)}`);console.log(`PASS ${name}`);const t=result.content.find(c=>c.type==='text')?.text;try{return JSON.parse(t);}catch{return t;}}
  const cap=await call('mc_workflow_capabilities');assert(Object.values(cap.apis).every(Boolean));
  assert((await call('mc_animation_codec')).length>0);
  await call('mc_create_project',{name:'workflow_acceptance',texture_size:128});
@@ -66,6 +67,6 @@ try {
  const groups=model.groups||[],right=groups.find(g=>g.name==='right_front_leg');assert(right);
  const rightKeys=model.animations.find(a=>a.name==='walk').animators[right.uuid].keyframes;assert.equal(rightKeys.length,3);assert.deepEqual(rightKeys.map(k=>k.time).sort(),[0,.5,1]);
  assert.equal(model.textures[0].uv_width,128);assert.equal(model.textures[0].fps,12);assert.equal(model.textures[0].wrap_mode,'repeat');
- const capture=await client.callTool({name:'craft_capture_views',arguments:{views:['iso'],max_edge:768,format:'png'}});evidence.push({name:'capture',result:capture});assert(!capture.isError);const image=capture.content.find(c=>c.type==='image');assert(image);writeFileSync(resolve(output,'preview.png'),Buffer.from(image.data,'base64'));
+ const capture=await editorCall(client,'craft_capture_views',{views:['iso'],max_edge:768,format:'png'});evidence.push({name:'capture',result:capture});assert(!capture.isError);const image=capture.content.find(c=>c.type==='image');assert(image);writeFileSync(resolve(output,'preview.png'),Buffer.from(image.data,'base64'));
  console.log('All workflow authoring checks passed; game engine execution remains separately verifiable.');
 }finally{writeFileSync(resolve(output,'evidence.json'),JSON.stringify(evidence,null,2));await client.close();}

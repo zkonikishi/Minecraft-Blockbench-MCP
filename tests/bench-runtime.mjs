@@ -1,4 +1,4 @@
-// Run after npm test: node tests/bench-runtime.mjs [runtime.mjs] [tool-catalog.mjs]
+// Run after npm test: node tests/bench-runtime.mjs [runtime.mjs] [api-v2.mjs]
 // Local CPU measurements only. No editor, relay, network, or user projects.
 import {performance} from 'node:perf_hooks';
 import {resolve} from 'node:path';
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 
 const url=path=>pathToFileURL(resolve(path)).href;
 const {createRuntime}=await import(url(process.argv[2]??'.test-output/runtime.mjs'));
-const directory=await import(url(process.argv[3]??'relay/tool-catalog.mjs'));
+const directory=await import(url(process.argv[3]??'relay/api-v2.mjs'));
 const now=()=>performance.now();
 const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
 function connect(){
@@ -31,7 +31,13 @@ for(let i=0;i<9;i++){
   reconnects.push(current.elapsed);
   current.runtime.stop();
 }
-const query=directory.createCatalog?.(first.tools)??(args=>directory.catalog(args,first.tools));
+const {searchRank}=await import('../relay/locale.mjs');
+const available=new Set(first.tools.map(t=>t.name));
+const rows=directory.v2MapRows().filter(r=>r.targets.some(t=>available.has(t)));
+const query=({category,query,limit=50})=>{
+  const matches=rows.filter(row=>(!category||category===row.category)&&(!query||searchRank(row.tool,row.action,row.targets,query)));
+  return {total:matches.length,actions:matches.slice(0,limit)};
+};
 const filters=[{},{category:'model',query:'网格'},{query:'animation',limit:10},{category:'texture',limit:10},{query:'倒角'}];
 const searches=[];
 let hits=0;

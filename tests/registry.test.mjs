@@ -1,4 +1,4 @@
-import {catalog,catalogTool} from '../relay/tool-catalog.mjs';
+import {inventory} from './task-inventory.mjs';
 import {ysmTools} from '../relay/ysm-tools.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -151,21 +151,11 @@ test('review CLI transport rejects non-loopback URLs before using a token',async
 
 test('task catalog covers every supported editor tool across modes without advertising gated tools',()=>{
   for(const options of [{},{desktop:true},{advanced:true},{desktop:true,advanced:true}]){
-    const tools=[catalogTool,...ysmTools,...runtime.createRuntime(options).list()];
-    const summary=catalog({},tools);
-    assert.equal(summary.categories.length,6);assert.equal(summary.total,tools.length);
-    const found=[];
-    for(const cat of summary.categories){
-      const page=catalog({category:cat.id,limit:100},tools);assert.equal(page.total,cat.count);
-      assert(!page.nextOffset);found.push(...page.tools.map(t=>t.name));
-      for(const name of cat.recommended)assert(page.tools.some(t=>t.name===name));
-    }
-    assert.deepEqual(found.sort(),tools.map(t=>t.name).sort());
-    const args={category:'model',query:'网格'};
-    const all=catalog({...args,limit:100},tools);
-    assert(all.tools.some(t=>t.name==='anim_add_meshes')&&all.tools.some(t=>t.name==='studio_extrude_mesh'));
-    const first=catalog({...args,limit:1},tools);
-    assert.deepEqual(catalog({...args,offset:first.nextOffset,limit:1},tools).tools,[all.tools[1]]);
+    const tools=[...ysmTools,...runtime.createRuntime(options).list()];
+    const found=inventory(tools);
+    assert.deepEqual(found.map(t=>t.id).sort(),tools.map(t=>t.name).sort());
+    const mesh=inventory(tools,'网格');
+    for(const id of ['anim_add_meshes','studio_extrude_mesh'])assert(mesh.some(t=>t.id===id));
   }
 });
 
@@ -200,11 +190,11 @@ test('0.5 planner, JSON feedback and build gates share only the active editor pr
 test('integrated coach tools are discoverable in Chinese and guides explain the local tool namespace',async()=>{
  const r=createRuntime(),tools=r.list();
  for(const [query,name] of [['规划','anim_plan_model'],['倒角','anim_bevel_cubes']]){
-  assert(catalog({category:'model',query,limit:100},tools).tools.some(t=>t.name===name));
+  assert(inventory(tools,query).some(t=>t.id===name));
  }
  const guide=await r.call('anim_get_guide',{topic:'quickstart'});
  assert(!guide.isError);
- assert.match(guide.content[0].text,/anim_plan_model/);
+ assert.match(guide.content[0].text,/mc_model_plan\.plan_model/);
  assert.match(guide.content[0].text,/QUICKSTART/);
  assert(!r.definitions.has('anim_find_references'));
  assert(!r.definitions.has('anim_request_review'));

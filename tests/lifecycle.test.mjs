@@ -1,3 +1,4 @@
+import {VERSION} from '../relay/protocol.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -51,14 +52,14 @@ test('plugin hello advertises version, protocol and editor identity; ping gets a
  const h=host();vm.runInContext(code,h.context);h.context.plugin.onload();await settle();
  const ws=h.sockets[0];ws.readyState=1;ws.onopen();
  const hello=JSON.parse(ws.sent[0]);
- assert.equal(hello.type,'hello');assert.equal(hello.version,'2.0.0');assert.equal(hello.protocol,2);
+ assert.equal(hello.type,'hello');assert.equal(hello.version,VERSION);assert.equal(hello.protocol,2);
  assert(typeof hello.editorId==='string'&&hello.editorId.length>=8);assert.equal(hello.mode,'web');
  ws.onmessage({data:JSON.stringify({type:'ping',nonce:'n-1',sentAt:12345})});
  await settle();
  const pong=JSON.parse(ws.sent.at(-1));
  assert.deepEqual({type:pong.type,nonce:pong.nonce,sentAt:pong.sentAt,busy:pong.busy},{type:'pong',nonce:'n-1',sentAt:12345,busy:0});
  assert.equal(pong.project,null);
- ws.onmessage({data:JSON.stringify({type:'ready',version:'2.0.0',protocol:2,compatible:false,status:'version_mismatch',suggestion:'Update the Blockbench plugin'})});
+ ws.onmessage({data:JSON.stringify({type:'ready',version:VERSION,protocol:2,compatible:false,status:'version_mismatch',suggestion:'Update the Blockbench plugin'})});
  await settle();
  assert.equal(ws.closed,true);
  h.context.plugin.onunload();

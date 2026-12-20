@@ -1,3 +1,5 @@
+> 历史资料。2.1 起请使用 [统一目录](TOOL-CATALOG-V2.md)，本页旧工具、旧地址不再有效。
+
 # 1.7.0 · 低 Token 模式与批量检查 / Compact MCP
 
 本地构建，未发布。**默认 /mcp 保留全部工具，不会自动切换。** 解压到新目录，执行 `npm ci --omit=dev --ignore-scripts`，按 README 配置本机令牌，重启 relay，重新加载配套的 `dist/minecraft_blockbench_mcp.js`。先连接编辑器，再刷新 MCP 客户端工具列表。
