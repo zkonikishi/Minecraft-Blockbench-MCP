@@ -25,7 +25,7 @@ function chordError(a: Vec, b: Vec, p: Vec, t: number): number {
   return max;
 }
 
-function simplifiedIndices(keys: Obj[], tolerance: number): number[] {
+export function simplifiedIndices(keys: Obj[], tolerance: number): number[] {
   const n = keys.length;
   if (n <= 2) return Array.from({length: n}, (_, i) => i);
   // Iterative Ramer-Douglas-Peucker style split: linear tracks are handled in
@@ -122,7 +122,7 @@ function cleanKeys(clip: Obj) {
   return clip;
 }
 
-function sampleLinear(keys: Obj[], time: number): Vec {
+export function sampleLinear(keys: Obj[], time: number): Vec {
   if (!keys.length) throw new Error('Empty sampled track');
   const t = Math.max(keys[0].time, Math.min(keys[keys.length - 1].time, time));
   const end = keys.findIndex(k => k.time >= t);

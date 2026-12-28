@@ -1,3 +1,5 @@
+import {refinement,refineProject,type Review} from './refine-project.js';
+import type {Sampler} from './visual-motion.js';
 import {z} from './schema.js';
 import {zodTool} from './registry.js';
 import {compileProject} from './creature-tools.js';
@@ -10,7 +12,7 @@ type Obj = Record<string,any>;
 type Patch = {id:string; face:string; before:number[]; after:number[]};
 const request=z.object({
   commit:z.boolean().optional(), ticket:z.string().regex(/^[0-9a-f]{32}$/).optional(),
-  deduplicate:z.boolean().optional(), uv:z.boolean().optional()
+  refine:refinement.optional(),deduplicate:z.boolean().optional(), uv:z.boolean().optional()
 }).strict();
 
 function editable(cube:Obj){
@@ -130,14 +132,28 @@ function apply(g:Obj,project:Obj,p:ReturnType<typeof plan>,original:string){
     throw Error('Repair cancelled and restored: '+String(error));
   }
 }
-export function repairTool(){
+export function repairTool(sample:Sampler){
+  let copy:{project:WeakRef<object>;ticket:string;review:Review;expires:number}|undefined;
   let prior:{project:WeakRef<object>;ticket:string;digest:string;actions:string;uv:boolean;deduplicate:boolean;expires:number}|undefined;
-  return zodTool('mc2_model_repair','Generic/free. Preview UV translation (may change sampled pixels). Opt in to deduplicate exact unreferenced siblings. Review examples then apply with only commit:true and the single-use ticket within five minutes. One Undo.',request,async raw=>{
+  return zodTool('mc2_model_repair','Generic/free. Preview UV translation (may change sampled pixels). Opt in to deduplicate exact unreferenced siblings. Review examples then apply with only commit:true and the single-use ticket within five minutes. One Undo for legacy edits. refine: round, rig (tapered automatic chains), cloth (secondary motion), automatic pixel atlas, texture dedup and repairs (batch collision clearance) on a NEW tab. No changes to source.',request,async raw=>{
     const a=raw as z.infer<typeof request>;
     const host=globalThis as Obj,project=host.Project;
     ready(host,project);
-    if(a.commit?(!a.ticket||a.uv!==undefined||a.deduplicate!==undefined):a.ticket!==undefined)
+    if(a.commit?(!a.ticket||a.uv!==undefined||a.deduplicate!==undefined||a.refine!==undefined):a.ticket!==undefined)
       throw Error('Apply with only commit:true and a preview ticket');
+    const pending=copy;
+    copy=undefined;
+    if(a.refine||(a.commit&&pending)){
+      prior=undefined;
+      if(a.uv!==undefined||a.deduplicate!==undefined)throw Error('Use refine separately from in-place repair');
+      if(a.commit&&(pending?.ticket!==a.ticket||pending!.project.deref()!==project||Date.now()>=pending!.expires))
+        throw Error('Unknown or expired refinement preview');
+      const res=await refineProject(a.refine??pending!.review.spec,sample,a.commit?pending!.review:undefined);
+      if(!res.review)return {...res.summary,committed:!!a.commit};
+      const ticket=crypto.randomUUID().replaceAll('-','');
+      copy={project:new WeakRef(project),ticket,review:res.review,expires:Date.now()+300000};
+      return {...res.summary,committed:false,ticket};
+    }
     if(a.commit&&(!prior||prior.ticket!==a.ticket||prior.project.deref()!==project||Date.now()>=prior.expires))
       throw Error('Unknown or expired preview; preview again');
     const current=a.commit?prior:undefined;
@@ -161,5 +177,5 @@ export function repairTool(){
     const ticket=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
     prior={project:new WeakRef(project),ticket,digest,actions,uv,deduplicate,expires:Date.now()+300000};
     return {...p.summary,committed:false,ticket};
-  },{annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false}});
+  },{projectChange:true,annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false}});
 }

@@ -5,8 +5,16 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {editorTransport} from './editor-transport.mjs';
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
-import {dirname,resolve,join} from 'node:path';
-import {nativeVersion,probeServer,serverEntry} from '../relay/server-link.mjs';
+import {batch} from './production-batch.mjs';
+import {compileScene,sceneSummary} from '../relay/scene-link.mjs';
+import {validatedCast} from '../relay/server-tools.mjs';
+import {loadScene,sceneLink,writeScene,readCast,probeCast} from './scene-export.mjs';
+import {combatPlan} from '../relay/combat-link.mjs';
+import {checkPack} from './read-pack.mjs';
+import {execFileSync} from 'node:child_process';
+import {basename,dirname,resolve,join} from 'node:path';
+import {observeCycle} from './game-observation.mjs';
+import {nativeProtocol,nativeVersion,probeServer,serverEntry} from '../relay/server-link.mjs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -19,13 +27,16 @@ async function call(c,name,args={}){
   if(r.isError||r.content[0]?.type!=='text')throw Error(name+' failed: '+String(r.content[0]?.text??'no text').slice(0,300));
   return r.content[0].text;
 }
-export async function stageModels(o,fromEditor){
+export async function stageModels(o,fromEditor,env=process.env){
   let c;
   try{
     let variants;
     if(fromEditor){
-      c=client();await c.connect(editorTransport());
-      variants=JSON.parse(await call(c,'mc_export_engine_variants',{brief:false})).variants;
+      const profile=o.profile?JSON.parse(await readFile(o.profile,'utf8')):undefined;
+      c=client();await c.connect(editorTransport(env));
+      variants=JSON.parse(await call(c,'mc_export_engine_variants',{brief:false,profile})).variants;
+      if(profile&&(!Array.isArray(variants)||variants.some(v=>v.report?.compatibility?.usage!==(profile.usage??'generic')||
+        (profile.adapt&&!v.report?.adaptation))))throw Error('Editor did not apply profile');
     }
     const items=await Promise.all(targets.map(async target=>{
       const v=variants?.find(v=>v.target===target);
@@ -56,6 +67,64 @@ export async function preflight(o){
   }else if(o.bettermodel||o.modelengine)throw Error('Pass --manifest to verify exported model files');
   return {...await probeServer(o['server-mcp']??process.env.BLOCKBENCH_SERVER_MCP_ROOT,version),...(handoff?{handoff}:{})};
 }
+function packOptions(o){
+  const split=s=>s===undefined?[]:s.split(',').map(t=>t.trim());
+  return {items:split(o.items),sounds:split(o.sounds)};
+}
+export async function combatLink(o){
+  if(!o.manifest||!o.recipe||basename(o.manifest)!=='handoff.json')throw Error('Expected --recipe and --manifest <model>/handoff.json');
+  if(!o.pack&&(o.items||o.sounds))throw Error('Supply --pack with required resources');
+  const resources=packOptions(o);
+  const manifest=JSON.parse(await readFile(o.manifest,'utf8'));
+  const dir=dirname(resolve(o.manifest)),directory=dirname(dir),models={};
+  for(const k of targets){
+    const bytes=await readFile(join(dir,k+'.bbmodel'));
+    if(sha(bytes)!==manifest.models?.[k])throw Error(k+' model does not match handoff');
+    models[k]=JSON.parse(bytes);
+  }
+  const {plan,catalog,events,callbacks}=combatPlan(JSON.parse(await readFile(o.recipe,'utf8')),models,manifest);
+  const {model}=plan.blockbench[0];
+  const script=o.scene?await loadScene(o.scene):undefined;
+  const cast=script?await readCast(script,dir):{};
+  const scene=script?compileScene(script,models.modelengine,manifest,validatedCast(cast)):undefined;
+  if(scene&&scene.model!==model)throw Error('Scene lead differs from combat model');
+  if(scene)resources.sounds=[...new Set([...resources.sounds,...scene.sounds])];
+  const pack=o.pack?await checkPack(o.pack,resources):undefined;
+  if(pack&&!pack.ok)return {ok:false,pack,runtimeVerified:false};
+  if(basename(dir)!==model)throw Error('Handoff folder must match model id');
+  const {root}=await serverEntry(o['server-mcp']??process.env.BLOCKBENCH_SERVER_MCP_ROOT);
+  const report=await probeServer(root,o.version??'26.4.1',undefined,{plan,catalog,events,directory});
+  const result={...report,ok:report.compatible&&report.matched,callbacks,pack,...(scene?{scene:sceneSummary(scene)}:{}),exportVerified:false};
+  if(result.ok&&script?.actors)result.cast=await probeCast(o,dir,model,manifest,cast);
+  if(!result.ok||!o.out)return result;
+  // Only the explicit local CLI invokes the selected project's offline exporter.
+  const out=resolve(o.out),recipe=join(out,'plan.json'),destination=join(out,'export');
+  await mkdir(out);
+  await writeFile(recipe,JSON.stringify(plan,null,2),{flag:'wx'});
+  const env={MCP_BLOCKBENCH_DIR:directory};
+  for(const key of ['TEMP','TMP','TMPDIR','SYSTEMROOT','HOME','USERPROFILE','PATH'])if(process.env[key])env[key]=process.env[key];
+  execFileSync(process.execPath,[join(root,'tools','dungeon-pack.mjs'),recipe,destination],
+    {cwd:root,windowsHide:true,timeout:45000,env});
+  const name='MCP_'+plan.id,base=join(destination,'MythicMobs','packs',name);
+  const bindings=JSON.parse(await readFile(join(destination,'bindings.json'),'utf8'));
+  if(sha(await readFile(join(base,'models',model+'.bbmodel')))!==manifest.models.modelengine||
+     JSON.stringify(bindings.animationBindings)!==JSON.stringify(report.animationBindings))throw Error('Exported bytes or bindings changed');
+  const yaml=async dir=>(await readFile(join(base,dir,name+'.yml'),'utf8')).replaceAll('\r\n','\n');
+  const mobs=await yaml('mobs'),skills=await yaml('skills');
+  if(!mobs.includes('model{mid='+model+'} @self ~onSpawn'))throw Error('Missing model trigger');
+  for(const b of report.animationBindings){
+    const lines=[b.generatedSkill+':','  Skills:','  - state{mid='+model+';s='+b.clip+'} @self'];
+    if(b.delayTicks)lines.push('  - delay '+b.delayTicks);
+    if(b.skill)lines.push('  - skill{s='+b.skill+'} @self');
+    if(!mobs.includes('skill{s='+b.generatedSkill+'} @self ~'+b.trigger)||!skills.includes(lines.join('\n')+'\n'))
+      throw Error('Incorrect exported skill: '+b.trigger);
+  }
+  if(scene)result.scene=await writeScene(join(out,'scene'),scene,cast,models.modelengine);
+  result.exportVerified=true;
+  await writeFile(join(out,'receipt.json'),JSON.stringify(result,null,2),{flag:'wx'});
+  return result;
+}
+
 async function verify(o){
   const version=nativeVersion(o.version);
   const port=Number(o.port),auth=o.auth??'offline',username=o.username;
@@ -63,40 +132,54 @@ async function verify(o){
   const manifest=JSON.parse(await readFile(o.manifest,'utf8'));
   await checkInputs(manifest,o);
   const {root,entry}=await serverEntry(o['server-mcp']??process.env.BLOCKBENCH_SERVER_MCP_ROOT);
-  const c=client(),report={schema:1,manifest,host:'127.0.0.1',port,username,version,visualVerified:false,protocolObserved:false};
-  const args=[entry,'--host',report.host,'--port',String(port),'--connection-mode','native','--version',version,'--username',username,'--auth',auth,'--behavior-mode','player'];
+  const c=client(),report={schema:1,manifest,host:'127.0.0.1',port,version,protocol:nativeProtocol(version),visualVerified:false,modelIdentityVerified:false,runtimeVerified:false,protocolObserved:false};
+  const args=[entry,'--host',report.host,'--port',String(port),'--connection-mode','native','--version',version,'--username',username,'--auth',auth,'--behavior-mode','player','--access-policy','restricted','--no-auto-reconnect'];
   await mkdir(o.out);
   try{
     await c.connect(new StdioClientTransport({command:process.execPath,args,cwd:root,stderr:'inherit'}));
     const names=(await c.listTools()).tools.map(t=>t.name);
-    for(const n of ['get-player-state','list-nearby-entities'])if(!names.includes(n))throw Error('Missing Server MCP tool: '+n);
-    let last='';
-    for(let i=0;i<40;i++){
-      try{
-        const state=JSON.parse(await call(c,'get-player-state'));
-        if(!Number.isFinite(state.position?.x)||state.connection?.clientVersion!==version||state.connection?.endpoint?.host!==report.host||state.connection?.endpoint?.port!==port)throw Error('Wrong or unavailable server state');
-        const displays=await call(c,'list-nearby-entities',{type:'item_display',maxDistance:32});
-        const ids=new Set([...displays.matchAll(/^- id=(\d+) /gm)].map(m=>m[1]));
-        if(!ids.size)throw Error('No item displays observed near test player');
-        report.player=state.username;report.position=state.position;report.itemDisplayCount=ids.size;report.entities=displays;
-        report.protocolObserved=true;break;
-      }catch(err){last=err.message;await wait(1000)}
-    }
-    if(!report.protocolObserved)throw Error('Server observation failed: '+last);
-    // Keep the observer present for one full fixture animation cycle.
-    await wait(21000);
-    report.endState=JSON.parse(await call(c,'get-player-state'));
-    return report;
-  }catch(e){report.error=e.message;throw e}
+    for(const n of ['get-capabilities','get-connection-status','get-player-state','list-nearby-entities'])
+      if(!names.includes(n))throw Error('Missing Server MCP tool: '+n);
+    const observed=await observeCycle(c,report,wait);
+    await checkInputs(manifest,o);
+    return Object.assign(report,observed);
+  }catch(e){report.error='Game observation incomplete';throw e}
   finally{try{await c.close()}finally{await writeFile(join(o.out,'server-receipt.json'),JSON.stringify(report,null,2),{flag:'wx'})}}
 }
 if(import.meta.main??(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))){
-  const {values:o,positionals:[mode]}=parseArgs({allowPositionals:true,options:Object.fromEntries(['out','bettermodel','modelengine','server-mcp','port','username','auth','manifest','version'].map(k=>[k,{type:'string'}]))});
-  if(mode==='preflight'){
-    const result=await preflight(o);
-    console.log(JSON.stringify(result));if(!result.compatible)process.exitCode=2;
+  const {values:o,positionals:[mode]}=parseArgs({allowPositionals:true,options:Object.fromEntries(['out','bettermodel','modelengine','server-mcp','port','username','auth','manifest','version','pack','items','sounds','recipe','profile','scene','pages','trace','animation','anchor-bone'].map(k=>[k,{type:'string'}]))});
+  if('pages' in o&&mode!=='scene')throw Error('--pages requires scene mode');
+  if('scene' in o&&(!o.scene||mode!=='combat'))throw Error('--scene is only for combat; scene mode takes --recipe');
+  if((('trace' in o)||('animation' in o)||('anchor-bone' in o))&&mode!=='sync')throw Error('--trace requires sync');
+  if(mode==='sync'){
+    if(Object.keys(o).some(k=>!o[k]||!['trace','out','modelengine','animation','manifest','anchor-bone'].includes(k)))throw Error('Unsupported sync option');
+    const result=await (await import('./sync-report.mjs')).exportTrace(o);
+    console.log(JSON.stringify(result));if(!result.ok)process.exitCode=2;
+  }else if(mode==='fx'){
+    if(Object.keys(o).some(k=>!o[k]||!['recipe','manifest','out'].includes(k)))throw Error('Unsupported fx option');
+    console.log(JSON.stringify(await (await import('./fx-export.mjs')).fxExport(o)));
+  }else if(mode==='scene'){
+    if(Object.keys(o).some(k=>!o[k]||!['recipe','out','manifest','pack','server-mcp','version','pages'].includes(k)))throw Error('Unsupported scene option');
+    const result=await sceneLink(o);console.log(JSON.stringify(result));if(!result.ok)process.exitCode=2;
   }else{
-    if(!o.out||!['export','from-files','observe'].includes(mode))throw Error('Usage: server-mcp-link.mjs preflight|export|from-files|observe (see docs/SERVER-MCP.md)');
-    console.log(JSON.stringify(mode==='observe'?await verify(o):await stageModels(o,mode==='export')));
+    if(['pack','items','sounds'].some(k=>k in o)&&!['combat','batch','check-pack'].includes(mode))
+      throw Error('Resource checks require check-pack or combat');
+    if('pack' in o&&!o.pack)throw Error('Missing pack path');
+    if('recipe' in o&&!['batch','combat'].includes(mode))throw Error('--recipe requires combat or batch');
+    if(o.profile&&mode!=='export')throw Error('--profile is for export only');
+    if(mode==='batch'){
+      const r=await batch(o,combatLink);
+      console.log(JSON.stringify({...r,items:r.items?.map(({summary,...rest})=>rest)}));
+      if(!r.ok)process.exitCode=2;
+    }else if(mode==='check-pack'||mode==='combat'){
+      const result=mode==='combat'?await combatLink(o):await checkPack(o.pack,packOptions(o));
+      console.log(JSON.stringify(result));if(!result.ok)process.exitCode=2;
+    }else if(mode==='preflight'){
+      const result=await preflight(o);
+      console.log(JSON.stringify(result));if(!result.compatible)process.exitCode=2;
+    }else{
+      if(!o.out||!['export','from-files','observe'].includes(mode))throw Error('Usage: server-mcp-link.mjs sync|fx|scene|batch|check-pack|combat|preflight|export|from-files|observe (see docs/SERVER-MCP.md)');
+      console.log(JSON.stringify(mode==='observe'?await verify(o):await stageModels(o,mode==='export')));
+    }
   }
 }

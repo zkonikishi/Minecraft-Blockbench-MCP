@@ -22,9 +22,9 @@ function chunk(type:string,data:Uint8Array){
   return out;
 }
 // DOM-independent: a single RGBA8 image with unfiltered scanlines.
-async function png(size:number,rows:Uint8Array<ArrayBuffer>){
+export async function png(size:number,rows:Uint8Array<ArrayBuffer>,height=size){
   const header=new Uint8Array(13),view=new DataView(header.buffer);
-  view.setUint32(0,size);view.setUint32(4,size);header.set([8,6],8);
+  view.setUint32(0,size);view.setUint32(4,height);header.set([8,6],8);
   const stream=new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'));
   const zipped=new Uint8Array(await new Response(stream).arrayBuffer());
   let binary='';

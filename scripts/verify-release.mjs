@@ -14,7 +14,7 @@ const required=[
  'Blockbench-Manager.cmd','Blockbench-Manager.sh','Blockbench-Manager.command','YSM-Drop.cmd','scripts/ysm-drop.mjs','scripts/stage-ysm-portable.mjs','scripts/manage.mjs','docs/1.51-1.56.md',
  'docs/FX-REFERENCE.md','src/converters/ysm/state-links.mjs','src/converters/ysm/playback.mjs','src/converters/ysm/play-index.mjs','src/converters/ysm/preview-model.mjs','src/converters/ysm/viewer.mjs','src/converters/ysm/presentation.mjs','src/converters/ysm/framing.mjs',
  'YSM-Compare.cmd','scripts/ysm-game-check.mjs','YSM-Batch.cmd','scripts/ysm-compare.mjs','src/converters/ysm/compare.mjs','src/converters/ysm/scene.mjs','src/converters/ysm/batch.mjs','src/converters/ysm/batch-job.mjs','YSM-Export.cmd','scripts/ysm-export.mjs','src/converters/ysm/export.mjs','package.json','package-lock.json','LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.zh-CN.md',
- 'relay/server.mjs','relay/cli.mjs','relay/launcher.mjs','relay/api-v2.mjs','relay/protocol.mjs','relay/ysm-tools.mjs','README.ja.md','relay/locale.mjs','docs/TOOL-CATALOG.md',
+ 'relay/server.mjs','relay/sync.mjs','relay/motion-reference.mjs','scripts/sync-report.mjs','relay/cli.mjs','relay/launcher.mjs','relay/api-v2.mjs','relay/protocol.mjs','relay/ysm-tools.mjs','README.ja.md','relay/locale.mjs','docs/TOOL-CATALOG.md',
  'CHANGELOG.md','docs/MIGRATION-V2.md','docs/V2-FEATURE-MATRIX.md','scripts/build-info.mjs','dist/build-info.json','dist/bedrock-animation.mjs','dist/engine-audit.mjs','scripts/platform.mjs','relay/locale.mjs','dist/minecraft_blockbench_mcp.js','dist/LICENSE','dist/THIRD_PARTY_NOTICES.md','dist/SHA256SUMS',
  'dist/licenses/sosadly-MIT.txt','dist/licenses/dependency-inventory.json',
  'vendor/ysmparser/LICENSE.txt','vendor/ysmparser/provenance.json',
@@ -50,7 +50,7 @@ const load=p=>import(pathToFileURL(join(root,p)).href);
 const {startRelay}=await load('relay/server.mjs');
 const {Client}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
 const {StreamableHTTPClientTransport}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js');
-const token=randomBytes(32).toString('hex'),relay=await startRelay({token,port:0}),client=new Client({name:'release-verification',version:'1'});
+const token=randomBytes(32).toString('hex'),relay=await startRelay({token,port:0,pluginFile:join(root,'dist','minecraft_blockbench_mcp.js')}),client=new Client({name:'release-verification',version:'1'});
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${relay.port}/mcp`),{requestInit:{headers:{Authorization:`Bearer ${token}`}}}));
  const list=await client.listTools();assert.ok(list.tools.some(t=>t.name==='mc_ysm_inspect'));

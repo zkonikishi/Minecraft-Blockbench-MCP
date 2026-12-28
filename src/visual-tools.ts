@@ -1,3 +1,4 @@
+import {repairTool} from './model-repair.js';
 import {fingerprint,revisions} from './revisions.js';
 import {motionReviewTool,type Sampler} from './visual-motion.js';
 import {comparePixels,referenceImage} from './visual-pixels.js';
@@ -59,8 +60,19 @@ export function visualTools(definitions:Map<string,ToolDefinition>) {
     if(matches.length!==1)throw Error('Animation missing or ambiguous');
     if(times.some(t=>t>matches[0].length))throw Error('Sample exceeds animation duration');
     const previous={mode:g.Modes?.selected?.id||g.Modes?.id,animation:g.Animation.selected,time:g.Timeline.time};
+    // Desktop 5.2 creates empty bone tracks on first entering Animate. Restore
+    // only newly materialised defaults, never a track with user keys or flags.
+    const originals=new Map<any,Set<string>>();
+    if(previous.mode==='edit')for(const clip of g.Animation.all)
+      originals.set(clip,new Set(Object.keys(clip.animators??{})));
     try{
+      let quantum=Date.now();
       for(const time of times){
+        // Yield only between complete native poses, never mid-matrix update.
+        if(Date.now()-quantum>=80){
+          await new Promise<void>(resolve=>setTimeout(resolve,0));
+          quantum=Date.now();
+        }
         if(project!==g.Project)throw Error('Project changed during sampling');
         await invoke('mc_preview_animation',{animation:matches[0].uuid,time});
         if(project!==g.Project)throw Error('Project changed during sampling');
@@ -72,13 +84,25 @@ export function visualTools(definitions:Map<string,ToolDefinition>) {
         else if(g.Animation.selected===matches[0])matches[0].unselect?.();
         g.Timeline.setTime(previous.time);
         if(previous.mode)g.Modes.options[previous.mode]?.select();
+        if(previous.mode==='edit'){
+          for(const [clip,ids] of originals){
+            for(const [id,track] of Object.entries<any>(clip.animators??{})){
+              if(!ids.has(id)&&track?.type==='bone'&&track.keyframes?.length===0&&
+                 !track.rotation_global&&!track.quaternion_interpolation&&!track.locked)delete clip.animators[id];
+            }
+          }
+          if(!previous.animation&&g.Animation.selected===matches[0]){
+            matches[0].selected=false;
+            if(g.Project.selected_animation===matches[0])g.Project.selected_animation=previous.animation;
+          }
+        }
         if(previous.mode==='animate'){g.Animator.preview();g.TextureAnimator?.playAnimationFrame(previous.time);}
       }
     }
   };
   const metadata=(value:unknown)=>({type:'text' as const,text:JSON.stringify(value)});
   return [
-    visualDetailTool(),motionReviewTool(sample),
+    repairTool(sample),visualDetailTool(),motionReviewTool(sample),
     zodTool('mc_visual_capabilities','Discover shared visual evidence tools for every model format and engine. Images are evidence, not an automatic visual or game-runtime verdict.',z.object({}).strict(),()=>({
       tools:['mc_visual_capture','mc_visual_detail','mc_visual_texture','mc_visual_animation','mc_visual_compare','mc_visual_motion_review'],engines:'format-independent',
       views:['iso','north','south','east','west','up','down'],renderModes:['current','textured','solid','wireframe'],

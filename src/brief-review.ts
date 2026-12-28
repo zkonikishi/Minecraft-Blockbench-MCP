@@ -1,4 +1,5 @@
-import {auditModel,prepareEngineExport,type EngineTarget} from './engine-audit.js';
+import {auditModel,previewEngineExport,prepareEngineExport,type EngineTarget} from './engine-audit.js';
+import type {EngineProfile} from './engine-profile.js';
 import {qualityPass} from './quality-pass.js';
 
 type Model=Record<string,any>;
@@ -16,6 +17,7 @@ export function auditBrief(report:Audit,limit=3){
     }
   }
   return {target:report.target,ok:report.ok,counts:report.counts,errors,warnings,
+    ...(report.compatibility?{compatibility:report.compatibility}:{}),
     ...(report.uvRemaps?{remappedFaces:report.uvRemaps.reduce((n,t)=>n+t.faces,0)}:{}),
     examples,omitted:report.findings.length-examples.length,runtimeVerified:false};
 }
@@ -33,7 +35,7 @@ export function qualityBrief(q:ReturnType<typeof qualityPass>){
 }
 
 // Both the full export and the preview must filter exactly the same native boxes.
-export function engineVariants(base:Model,remap:boolean,brief:boolean,limit=3,modelEngineRecovery?:Model,select:EngineTarget='both'){
+export function engineVariants(base:Model,remap:boolean,brief:boolean,limit=3,modelEngineRecovery?:Model,select:EngineTarget='both',profile?:EngineProfile){
   const boxes=new Set((base.elements||[]).filter((e:any)=>e.type==='bounding_box').map((e:any)=>e.uuid));
   const prune=(list:any[]):any[]=>list.filter(n=>!boxes.has(typeof n==='string'?n:n.uuid)).map(n=>typeof n==='object'?{...n,children:prune(n.children||[])}:n);
   const shared={...base,elements:(base.elements||[]).filter((e:any)=>!boxes.has(e.uuid)),outliner:prune(base.outliner||[]),collections:(base.collections||[]).map((c:any)=>({...c,children:(c.children||[]).filter((uuid:string)=>!boxes.has(uuid))}))};
@@ -41,12 +43,11 @@ export function engineVariants(base:Model,remap:boolean,brief:boolean,limit=3,mo
     const model=target==='modelengine'&&modelEngineRecovery
       ?{...shared,animations:base.animations.map((a:Model)=>a.name==='recover'?modelEngineRecovery:a)}
       :shared;
-    const filename=`${base.name}_${target}.bbmodel`;
-    if(!brief)return {target,filename,...prepareEngineExport(model,target,remap)};
-    // Only BetterModel can need a modified copy. Never return either payload here.
-    const report=target==='bettermodel'&&remap?prepareEngineExport(model,target,true).report
-      :{...auditModel(model,target),uvRemaps:[]};
-    return {target,filename,report:auditBrief(report,limit)};
+    const filename=`${profile?.adapt?.model_id??base.name}_${target}.bbmodel`;
+    if(!brief)return {target,filename,...prepareEngineExport(model,target,remap,profile)};
+    // Preview the same per-engine copy as export without returning payloads.
+    const report=previewEngineExport(model,target,remap,profile);
+    return {target,filename,report:{...auditBrief(report,limit),...('adaptation' in report?{adaptation:report.adaptation}:{})}};
   });
   return {variants,removedAuthoringBoxes:boxes.size,runtimeVerified:false,...(brief?{previewOnly:true}:{})};
 }

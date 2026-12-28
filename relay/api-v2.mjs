@@ -21,9 +21,9 @@ const BUILTIN = {
   'mc_status': {status: '状态诊断（连接、版本、协议、编辑器和权限）'},
   'mc_workflow': {pipeline: '一次调用顺序编排多个 v2 工具步骤（每步独立鉴权；仅编排，不是跨工具事务）。'},
   'mc_tool_catalog': {list: '列出公开工具', actions: '列出某工具的动作', describe: '读取工具或动作的参数说明', coverage: '覆盖统计'},
-  'mc_server_package': {package: '从当前编辑器导出生成交接 manifest/SHA-256（不写文件，不连接服务器）。'},
-  'mc_server_validate': {validate: '校验交接 manifest 与模型哈希/JSON（纯离线）。'},
-  'mc_server_feedback': {feedback: '解析隔离观察/错误并给出修复建议（不连接服务器）。'},
+  'mc_server_package': {package: '从当前编辑器导出生成交接 manifest/SHA-256，可选 profile.adapt、fx 粒子与音效、combat 技能表、scene 剧情时间轴和 pack 预检（不写文件，不连接服务器）。'},
+  'mc_server_validate': {validate: '校验交接 manifest、模型哈希、fx 触发时点和预算、combat、scene 与内存 pack 资源引用（纯离线）。'},
+  'mc_server_feedback': {feedback: '解析隔离观察，或用 sync 比对 2–4 端；另传 reference 核原始动作（离线）。'},
 };
 const BUILTIN_PERMISSIONS = {
   'mc_workflow.pipeline': [],
@@ -32,7 +32,7 @@ const BUILTIN_PERMISSIONS = {
 const builtinPermission = (tool, action) => BUILTIN_PERMISSIONS[`${tool}.${action}`] ?? ['read'];
 
 // Strings are private editor operations. Multiple adapters share one public action.
-export const INTERNAL_TARGETS = {optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod', repair: 'mc2_model_repair'};
+export const INTERNAL_TARGETS = {molang: 'mc2_molang', optimize: 'mc2_animation_optimize', transition: 'mc2_animation_transition', lod: 'mc2_model_lod', repair: 'mc2_model_repair'};
 const TASKS = {
   mc_status: {description: '连接、工程和运行状态诊断；版本不匹配、失联和权限拒绝会返回明确代码。', routes: {
     status: [],
@@ -162,7 +162,7 @@ const TASKS = {
     select_mesh_elements: 'studio_select_mesh_elements',
     subdivide_mesh: 'studio_subdivide_mesh',
   }},
-  mc_model_optimize: {description: '可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。', routes: {
+  mc_model_optimize: {description: '模型优化与修复。repair 的 refine 可在新标签精修圆角、自动分段绑定 rig、烘焙 cloth、整理 UV、合并重复纹理并批量修复动画穿模 repairs。', routes: {
     audit_complexity: 'anim_audit_complexity',
     bevel_cubes: 'anim_bevel_cubes',
     fix_z_fighting: 'anim_fix_z_fighting',
@@ -312,10 +312,11 @@ const TASKS = {
     visual_animation: 'mc_visual_animation',
     preview: ['mc_preview_animation', 'anim_preview_animation'],
   }},
-  mc_animation_generate: {description: '自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。', routes: {
+  mc_animation_generate: {description: 'MoLang 动态动画生成/模拟/烘焙（molang），自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。', routes: {
     animate_mechanism: 'anim_animate_mechanism',
     generate_animation: 'anim_generate_animation',
     animation_chain: 'mc_animation_chain',
+    molang: {internal:'molang'},
   }},
   mc_animation_retarget: {description: '关键帧整体平移/缩放/镜像和骨骼动画复制到另一侧。', routes: {
     mirror_animating: 'mc_mirror_animating',
@@ -379,7 +380,7 @@ const TASKS = {
     geckolib_export_animations: 'studio_geckolib_export_animations',
     animation_codec: 'mc_animation_codec',
   }},
-  mc_export_pack: {description: 'CraftEngine 资源包、打包计划和引擎导出准备。', routes: {
+  mc_export_pack: {description: 'CraftEngine 资源包、打包计划和引擎导出准备；prepare_variants 可传 jobs 批量双导出。', routes: {
     craftengine_export: 'mc_craftengine_export',
     craftengine_pack_plan: 'mc_craftengine_pack_plan',
     prepare_variants: 'mc_prepare_variants',
@@ -441,13 +442,13 @@ const TASKS = {
   mc_server_preflight: {description: '离线 Server MCP 预检；仅在操作者配置 BLOCKBENCH_SERVER_MCP_ROOT 后注册。', routes: {
     server_preflight: 'mc_server_preflight',
   }},
-  mc_server_package: {description: '从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。', routes: {
+  mc_server_package: {description: '从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256，可带 profile.adapt、fx 粒子与音效、combat、scene（多演员、Cinematics、Typewriter 原生页面）与 cast 配角交接、pack；detail:full 返回配置；不写磁盘、不登录服务器。', routes: {
     package: [],
   }},
-  mc_server_validate: {description: '校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。', routes: {
+  mc_server_validate: {description: '校验调用方提供的交接 manifest 与模型哈希、fx 触发时点和预算、combat、scene 多演员时间轴、cast 配角交接或 pack.files 资源链；纯离线，不代表服务端验收。', routes: {
     validate: [],
   }},
-  mc_server_feedback: {description: '解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。', routes: {
+  mc_server_feedback: {description: '解析 receipt 给出修复建议，或用 sync 比对 2–4 端的骨骼、技能坐标和时序；另传 reference:{model,animation} 核原始动作。不连接服务器。', routes: {
     feedback: [],
   }},
 };
@@ -830,7 +831,11 @@ export function handlerToEnvelope(result, {tool, action, detail = 'summary', fie
       .filter(item => typeof item === 'string').slice(0, 4) : [];
   if (isObj(data)) {
     // Avoid repeating envelope fields on both the outer and inner object.
-    delete data.ok; delete data.runtimeVerified; delete data.warnings; delete data.next; delete data.nextSteps;
+    // Transport success is not a passing audit. A warning histogram is data,
+    // not the list of messages lifted to the outer envelope.
+    if(target==='mc_audit_model'&&typeof data.ok==='boolean')data.passed=data.ok;
+    if(Array.isArray(data.warnings))delete data.warnings;
+    delete data.ok; delete data.runtimeVerified; delete data.next; delete data.nextSteps;
   }
   // Project before truncation so e.g. elements.4095.uuid is still visible.
   // Summarize only the returned sample, not every cube/texture being omitted.

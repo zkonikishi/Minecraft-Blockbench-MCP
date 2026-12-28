@@ -81,6 +81,15 @@ test('unified create selects the implementation matching the supplied fields or 
   assert.equal(api.chooseTarget(api.actionMeta('mc_project_save', 'save'), {provider: 'craft', path: 'scoped/x.bbmodel', overwrite: true}, allTools), 'craft_save_project');
 });
 
+test('audit retains warning counts and distinguishes a rejected model from a failed call',()=>{
+ const result={content:[{type:'text',text:JSON.stringify({ok:false,warnings:{ME_HITBOX_MISSING:1},errors:{KEYFRAME_TIME:2}})}]};
+ for(const detail of ['full','summary']){
+  const env=api.handlerToEnvelope(result,{tool:'mc_validate_project',action:'audit_model',target:'mc_audit_model',detail});
+  assert.equal(env.ok,true);assert.equal(env.data.passed,false);assert.equal(env.runtimeVerified,false);
+  assert.deepEqual(env.data.warnings,{ME_HITBOX_MISSING:1});assert.equal(env.warnings,undefined);
+ }
+});
+
 test('v2 envelopes are uniform, summary-sized, field-selectable and never upgrade runtime verification', () => {
   const legacy = {content: [{type: 'text', text: JSON.stringify({created: 3, updated: 2, deleted: 1, warnings: ['a warning'],
     model: {elements: Array.from({length: 100}, (_, i) => ({i}))}, runtimeVerified: true, status: 'passed', nested: {a: 1, b: 2}})},
@@ -135,7 +144,10 @@ test('brief quality summaries omit empty count maps only; retain findings and se
 
 test('2.1 deletes all 46 provider aliases; the same operations and privileges survive on 21 actions',()=>{
   const rows=api.v2MapRows();
-  assert.equal(rows.length,302);
+  assert.equal(rows.length,303);
+  const motion=rows.filter(r=>r.action==='molang');
+  assert.equal(motion.length,1);assert.equal(motion[0].tool,'mc_animation_generate');
+  assert.deepEqual(motion[0].permissions,['edit']);
   const previous=JSON.parse(readFileSync(new URL('../docs/reports/baseline-routes.json',import.meta.url),'utf8'));
   const removed=Object.entries(previous).filter(([key,ids])=>ids.length && !api.actionMeta(...key.split('.')));
   assert.equal(removed.length,46);

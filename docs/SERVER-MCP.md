@@ -1,5 +1,9 @@
 # Blockbench MCP ↔ Minecraft Server MCP
 
+[dev.8 多演员交接](V3.0.md)：scene 可选 --server-mcp、--version、--pages；combat --scene 会独立校验演员清单，不改变原战斗波次。
+
+[3.0 开发版](V3.0.md)：export --profile、check-pack 以及 combat（静态目录校验、双文件核对、离线技能包导出）。combat 不调用下文的 observe。
+
 本项目通过本地脚本连接两个 MCP：制作端使用已有 relay 的 HTTP MCP；观察端启动用户指定的 Minecraft Server MCP（stdio）。两端用同一份模型的 SHA-256 对照，不新增常驻服务、运行依赖或游戏管理员权限。脚本不安装插件、不改服务端配置、不签发认证令牌。
 
 ## 无游戏联动预检（1.59 开发版）
@@ -9,6 +13,7 @@
 ```powershell
 $env:BLOCKBENCH_SERVER_MCP_ROOT = 'E:\path\to\Minecraft Server MCP'
 node scripts/server-mcp-link.mjs preflight --version 26.4
+node scripts/server-mcp-link.mjs preflight --version 26.4.1
 # 可选：按 handoff.json 核对同目录两份导出，或用 --bettermodel / --modelengine 指定副本
 node scripts/server-mcp-link.mjs preflight --version 26.3 --manifest handoff/handoff.json
 ```
@@ -27,7 +32,7 @@ node scripts/server-mcp-link.mjs preflight --version 26.3 --manifest handoff/han
 {"name":"mc_server_preflight","arguments":{"version":"26.4","project":true}}
 ```
 
-- 原生版本支持 26.3（默认，协议 777）和 26.4（协议 778）。未设置目录时不注册工具。每次临时启动 Server MCP，通过 stdio 读取工具列表、`get-capabilities` 和 `get-connection-status`，随后关闭。Server MCP 的启动连接由独占的本地临时端点直接断开，不访问真实游戏服，不需要游戏账号。
+- 原生版本支持 26.3（默认，协议 777）、26.4（协议 778）和 26.4.1（协议 779，需要对应 Server MCP 原生支持，不回退到 778）。未设置目录时不注册工具。每次临时启动 Server MCP，通过 stdio 读取工具列表、`get-capabilities` 和 `get-connection-status`，随后关闭。Server MCP 的启动连接由独占的本地临时端点直接断开，不访问真实游戏服，不需要游戏账号。
 - `project:true` 要求已连接支持简报的编辑器；`false` 跳过模型；省略时有简报能力才检查。通过 `mc_export_engine_variants` 的 `brief:true` 只获取 BetterModel / ModelEngine 的审核结果、错误和警告计数、换算面数。不会把模型或贴图传给 Server MCP。
 - 分开判断 `compatible`（客户端能力）与 `project.status`（`passed`、`needs-fixes`、`unavailable` 或 `skipped`）。`gameConnected`、`pluginsVerified`、`visualVerified` 均为 false。协议来自本地配置，**不证明目标服安装了引擎，也不证明画面正常**。
 - 可选开发验收：用 `BLOCKBENCH_TEST_SERVER_MCP_ROOT` 指定同一可信目录，运行 `npm test`，会额外用合成编辑器工程、真实 relay 与本机 Server MCP 检查两个原生版本。不启用真实服务器观察。
@@ -48,5 +53,5 @@ node scripts/server-mcp-link.mjs preflight --version 26.3 --manifest handoff/han
 
        node scripts/server-mcp-link.mjs observe --server-mcp SERVER_MCP_ROOT --port PORT --username McpModelProbe --auth offline --manifest handoff/handoff.json --bettermodel BM_LOADED_FILE --modelengine ME_LOADED_FILE --out observed
 
-   仅连 127.0.0.1。offline 仅用于专用离线测试夹具；正版测试服使用 microsoft 和该 MCP 自己的授权，不读取 HMCL 凭据。先校验两份文件，再以普通玩家行为模式读取 get-player-state、list-nearby-entities，等待模型附近出现 item_display，保留观察者 21 秒。输出 observed/server-receipt.json。不同引擎的包、样本和相机需另行验收。
+   仅连 127.0.0.1。offline 仅用于专用离线测试夹具；正版测试服使用 microsoft 和该 MCP 自己的授权，不读取 HMCL 凭据。先校验两份文件，再以普通玩家行为模式读取 get-player-state、list-nearby-entities，在受限权限、禁重连条件下验证连接；首次观测后每隔 7 秒采样，共 4 次，要求始终存在相同的 item_display ID。不能据此确定具体模型；不写入账号或坐标。输出 observed/server-receipt.json。不同引擎的包、样本和相机需另行验收。
 4. **判读。** 近处出现展示实体不等于两个引擎的模型都正确，更不是贴图与骨骼的最终画面。用独立世界里的引擎日志、同一时段在线人数及动作名交叉核对。Minecraft Server MCP 的 get-bot-view 是方块碰撞预览，不用它冒充资源包渲染截图。

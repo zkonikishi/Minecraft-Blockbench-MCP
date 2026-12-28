@@ -1,3 +1,5 @@
+import {compareViews} from './sync.mjs';
+import {compileFX,fxSummary} from './skill-effects.mjs';
 import {language,categoryLabel,searchRank,descriptionFor} from './locale.mjs';
 import {ysmTools, callYsm, inboxTool} from './ysm-tools.mjs';
 import {preflightTool, serverLink} from './server-link.mjs';
@@ -6,6 +8,10 @@ import {
   mcpResult, handlerPermissions, hasPermissions, PUBLIC_TOOL_NAMES, V2_CATEGORIES,
   DETAIL_LEVELS, selectFields, extractChanges, API_VERSION,
 } from './api-v2.mjs';
+import {validatedCast} from './server-tools.mjs';
+import {compileScene,sceneSummary} from './scene-link.mjs';
+import {combatPreview} from './combat-link.mjs';
+import {validatePack} from './resource-audit.mjs';
 import {packageVariants, validateHandoff, feedbackFromReceipt} from './server-tools.mjs';
 import {
   VERSION, RELAY_VERSION, PROTOCOL_VERSION, assessCompatibility, validToken, tokenFingerprint,
@@ -13,7 +19,7 @@ import {
 } from './protocol.mjs';
 import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import {readFile} from 'node:fs/promises';
+import {loadPluginBuild} from '../scripts/build-info.mjs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -51,7 +57,7 @@ export async function startRelay(options = {}) {
   const lang = language(options.lang ?? process.env.MINECRAFT_BLOCKBENCH_LANG ?? 'zh');
   const port = options.port ?? 39800;
   const requestTimeout = positive(options.requestTimeout ?? 120000, 120000, 3600000);
-  const pluginFile = options.pluginFile;
+  const plugin = options.pluginFile ? await loadPluginBuild(options.pluginFile) : null;
   const serverMcpRoot = options.serverMcpRoot ?? process.env.BLOCKBENCH_SERVER_MCP_ROOT;
   const maxPayload = options.maxPayload ?? 128 * 1024 * 1024;
   assertOptions({port, maxPayload});
@@ -120,10 +126,11 @@ export async function startRelay(options = {}) {
   const mcpSessions = new Map();
   let editorSequence = 0;
   let inventoryVersion = 0;
+  let lastDisconnect=null;
   let lastMismatch = null;
   let lastAuthFailureAt = null;
   let closing = false;
-  const stats = {authFailures: 0, requests: 0, timeouts: 0, cancels: 0, lockConflicts: 0, queueRejections: 0};
+  const stats = {recoveredRepairs:0,unconfirmedRepairs:0,authFailures: 0, requests: 0, timeouts: 0, cancels: 0, lockConflicts: 0, queueRejections: 0};
   const v2InventoryCache = new Map();
   const ajv = new Ajv({strict: false, allErrors: true, validateFormats: false});
   const validators = new WeakMap();
@@ -187,6 +194,7 @@ export async function startRelay(options = {}) {
       status,
       mode: editor.mode ?? null, blockbenchVersion: editor.blockbenchVersion ?? null,
       compatible: comp.compatible,
+      ...(plugin ? {buildId:plugin.buildId, pluginBuild:comp.pluginBuild, buildStatus:comp.code} : {}),
       relayVersion: VERSION,
       relayProtocol: PROTOCOL_VERSION,
       pluginVersion: comp.pluginVersion,
@@ -224,6 +232,7 @@ export async function startRelay(options = {}) {
     if (rawEditor) list = list.filter(editor => editor.id === rawEditor);
     const snapshots = list.map(editor => editorSnapshot(editor, permissions));
     const data = {
+      ...(plugin ? {buildId:plugin.buildId} : {}),
       status: rawEditor ? (snapshots[0]?.status ?? 'disconnected') : overallStatus(),
       relayVersion: VERSION,
       protocolVersion: PROTOCOL_VERSION,
@@ -243,11 +252,15 @@ export async function startRelay(options = {}) {
         editorId: only.id, blockbenchVersion: only.blockbenchVersion, pluginVersion: only.pluginVersion, pluginProtocol: only.pluginProtocol, relayProtocol: only.relayProtocol,
         project: only.project, mode: only.mode,
       });
+      if (plugin) Object.assign(data, {pluginBuild:only.pluginBuild, buildStatus:only.buildStatus});
       if (only.suggestion) data.suggestion = only.suggestion;
       if (only.warning) data.warning = only.warning;
     }
+    if(lastDisconnect&&(!rawEditor||lastDisconnect.editorId===rawEditor))
+      data.lastDisconnect={...lastDisconnect};
     if (!snapshots.length && lastMismatch && (!rawEditor || lastMismatch.editorId === rawEditor)) {
       Object.assign(data, {
+        ...(plugin ? {pluginBuild:lastMismatch.pluginBuild, buildStatus:lastMismatch.code} : {}),
         status: 'version_mismatch', pluginVersion: lastMismatch.pluginVersion, pluginProtocol: lastMismatch.pluginProtocol,
         relayProtocol: PROTOCOL_VERSION, compatible: false, suggestion: lastMismatch.suggestion, editorId: lastMismatch.editorId,
       });
@@ -502,36 +515,91 @@ export async function startRelay(options = {}) {
 
   async function handleServerBuiltin(tool, action, args, ctx, detail, fields, started) {
     const invalid = (message, data) => failureEnvelope('INVALID_ARGUMENTS', message, {data});
+    const withSounds=(pack,scene)=>!scene?.sounds?.length||!pack||typeof pack!=='object'||Array.isArray(pack)||
+      (pack.sounds!==undefined&&!Array.isArray(pack.sounds)) ? pack : {...pack,sounds:[...new Set([...(pack.sounds??[]),...scene.sounds])]};
     const project = data => {
-      let out = data;
-      if (detail === 'minimal' && tool === 'mc_server_package') out = {manifest: out.manifest, files: out.files?.map(({target, bytes, sha256}) => ({target, bytes, sha256}))};
+      let out = data.scene&&detail!=='full'&&detail!=='debug'?{...data,scene:sceneSummary(data.scene)}:data;
+      if(out.fx&&detail!=='full'&&detail!=='debug')out={...out,fx:fxSummary(out.fx)};
+      if (detail === 'minimal' && tool === 'mc_server_package') out = {manifest: out.manifest,...(out.fx?{fx:out.fx}:{}), ...(out.scene?{scene:out.scene}:{}), ...(out.pack?{pack:{ok:out.pack.ok,counts:out.pack.counts}}:{}), files: out.files?.map(({target, bytes, sha256}) => ({target, bytes, sha256}))};
       if (fields) out = selectFields(out, fields);
       return out;
     };
     if (tool === 'mc_server_validate') {
-      if (!checkKeys(args, ['manifest', 'models', 'filesBase64'])) return invalid('server_validate accepts manifest, models and filesBase64 only');
-      const result = validateHandoff(args);
+      if (!checkKeys(args, ['manifest', 'models', 'filesBase64','combat','pack','scene','cast','fx'])) return invalid('Expected manifest, models, filesBase64, combat, scene, cast, fx or pack');
+      const result = Object.keys(args).length===1 && args.pack!==undefined ? {ok:true,issues:[]} : validateHandoff(args);
+      if(args.pack!==undefined){
+        result.pack=validatePack(withSounds(args.pack,result.scene));
+        if(!result.pack.ok){result.ok=false;result.issues.push('Resource pack check failed');}
+      }
       if (result.ok !== true) {
-        const env = failureEnvelope('VALIDATION_FAILED', 'Handoff manifest or model bytes did not validate', {data: project(result)});
+        const env = failureEnvelope('VALIDATION_FAILED', 'Handoff, combat or resource pack did not validate', {data: project(result)});
         return env;
       }
       return {ok: true, code: 'OK', data: project(result), runtimeVerified: false};
     }
     if (tool === 'mc_server_feedback') {
-      if (!checkKeys(args, ['receipt'])) return invalid('server_feedback accepts receipt only');
+      if(args.sync!==undefined){
+        if(!checkKeys(args,['sync','reference']))return invalid('Use sync or receipt separately');
+        const verbose=detail==='debug'||detail==='full'||fields?.length;
+        // Keep the default feedback compact even for eight four-player rounds.
+        const compact=({pairs,worstPair,...rest})=>({...rest,
+          ...(pairs?{pairCount:pairs.length}:{}),
+          ...(worstPair?{worstPair:{slots:worstPair.slots,p95Ms:worstPair.p95Ms,maxMs:worstPair.maxMs}}:{})});
+        try{
+          const stats=compareViews(args.sync,args.reference);
+          if(!verbose&&stats.motion)delete stats.motion.byWindow;
+          const data=verbose?stats:stats.results?{...stats,results:stats.results.map(compact)}:compact(stats);
+          return {ok:true,code:'OK',data:project(data),runtimeVerified:false};
+        }catch(e){
+          const message=/^SYNC_[A-Z_]+$/.test(e.message)?e.message:'Invalid observer input';
+          if(e.motion)return failureEnvelope('VALIDATION_FAILED',message,{data:{message,motion:e.motion,motionVerified:false}});
+          if(!e.sync)return failureEnvelope('VALIDATION_FAILED',message);
+          const data=verbose?e.sync:{round:e.sync.round??1,skew:e.sync.skew,pairs:e.sync.pairs
+            .filter(p=>p.p95Ms>100||p.maxMs>250).map(({pair,p95Ms,maxMs})=>({pair,p95Ms,maxMs}))};
+          // failureEnvelope replaces the message whenever data is supplied.
+          return failureEnvelope('VALIDATION_FAILED',message,{data:{...project(data),message}});
+        }
+      }
+      if (!checkKeys(args, ['receipt'])) return invalid('Expected receipt or sync');
       const result = feedbackFromReceipt({receipt: args.receipt});
       if (result.ok === false) return invalid('receipt must be an object', {data: project(result)});
       return {ok: true, code: 'OK', data: project(result), runtimeVerified: false};
     }
     if (tool === 'mc_server_package') {
-      if (!checkKeys(args, [])) return invalid('server_package accepts no arguments; it packages the connected editor export');
-      const result = await invokeHandler('mc_export_engine_variants', {brief: false}, ctx);
+      if (!checkKeys(args, ['profile','combat','pack','scene','cast','fx'])) return invalid('Expected profile, combat, scene, cast, fx or pack');
+      const {combat,pack,scene,cast,fx,...editorArgs}=args;
+      if(cast!==undefined&&scene===undefined)return invalid('cast requires scene');
+      const audit=pack===undefined?undefined:validatePack(pack);
+      if(audit&&!audit.ok)return failureEnvelope('VALIDATION_FAILED','Resource pack check failed',{data:{pack:audit}});
+      const result = await invokeHandler('mc_export_engine_variants', {brief: false, ...editorArgs}, ctx);
       if (result.isError) return handlerToEnvelope(result, {tool, action, detail, fields, durationMs: Date.now() - started});
       let exported;
       try { exported = JSON.parse(result.content?.find(part => part.type === 'text')?.text); }
       catch { return failureEnvelope('INVALID_EDITOR_RESPONSE', 'Editor export did not return JSON'); }
+      if (args.profile !== undefined && !['modelengine','bettermodel'].every(target =>
+        exported?.variants?.find?.(v => v?.target === target)?.report?.compatibility?.usage === (args.profile?.usage ?? 'generic')))
+        return failureEnvelope('EXPORT_REJECTED', 'Editor did not confirm the requested audit profile on both variants');
+      if(args.profile?.adapt && !exported.variants.every(v=>v?.report?.adaptation))
+        return failureEnvelope('EXPORT_REJECTED','Editor did not confirm per-engine adaptation');
       const packed = packageVariants(exported);
+      if(audit)packed.pack=audit;
       if (!packed.ok) return failureEnvelope('EXPORT_REJECTED', 'Editor export is not a valid dual-engine handoff', {data: project(packed)});
+      if(fx!==undefined){
+        try{packed.fx=compileFX(fx,exported.variants.find(v=>v.target==='modelengine').model);}
+        catch(e){return failureEnvelope('FX_REJECTED',e.message.slice(0,320));}
+      }
+      if(scene!==undefined){
+        try{packed.scene=compileScene(scene,exported.variants.find(v=>v.target==='modelengine').model,packed.manifest,validatedCast(cast));}
+        catch(e){return failureEnvelope('SCENE_REJECTED',e.message);}
+        if(pack!==undefined&&packed.scene.sounds.length){
+          packed.pack=validatePack(withSounds(pack,packed.scene));
+          if(!packed.pack.ok)return failureEnvelope('VALIDATION_FAILED','Scene sounds missing',{data:{pack:packed.pack}});
+        }
+      }
+      if(combat!==undefined){
+        try{packed.combat=combatPreview(combat,Object.fromEntries(exported.variants.map(v=>[v.target,v.model])),packed.manifest);}
+        catch(e){return failureEnvelope('COMBAT_REJECTED',e.message);}
+      }
       const env = {ok: true, code: 'OK', data: project(packed), runtimeVerified: false};
       if (detail === 'debug') env.debug = {tool, action, durationMs: Date.now() - started, apiVersion: API_VERSION};
       return env;
@@ -649,6 +717,21 @@ export async function startRelay(options = {}) {
   function failPendingForEditor(editor, message, code) {
     for (const call of [...calls.values()]) {
       if (call.editor !== editor) continue;
+      if (call.recoverable&&!call.settled&&!closing) {
+        // Only an authenticated reply carrying the original opaque request ID
+        // can finish this write. No call is ever reissued on the new socket.
+        call.recovering=true;
+        clearTimeout(call.timer);
+        call.timer=setTimeout(()=>{
+          if(calls.get(call.id)!==call||call.settled)return;
+          stats.unconfirmedRepairs++;
+          call.settled=true;
+          cleanupCall(call);
+          call.resolve(fail('Repair outcome unknown after disconnect. Inspect the original project before retrying.','EDITOR_DISCONNECTED'));
+        },Math.max(0,Math.min(4000,call.startedAt+call.timeoutMs-Date.now())));
+        call.timer.unref?.();
+        continue;
+      }
       if (!call.settled) {
         call.settled = true;
         if (call.timer) { clearTimeout(call.timer); call.timer = null; }
@@ -718,9 +801,13 @@ export async function startRelay(options = {}) {
       lastMismatch = {
         editorId: editor.id, relayVersion: VERSION, pluginVersion: editor.compatibility.pluginVersion,
         pluginProtocol: editor.compatibility.pluginProtocol, relayProtocol: PROTOCOL_VERSION,
+        code:editor.compatibility.code, pluginBuild:editor.compatibility.pluginBuild,
         compatible: false, suggestion: editor.compatibility.suggestion, at: Date.now(),
       };
     }
+    if(!closing&&editor.compatibility.compatible)lastDisconnect={
+      editorId:editor.id,at:Date.now(),code:reasonCode,pending:countCallsFor(editor),
+      cause:editor.unresponsive?'unresponsive':reasonCode===4001?'replaced':reasonCode===1006?'transport_lost':'socket_closed'};
     failPendingForEditor(editor, 'Blockbench disconnected during execution; inspect state before retrying.', 'EDITOR_DISCONNECTED');
     editor.locks.clear();
     invalidate();
@@ -756,6 +843,8 @@ export async function startRelay(options = {}) {
     const id = randomUUID();
     const projectKey = editor.project?.uuid ?? editor.project?.name ?? 'untitled';
     const lockKey = `${editor.id}\u0000${projectKey}`;
+    if(mutating&&[...calls.values()].some(c=>c.recovering&&c.editor.id===editor.id))
+      return fail('Waiting for an interrupted repair receipt. Inspect status before editing.', 'PROJECT_LOCKED');
     if (mutating) {
       let lock = editor.locks.get(lockKey);
       if (lock && lock.expiresAt <= now) {
@@ -779,6 +868,7 @@ export async function startRelay(options = {}) {
         id, editor, ws: editor.ws, sessionId: ctx.sessionId ?? null, clientId: ctx.clientId ?? 'unknown',
         target: name, action: ctx.action, tool: ctx.tool, mutating, lockKey: mutating ? lockKey : null,
         startedAt: now, settled: false, abandoned: false, timer: null, abortCleanup: null, resolve,
+        recoverable:editor.repairReceipts&&name==='mc2_model_repair'&&args.commit===true,
         timeoutMs, probe,
       };
       if (mutating) {
@@ -1066,8 +1156,8 @@ export async function startRelay(options = {}) {
     if (!/^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(host)) { res.writeHead(403).end(); return; }
     if (!trustedOrigin(req.headers.origin)) { res.writeHead(403).end(); return; }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-    if (url.pathname === '/minecraft_blockbench_mcp.js' && req.method === 'GET' && pluginFile) {
-      try { const code = await readFile(pluginFile); res.writeHead(200, {'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Cache-Control': 'no-store'}).end(code); }
+    if (url.pathname === '/minecraft_blockbench_mcp.js' && req.method === 'GET' && plugin) {
+      try { const code = plugin.bytes; res.writeHead(200, {'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Cache-Control': 'no-store'}).end(code); }
       catch { res.writeHead(404).end(); }
       return;
     }
@@ -1081,7 +1171,7 @@ export async function startRelay(options = {}) {
       if (!client) { stats.authFailures++; lastAuthFailureAt = Date.now(); res.writeHead(401, {'WWW-Authenticate': 'Bearer realm="minecraft-blockbench-mcp"'}).end(); return; }
       res.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify({
         service: 'Minecraft Blockbench MCP', version: VERSION, protocolVersion: PROTOCOL_VERSION, apiVersion: API_VERSION,
-        status: overallStatus(), clientId: client.id, editorCount: [...editors.values()].filter(e => e.ws?.readyState === WebSocket.OPEN).length,
+        buildId:plugin?.buildId, status: overallStatus(), clientId: client.id, editorCount: [...editors.values()].filter(e => e.ws?.readyState === WebSocket.OPEN).length,
         sessionCount: mcpSessions.size,
       })); return;
     }
@@ -1128,10 +1218,17 @@ export async function startRelay(options = {}) {
           }
           const preferredId = typeof data.editorId === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(data.editorId) ? data.editorId : `editor-${++editorSequence}`;
           if (editors.size >= maxEditors && !editors.has(preferredId)) { ws.close(1013, 'Too many editors connected'); return; }
+          const compatibility = assessCompatibility(data.version, data.protocol, {expectedBuild:plugin?.buildId,pluginBuild:data.buildId});
           const old = editors.get(preferredId);
+          if (old?.compatibility.compatible && !compatibility.compatible && old.ws !== ws) {
+            clearTimeout(timer);
+            ws.send(JSON.stringify({type:'ready',version:VERSION,protocol:PROTOCOL_VERSION,...compatibility}));
+            ws.close(1008, 'Incompatible replacement editor');
+            return;
+          }
           if (old && old.ws !== ws) { try { old.ws.close(4001, 'Editor reconnected'); } catch {} }
-          const compatibility = assessCompatibility(data.version, data.protocol);
           editor = {
+            repairReceipts:data.repairReceipts===true,authKey:matching.hash,
             id: preferredId, ws, protocol: Number.isInteger(data.protocol) ? data.protocol : 1,
             blockbenchVersion: typeof data.blockbenchVersion==='string' && /^\d+\.\d+\.\d+(?:[-.][a-zA-Z0-9.]+)?$/.test(data.blockbenchVersion) ? data.blockbenchVersion.slice(0,48) : null,
             compatibility, mode: typeof data.mode === 'string' ? data.mode.slice(0, 32) : null,
@@ -1154,10 +1251,10 @@ export async function startRelay(options = {}) {
             lastAuthFailureAt = null;
             startHeartbeat(editor);
             try { ws.send(JSON.stringify({type: 'ready', version: VERSION, protocol: PROTOCOL_VERSION, editorId: preferredId,
-              compatible: true, heartbeatIntervalMs, pongTimeoutMs})); } catch {}
+              compatible: true, buildId:plugin?.buildId, repairReceipts:true, heartbeatIntervalMs, pongTimeoutMs})); } catch {}
           } else {
             try { ws.send(JSON.stringify({type: 'ready', version: VERSION, protocol: PROTOCOL_VERSION, editorId: preferredId,
-              compatible: false, status: 'version_mismatch', relayVersion: VERSION, pluginVersion: compatibility.pluginVersion,
+              compatible: false, code:compatibility.code, status: 'version_mismatch', relayVersion: VERSION, pluginVersion: compatibility.pluginVersion,
               relayProtocol: PROTOCOL_VERSION, pluginProtocol: compatibility.pluginProtocol, suggestion: compatibility.suggestion})); } catch {}
           }
           return;
@@ -1182,8 +1279,15 @@ export async function startRelay(options = {}) {
         }
         if (data.type === 'result' && typeof data.id === 'string') {
           const call = calls.get(data.id);
-          if (!call || call.editor !== editor) return;
+          if(!call)return;
+          const recovery=call.editor!==editor;
+          if(recovery&&(!call.recovering||call.settled||!editor.compatibility.compatible||
+              !editor.repairReceipts||editor.id!==call.editor.id||editor.authKey!==call.editor.authKey))return;
           const parsed = CallToolResultSchema.safeParse(data.result);
+          if(call.recoverable&&parsed.success){
+            if(recovery)stats.recoveredRepairs++;
+            try{ws.send(JSON.stringify({type:'repair_ack',id:data.id}));}catch{}
+          }
           const result = parsed.success ? parsed.data : fail('Editor returned invalid MCP content', 'INVALID_EDITOR_RESPONSE');
           settleCall(call, result);
         }

@@ -1,16 +1,17 @@
 {
   "schema": 1,
-  "version": "2.9.0",
+  "version": "3.0.0-rc.1",
   "protocolVersion": 2,
   "counts": {
     "publicTools": 57,
-    "actions": 302,
+    "actions": 303,
     "legacyMapped": 320,
     "mappedLegacyUnique": 320,
     "oldCatalogNames": 320,
     "unmappedLegacy": 0
   },
   "internalTargets": [
+    "mc2_molang",
     "mc2_animation_optimize",
     "mc2_animation_transition",
     "mc2_model_lod",

@@ -1,3 +1,6 @@
+import {compileFX} from './skill-effects.mjs';
+import {compileScene} from './scene-link.mjs';
+import {combatPreview} from './combat-link.mjs';
 // Relay-local Server MCP helpers. They never launch a Minecraft client or
 // connect to a server; they only transform/scoped-validate caller-provided
 // data or query the connected editor's in-memory export preview.
@@ -18,6 +21,7 @@ export function packageVariants(exportResult) {
   const variants = exportResult?.variants;
   if (!Array.isArray(variants)) return {ok: false, issues: ['Editor export did not return a variants array'], files: [], manifest: null};
   const issues = [], files = [], models = {};
+  if(variants.length!==SERVER_TARGETS.length)issues.push('Expected exactly two engine variants');
   for (const target of SERVER_TARGETS) {
     const variant = variants.find(item => item?.target === target);
     if (!variant) { issues.push(`Missing editor export for ${target}`); continue; }
@@ -45,7 +49,31 @@ export function packageVariants(exportResult) {
  * `models` accepts parsed bbmodel objects (pretty-printed with 2 spaces, as
  * the CLI exports them); `filesBase64` accepts exact raw bytes instead.
  */
-export function validateHandoff({manifest, models, filesBase64} = {}) {
+export function validatedCast(cast){
+  const result=new Map();
+  if(cast===undefined)return result;
+  if(!isObj(cast)||Object.keys(cast).length>7)throw Error('SCENE_CAST_LIMIT');
+  let total=0;
+  for(const [id,item] of Object.entries(cast)){
+    if(!isObj(item)||!(/^[a-z][a-z0-9_]{0,47}$/).test(id)||
+      Object.keys(item).some(k=>!['manifest','models','filesBase64'].includes(k))||
+      (item.models!==undefined)===(item.filesBase64!==undefined))throw Error('SCENE_CAST_INPUT');
+    const proof=checkHandoff(item,decoded=>{
+      for(const engine of SERVER_TARGETS){
+        const m=decoded[engine];
+        if((m.model_identifier||m.name)!==id)throw Error('SCENE_CAST_ID: '+id);
+      }
+      result.set(id,{model:decoded.modelengine,manifest:item.manifest});
+    });
+    if(!proof.ok)throw Error('SCENE_CAST_HASH: '+id+' '+proof.issues.join('; '));
+    total+=proof.files.reduce((n,f)=>n+f.bytes,0);
+    if(total>64*1024*1024)throw Error('SCENE_CAST_SIZE');
+  }
+  return result;
+}
+export function validateHandoff(args={}){return checkHandoff(args)}
+function checkHandoff({manifest, models, filesBase64, combat, scene, cast, fx},onVerified) {
+  const decoded = {};
   const issues = [];
   let hashesMatch = true, modelsValid = true;
   if (!isObj(manifest) || manifest.schema !== 1 || !isObj(manifest.models)) {
@@ -74,6 +102,7 @@ export function validateHandoff({manifest, models, filesBase64} = {}) {
     let parsed;
     try { parsed = JSON.parse(bytes.toString('utf8')); }
     catch { issues.push(`${target} is not valid JSON`); parsed = null; modelsValid = false; }
+    decoded[target] = parsed;
     const elements = Array.isArray(parsed?.elements) ? parsed.elements.length : 0;
     if (!elements) { issues.push(`${target} has no non-empty elements array`); modelsValid = false; }
     const actual = sha256(bytes); const matches = actual === expected.toLowerCase();
@@ -81,7 +110,24 @@ export function validateHandoff({manifest, models, filesBase64} = {}) {
     files.push({target, bytes: bytes.length, sha256: actual, expected: expected.toLowerCase(), matches,
       elements, animations: Array.isArray(parsed?.animations) ? parsed.animations.length : 0});
   }
-  return {ok: issues.length === 0, issues, files, manifestSchema: 1, hashesMatch, modelsValid,
+  let preview;
+  if (!issues.length && combat !== undefined) {
+    try { preview = combatPreview(combat, decoded, manifest); }
+    catch(e) { issues.push(e.message); }
+  }
+  if(!issues.length&&onVerified)onVerified(decoded);
+  if(cast!==undefined&&scene===undefined)issues.push('SCENE_CAST_WITHOUT_SCENE');
+  let effects;
+  if(!issues.length&&fx!==undefined){
+    try{effects=compileFX(fx,decoded.modelengine);}
+    catch(e){issues.push('FX: '+e.message.slice(0,320));}
+  }
+  let cinematic;
+  if(!issues.length&&scene!==undefined){
+    try{cinematic=compileScene(scene,decoded.modelengine,manifest,validatedCast(cast));}
+    catch(e){issues.push(e.message);}
+  }
+  return {ok: issues.length === 0, issues, files, ...(effects?{fx:effects}:{}), ...(cinematic?{scene:cinematic}:{}), ...(preview ? {combat:preview} : {}), manifestSchema: 1, hashesMatch, modelsValid,
     verification: {serverVerified: false, runtimeVerified: false},
     note: 'Offline manifest validation only; loading the model into a Minecraft server is a separate check.'};
 }

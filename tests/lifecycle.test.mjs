@@ -28,6 +28,25 @@ test('network disconnect retries, manual stop cancels retry, and policy rejectio
  h.actions.get('minecraft_blockbench_mcp_connect').click();await settle();h.sockets[2].onclose({code:1008});assert.equal(pending.size,0);
  h.context.plugin.onunload();
 });
+test('half-open handshake, lost relay pings and stale timeout generation',async()=>{
+ const pending=new Map();let serial=0;
+ const h=host(true,{setTimeout(fn,ms){pending.set(++serial,{fn,ms});return serial},clearTimeout(id){pending.delete(id)}});
+ const fire=async ms=>{
+   const item=[...pending].find(([,v])=>v.ms===ms);assert(item);
+   pending.delete(item[0]);item[1].fn();await settle();
+ };
+ vm.runInContext(code,h.context);h.context.plugin.onload();await settle();
+ const old=h.sockets[0];await fire(15000);assert(old.closed);await fire(500);
+ const ws=h.sockets[1];ws.readyState=1;ws.onopen();
+ await ws.onmessage({data:JSON.stringify({type:'ready',version:VERSION,compatible:true,heartbeatIntervalMs:2000,pongTimeoutMs:5000})});
+ const id=serial;
+ await ws.onmessage({data:JSON.stringify({type:'ping',nonce:'alive'})});
+ assert(!pending.has(id));assert.equal(pending.size,1);
+ const stale=pending.get(serial).fn;
+ await fire(16000);assert(ws.closed);await fire(500);
+ stale();await settle();assert.equal(h.sockets.length,3);assert(!h.sockets[2].closed);
+ h.context.plugin.onunload();assert.equal(pending.size,0);
+});
 test('plugin replacement releases old instance and leaves one action pair',async()=>{
  const h=host();vm.runInContext(code,h.context);h.context.plugin.onload();await settle();vm.runInContext(code,h.context);h.context.plugin.onload();await settle();assert.equal(h.sockets.length,2);assert(h.sockets[0].closed);assert(!h.sockets[1].closed);assert.equal(h.actions.size,2);h.context.plugin.onunload();
 });
@@ -91,4 +110,24 @@ test('duplicate load and unchanged settings do not interrupt the first editor wr
  h.settings.minecraft_blockbench_mcp_advanced.value=true;
  h.settings.minecraft_blockbench_mcp_advanced.onChange();
  assert(ws.closed);h.context.plugin.onunload();
+});
+
+test('manual Connect on a matching open socket is idempotent',async()=>{
+ const h=host();vm.runInContext(code,h.context);h.context.plugin.onload();await settle();
+ const original=h.sockets[0];original.readyState=1;original.onopen();
+ h.actions.get('minecraft_blockbench_mcp_connect').click();await settle();
+ assert.equal(h.sockets.length,1);assert.equal(original.readyState,1);h.context.plugin.onunload();
+});
+
+test('re-evaluating an active plugin preserves the same editor, settings and commands',async()=>{
+ const h=host();vm.runInContext(code,h.context);h.context.plugin.onload();await settle();
+ const ws=h.sockets[0];ws.readyState=1;ws.onopen();
+ const connect=h.actions.get('minecraft_blockbench_mcp_connect');
+ const first=h.context.minecraft_blockbench_mcp_cleanup;
+ vm.runInContext(code,h.context);h.context.plugin.onload();await settle();
+ assert.equal(first,h.context.minecraft_blockbench_mcp_cleanup);
+ assert.equal(h.actions.get('minecraft_blockbench_mcp_connect'),connect);
+ assert.equal(h.sockets.length,1);assert(!ws.closed);
+ assert.equal(first.reuse('different-build'),undefined);
+ h.context.plugin.onunload();assert(ws.closed);assert.equal(h.actions.size,0);
 });

@@ -1,11 +1,11 @@
 {
   "schema": 2,
-  "version": "2.9.0",
+  "version": "3.0.0-rc.1",
   "protocolVersion": 2,
   "apiVersion": "2",
   "counts": {
     "publicTools": 57,
-    "actions": 302,
+    "actions": 303,
     "legacyMapped": 320,
     "mappedLegacyUnique": 320,
     "oldCatalogNames": 320,
@@ -1174,7 +1174,7 @@
       "name": "mc_model_optimize",
       "category": "model",
       "categoryTitle": "Modeling & geometry",
-      "description": "可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。",
+      "description": "模型优化与修复。repair 的 refine 可在新标签精修圆角、自动分段绑定 rig、烘焙 cloth、整理 UV、合并重复纹理并批量修复动画穿模 repairs。",
       "actions": [
         {
           "name": "audit_complexity",
@@ -2357,7 +2357,7 @@
       "name": "mc_animation_generate",
       "category": "animation",
       "categoryTitle": "Animation",
-      "description": "自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。",
+      "description": "MoLang 动态动画生成/模拟/烘焙（molang），自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。",
       "actions": [
         {
           "name": "animate_mechanism",
@@ -2385,6 +2385,15 @@
           "targets": [
             "mc_animation_chain"
           ]
+        },
+        {
+          "name": "molang",
+          "permissions": [
+            "edit"
+          ],
+          "targets": [],
+          "internal": true,
+          "target": "mc2_molang"
         }
       ]
     },
@@ -2846,7 +2855,7 @@
       "name": "mc_export_pack",
       "category": "io",
       "categoryTitle": "Import & export",
-      "description": "CraftEngine 资源包、打包计划和引擎导出准备。",
+      "description": "CraftEngine 资源包、打包计划和引擎导出准备；prepare_variants 可传 jobs 批量双导出。",
       "actions": [
         {
           "name": "craftengine_export",
@@ -3310,7 +3319,7 @@
       "name": "mc_server_package",
       "category": "server",
       "categoryTitle": "Server MCP link",
-      "description": "从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。",
+      "description": "从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256，可带 profile.adapt、fx 粒子与音效、combat、scene（多演员、Cinematics、Typewriter 原生页面）与 cast 配角交接、pack；detail:full 返回配置；不写磁盘、不登录服务器。",
       "actions": [
         {
           "name": "package",
@@ -3326,7 +3335,7 @@
       "name": "mc_server_validate",
       "category": "server",
       "categoryTitle": "Server MCP link",
-      "description": "校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。",
+      "description": "校验调用方提供的交接 manifest 与模型哈希、fx 触发时点和预算、combat、scene 多演员时间轴、cast 配角交接或 pack.files 资源链；纯离线，不代表服务端验收。",
       "actions": [
         {
           "name": "validate",
@@ -3341,7 +3350,7 @@
       "name": "mc_server_feedback",
       "category": "server",
       "categoryTitle": "Server MCP link",
-      "description": "解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。",
+      "description": "解析 receipt 给出修复建议，或用 sync 比对 2–4 端的骨骼、技能坐标和时序；另传 reference:{model,animation} 核原始动作。不连接服务器。",
       "actions": [
         {
           "name": "feedback",

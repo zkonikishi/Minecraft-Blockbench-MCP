@@ -1,11 +1,15 @@
 // Regenerate the public v2 API catalogue and old -> new mapping documentation.
-import {mkdirSync, writeFileSync, readFileSync} from 'node:fs';
+import {mkdirSync, writeFileSync, readFileSync, renameSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as api from '../relay/api-v2.mjs';
 import {VERSION, PROTOCOL_VERSION} from '../relay/protocol.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function writeDoc(path,value){
+  const tmp=path+'.'+process.pid+'.tmp';
+  writeFileSync(tmp,value,{flag:'wx'});renameSync(tmp,path);
+}
 const docs = resolve(root, 'docs');
 mkdirSync(docs, {recursive: true});
 const rows = api.v2MapRows();
@@ -36,8 +40,8 @@ const map = {
   categories: api.V2_CATEGORIES.map(category => ({id: category.id, label: category.label, title: category.title, tools: category.tools})),
   tools, legacyCoverage: migration, unmappedLegacy,
 };
-writeFileSync(resolve(docs, 'api-v2-map.json'), JSON.stringify(map, null, 2) + '\n');
-writeFileSync(resolve(docs, 'V2-COVERAGE.json'), JSON.stringify({schema: 1, version: VERSION, protocolVersion: PROTOCOL_VERSION,
+writeDoc(resolve(docs, 'api-v2-map.json'), JSON.stringify(map, null, 2) + '\n');
+writeDoc(resolve(docs, 'V2-COVERAGE.json'), JSON.stringify({schema: 1, version: VERSION, protocolVersion: PROTOCOL_VERSION,
   counts: map.counts, internalTargets: [...internalTargets], unmappedLegacy, verification: {staticVerified: true, editorVerified: false, runtimeVerified: false}}, null, 2) + '\n');
 
 let md = `# API v2 工具目录 / Public tool catalogue\n\n`;
@@ -57,7 +61,7 @@ for (const category of api.V2_CATEGORIES) {
     md += `\n`;
   }
 }
-writeFileSync(resolve(docs, 'TOOL-CATALOG-V2.md'), md.trimEnd() + '\n');
+writeDoc(resolve(docs, 'TOOL-CATALOG-V2.md'), md.trimEnd() + '\n');
 
 let mapping = `# 新旧 API 映射表 / Legacy → v2 mapping\n\n`;
 mapping += `版本 ${VERSION} · 旧公开名称 ${migration.length} 个全部映射到 ${declared.length} 个公开工具（自动生成）。\n\n`;
@@ -66,6 +70,6 @@ mapping += `| legacy tool | v2 tool | v2 action | args.provider |\n|---|---|---|
 for (const row of [...migration].sort((a, b) => a.legacy.localeCompare(b.legacy, 'en'))) {
   mapping += `| \`${row.legacy}\` | \`${row.tool}\` | \`${row.action}\` | ${row.provider ?? ""} |\n`;
 }
-writeFileSync(resolve(docs, 'API-V2-MAP.md'), mapping);
+writeDoc(resolve(docs, 'API-V2-MAP.md'), mapping);
 console.log(JSON.stringify({tools: declared.length, actions: rows.length, legacyMapped: migration.length, unmappedLegacy: unmappedLegacy.length,
   outputs: ['docs/TOOL-CATALOG-V2.md', 'docs/API-V2-MAP.md', 'docs/api-v2-map.json', 'docs/V2-COVERAGE.json']}));

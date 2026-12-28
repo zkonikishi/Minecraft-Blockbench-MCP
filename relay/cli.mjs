@@ -1,11 +1,12 @@
 import { startOrReuseRelay } from './launcher.mjs';
+import {resolve} from 'node:path';
 import { configuredClients } from './client-config.mjs';
 try {
   const outcome = await startOrReuseRelay({
     token: process.env.MINECRAFT_BLOCKBENCH_TOKEN,
     clients: configuredClients(),
     port: Number(process.env.MINECRAFT_BLOCKBENCH_PORT || 39800),
-    pluginFile: process.env.MINECRAFT_BLOCKBENCH_PLUGIN_FILE || new URL('../dist/minecraft_blockbench_mcp.js', import.meta.url),
+    pluginFile: process.env.MINECRAFT_BLOCKBENCH_PLUGIN_FILE || (process.env.BLOCKBENCH_BUILD_DIR ? resolve(process.env.BLOCKBENCH_BUILD_DIR,'minecraft_blockbench_mcp.js') : new URL('../dist/minecraft_blockbench_mcp.js', import.meta.url)),
   });
   if (outcome.reused) {
     console.error(`Minecraft Blockbench MCP: reusing compatible relay at ${outcome.existing.url} (version ${outcome.existing.relayVersion}, protocol ${outcome.existing.protocolVersion}). No duplicate process was started.`);

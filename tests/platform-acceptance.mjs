@@ -19,13 +19,18 @@ if(!process.env.GITHUB_ACTIONS) process.env.BLOCKBENCH_MCP_NODE=process.execPath
 const native=process.platform==='win32'
   ?run('cmd.exe',['/d','/c','Blockbench-Manager.cmd','info','--lang','en'])
   :run('/bin/sh',[launch,'info','--lang','en']);
+const build=JSON.parse(readFileSync(join(pkg,'dist','build-info.json'),'utf8'));
+assert.match(build.buildId,/^[a-f0-9]{64}$/);
 assert.equal(JSON.parse(native).version,VERSION);
+assert.equal(JSON.parse(native).buildId,build.buildId);
 for(const [lang,label] of [['zh-CN','平台信息'],['en-US','Platform info'],['ja-JP','環境情報'],['fr','Platform info']]){
   const env=JSON.parse(manager('info','--lang',lang));
   assert.equal(env.label,label);
   assert.equal(env.home,home);
   assert.equal(env.platform,process.platform);
   assert(env.plugin && env.packageReady && env.protocol===2);
+  assert.equal(env.buildId,build.buildId);
+  assert.equal(env.buildStatus,'OK');
 }
 const file=join(temp,'合成 fixture.bbmodel');
 const raw=JSON.stringify({meta:{format_version:'5.0',model_format:'free'},name:'fixture',resolution:{width:16,height:16},
@@ -37,9 +42,21 @@ const audit=JSON.parse(result);
 assert.equal(audit.validation,'static-authoring-only');
 assert.equal(audit.runtimeVerified,false);
 assert.equal(audit.counts.elements,0);
+const policy=join(temp,'特效 profile.json');
+writeFileSync(policy,JSON.stringify({usage:'vfx'}));
+let inspected;
+try{inspected=manager('inspect',file,'--profile',policy,'--lang','zh');}catch(e){assert.equal(e.status,2);inspected=e.stdout;}
+const report=JSON.parse(inspected);
+assert.equal(report.compatibility.usage,'vfx');
+assert.equal(report.runtimeVerified,false);
+assert(!report.findings.some(f=>f.code==='STATE_MISSING'));
+const invalid=join(temp,'invalid.json');
+writeFileSync(invalid,JSON.stringify({usage:'anything'}));
+assert.throws(()=>manager('inspect',file,'--profile',invalid),e=>e.status===1&&e.stderr.includes('--profile'));
 assert.equal(readFileSync(file,'utf8'),raw);
 manager('install','--lang','zh');
 const installed=JSON.parse(manager('status','--lang','ja'));
+assert.equal(installed.buildId,build.buildId);
 assert.equal(installed.version,VERSION);assert.equal(installed.portable,true);
 assert.equal(installed.label,'状態');
 assert.deepEqual(readFileSync(installed.plugin),readFileSync(join(pkg,'dist','minecraft_blockbench_mcp.js')));

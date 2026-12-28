@@ -1,3 +1,5 @@
+import {productionItem,productionName} from './production-item.js';
+import {profileSchema,type EngineProfile} from './engine-profile.js';
 import {rigCopy} from './auto-rig.js';
 import {engineVariants} from './brief-review.js';
 import { z } from './schema.js';
@@ -153,7 +155,11 @@ export function workflowTools():ToolDefinition[]{return [
   zodTool('mc_preview_animation','Select an animation and sample its pose and flipbook textures at an exact time, or return to Edit mode. This does not run ModelEngine scripts.',z.object({animation:id.optional(),time:z.number().nonnegative().default(0),mode:z.enum(['animate','edit']).default('animate')}).strict(),a=>{
     project();if(a.mode==='edit'){G().Modes.options.edit.select();return {mode:'edit'};}
     const clip=animation(a.animation);if((a.time as number)>clip.length)throw Error('Preview time exceeds duration');
-    G().Modes.options.animate.select();clip.select();G().Timeline.pause();G().Timeline.setTime(a.time);G().Animator.preview();G().TextureAnimator.playAnimationFrame(a.time);
+    // Avoid rebuilding the outliner and selecting the same clip on every
+    // sample; still evaluate the real timeline and flipbook each time.
+    if(!G().Modes.animate)G().Modes.options.animate.select();
+    if(G().Animation?.selected!==clip)clip.select();
+    G().Timeline.pause();G().Timeline.setTime(a.time);G().Animator.preview();G().TextureAnimator.playAnimationFrame(a.time);
     return {animation:clip.uuid,time:a.time,serverExecuted:false};
   }),
   zodTool('mc_inspect_nodes','Read native node properties and model-space transforms for verifying rest-pose or animation changes.',z.object({nodes:z.array(id).min(1).max(256)}).strict(),a=>{
@@ -172,10 +178,27 @@ export function workflowTools():ToolDefinition[]{return [
     return edit('Create creature collection',{collections},()=>{const c=new (G().Collection)({name:a.name,children}).add();collections.push(c);return {uuid:c.uuid,name:c.name,members:c.children};});
   }),
   zodTool('mc_export_collection','Export a collection as portable .bbmodel JSON, preserving ancestor transforms and filtering animation tracks. Timeline scripts are deliberately omitted because they may reference excluded bones.',z.object({collection:id,target:z.enum(['bettermodel','modelengine']).default('bettermodel'),remap_uv:z.boolean().default(true)}).strict(),a=>{const c=unique(G().Collection?.all||[],a.collection);const model=collectionModel(compileProject(),c.getChildren().map((n:any)=>n.uuid));return {filename:`${c.name}.bbmodel`,...prepareEngineExport(model,a.target as EngineTarget,a.remap_uv as boolean),omitted:'effects timeline'};},readonly),
-  zodTool('mc_prepare_variants','Audit a supplied Generic or recovered YSM model. No import. brief:false includes selected copies. YSM handoff needs a new lowercase name; not runtime conversion.',z.object({
-    model:z.record(z.unknown()),name:name.optional(),target:z.enum(['both','bettermodel','modelengine']).default('both'),
+  zodTool('mc_prepare_variants','Audit one Generic/recovered YSM model or jobs:[{name,model,profile?}] (1-8 Generic models). No import. brief:false includes selected copies. YSM handoff needs a new lowercase name; not runtime conversion.',z.object({
+    model:z.record(z.unknown()).optional(),jobs:z.array(z.object({name:productionName,model:z.record(z.unknown()),
+      profile:z.record(z.unknown()).optional()}).strict()).min(1).max(8).optional(),name:name.optional(),target:z.enum(['both','bettermodel','modelengine']).default('both'),
     brief:z.boolean().default(true),remap_uv:z.boolean().default(true)
-  }).strict(),({model,name,target,brief,remap_uv})=>{
+  }).strict(),async({model,jobs,name,target,brief,remap_uv})=>{
+    if(jobs){
+      if(model||name||target!=='both'||!remap_uv)throw Error('Use jobs with brief only');
+      const list=jobs as {name:string;model:Record<string,any>;profile?:unknown}[];
+      if(new Set(list.map(j=>j.name)).size!==list.length)throw Error('DUPLICATE_MODEL');
+      const items=[];
+      for(const j of list){
+        if(items.length)await new Promise(resolve=>setTimeout(resolve,0));
+        try{
+          const r=productionItem(j.model,j.name,j.profile,brief===true);
+          const ok=r.variants.every(v=>v.report.ok);
+          items.push({name:j.name,ok,...(ok?r:{code:'AUDIT_FAILED',variants:r.variants.map(({target,report})=>({target,report}))})});
+        }catch{items.push({name:j.name,ok:false,code:'INVALID_ITEM'});}
+      }
+      return {ok:items.every(i=>i.ok),ready:items.filter(i=>i.ok).length,items,runtimeVerified:false};
+    }
+    if(!model)throw Error('Supply model or jobs');
     const source=model as Record<string,any>;
     if(!Array.isArray(source.elements)||!Array.isArray(source.outliner))throw Error('Missing model elements or outliner');
     const format=source.meta?.model_format;
@@ -192,20 +215,23 @@ export function workflowTools():ToolDefinition[]{return [
       review:'Check box UV, pivots, effects and expressions in the editor.'}}:{})};
   },readonly),
   zodTool('mc_export_engine_variants','Preview with brief:true. BetterModel (UV remap default) + ModelEngine copies, no native boxes. auto_rig adds missing clips and defaults auto_hitbox on. planted walk; recovery: death → recover → attack or continuous fall_rise. recovery_offset_ticks: + delays BetterModel, − ModelEngine.',z.object({
-    brief:z.boolean().default(false),remap_uv:z.boolean().default(true),
+    brief:z.boolean().default(false),remap_uv:z.boolean().default(true),profile:profileSchema.optional(),
     auto_rig:z.boolean().optional(),auto_hitbox:z.boolean().optional(),recovery:z.boolean().optional(),
     continuous:z.boolean().optional(),walk_ticks:z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30),z.literal(40)]).optional(),
     planted:z.boolean().optional(),recovery_offset_ticks:z.number().int().min(-3).max(3).optional()
-  }).strict(),async({remap_uv,brief,auto_rig,auto_hitbox,recovery,planted,recovery_offset_ticks,continuous,walk_ticks})=>{
+  }).strict(),async({remap_uv,brief,profile,auto_rig,auto_hitbox,recovery,planted,recovery_offset_ticks,continuous,walk_ticks})=>{
     if(continuous&&!recovery)throw Error("continuous requires recovery:true");
     if(walk_ticks!==undefined&&!auto_rig)throw Error("walk_ticks requires auto_rig:true");
     const offset=Number(recovery_offset_ticks??0);
     if(offset&&!recovery)throw Error('recovery_offset_ticks requires recovery:true');
     if(planted&&!auto_rig)throw Error('planted requires auto_rig:true');
     if(recovery&&!auto_rig)throw Error('recovery requires auto_rig:true');
+    const policy=profile as EngineProfile|undefined;
+    const character=!policy?.usage||policy.usage==='generic'||policy.usage==='mob';
+    if(!character&&(auto_rig||auto_hitbox))throw Error('Creature auto_rig and auto_hitbox conflict with a projectile, prop or VFX profile');
     const base=compileProject(!brief),animate=auto_rig===true,fit=auto_hitbox===undefined?animate:auto_hitbox===true;
-    if(!animate&&!fit)return engineVariants(base,remap_uv as boolean,brief as boolean);
+    if(!animate&&!fit)return engineVariants(base,remap_uv as boolean,brief as boolean,3,undefined,'both',policy);
     const {model,rig,alternate}=await rigCopy(base,animate,fit,recovery===true,planted===true,offset,continuous===true,Number(walk_ticks??20));
-    return {...engineVariants(model,remap_uv as boolean,brief as boolean,3,alternate),rig};
+    return {...engineVariants(model,remap_uv as boolean,brief as boolean,3,alternate,'both',policy),rig};
   },readonly),
 ];}

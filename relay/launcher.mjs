@@ -1,6 +1,7 @@
 // Start one relay per port, or reuse an already running compatible instance.
 // Never terminates another process and never starts a duplicate on a held port.
 import {startRelay} from './server.mjs';
+import {loadPluginBuild} from '../scripts/build-info.mjs';
 import {VERSION, RELAY_VERSION, PROTOCOL_VERSION, assessCompatibility} from './protocol.mjs';
 
 function codedError(code, message) {
@@ -51,7 +52,7 @@ export async function probeExistingRelay({port, token, host = '127.0.0.1', timeo
     throw codedError('RELAY_VERSION_CONFLICT', 'Existing relay info does not match its health response or this protocol.');
   }
   return {running: true, reusable: true, host, port, url: `${base}/mcp`, relayVersion: info.version, protocolVersion: info.protocolVersion,
-    status: info.status, clientId: info.clientId, editorCount: info.editorCount};
+    buildId: info.buildId, status: info.status, clientId: info.clientId, editorCount: info.editorCount};
 }
 
 /**
@@ -66,5 +67,10 @@ export async function startOrReuseRelay(options = {}) {
   const token = options.token ?? (Array.isArray(options.clients) ? options.clients[0]?.token : Object.values(options.clients ?? {})[0]?.token);
   const existing = await probeExistingRelay({port, token});
   if (!existing.running) return {reused: false, relay: await startRelay(options)};
+  if (options.pluginFile) {
+    const {buildId} = await loadPluginBuild(options.pluginFile);
+    if (existing.buildId !== buildId || existing.relayVersion !== VERSION)
+      throw codedError('RELAY_BUILD_CONFLICT', 'Existing relay serves another build. Choose its matching plugin or another port. No process was terminated.');
+  }
   return {reused: true, relay: null, existing};
 }

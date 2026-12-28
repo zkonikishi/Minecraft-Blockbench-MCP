@@ -131,23 +131,30 @@ test('install, upgrade, repair and rollback preserve a verified active build and
 test('same-version development builds reject mismatched relay, protocol and stale plugin sources', async () => {
   const dir=await tempRoot(), dist=join(dir,'dist');
   try {
-    for(const folder of ['src','relay','scripts','dist']) await mkdir(join(dir,folder));
+    for(const folder of ['src','relay','scripts','dist','vendor']) await mkdir(join(dir,folder));
     const pkg={version:'2.0.0',mcpProtocol:2};
     await writeFile(join(dir,'package.json'),JSON.stringify(pkg));
-    await writeFile(join(dir,'package-lock.json'),'{}');
+    await writeFile(join(dir,'package-lock.json'),JSON.stringify({version:pkg.version,packages:{'':pkg}}));
+    await writeFile(join(dir,'upstream-lock.json'),'{}');
     await writeFile(join(dir,'relay/server.mjs'),'// relay A');
     await writeFile(join(dir,'src/main.ts'),'// plugin A');
-    const plugin='/*! Minecraft Blockbench MCP | AGPL-3.0-only */\nconst VERSION="2.0.0";';
+    const {buildFingerprints,pairId}=await import('../scripts/build-info.mjs');
+    const fingerprints=await buildFingerprints(dir);
+    const plugin='/*! Minecraft Blockbench MCP | AGPL-3.0-only */\nconst VERSION="2.0.0"; const BUILD="'+pairId(fingerprints)+'";';
     await writeFile(join(dist,'minecraft_blockbench_mcp.js'),plugin);
     await writeFile(join(dist,'SHA256SUMS'),sha(plugin)+'  minecraft_blockbench_mcp.js\n');
     const opts={version:pkg.version,protocolVersion:2};
     await writeBuildInfo(dist,opts);
     await assert.rejects(verifyBuild(dist,{pairRoot:dir}),/pairing/i);
-    const {buildFingerprints}=await import('../scripts/build-info.mjs');
-    const fingerprints=await buildFingerprints(dir);
     await writeBuildInfo(dist,{...opts,fingerprints});
     const check=()=>verifyBuild(dist,{pairRoot:dir});
     assert.equal((await check()).ok,true);
+    await writeFile(join(dir,'package-lock.json'),'{}');
+    await assert.rejects(check(),/package-lock version/);
+    await writeFile(join(dir,'package-lock.json'),JSON.stringify({version:pkg.version,packages:{'':pkg}}));
+    await writeFile(join(dir,'vendor/adapter.ts'),'// changed adapter');
+    await assert.rejects(check(),/plugin sources/);
+    await rm(join(dir,'vendor/adapter.ts'));
     await writeFile(join(dir,'relay/server.mjs'),'// relay B');
     await assert.rejects(check(),/relay mismatch/i);
     await writeFile(join(dir,'relay/server.mjs'),'// relay A');

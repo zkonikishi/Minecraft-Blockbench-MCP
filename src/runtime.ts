@@ -1,4 +1,3 @@
-import {repairTool} from './model-repair.js';
 import {fxTool} from './ysm-fx.js';
 import {director} from './ysm-director.js';
 import {blockbench52} from './blockbench-52.js';
@@ -15,6 +14,7 @@ import { workflowTools } from './workflow-tools.js';
 import { importTools } from './import-tools.js';
 import { craftengineTools } from './craftengine-tools.js';
 import { visualTools } from './visual-tools.js';
+import {motionTool} from './motion-tool.js';
 import { animationQualityTools } from './animation-quality.js';
 import { animationOptimizationTools } from './animation-optimize.js';
 import { modelLodTools } from './model-lod.js';
@@ -37,7 +37,7 @@ export function createRuntime(options:{desktop?:boolean;advanced?:boolean}={}) {
     registry.add(tool);
   }
   authoring??=[...creatureTools(),...workflowTools(),...importTools(),...craftengineTools()];
-  animationChecks??=animationQualityTools();
+  animationChecks??=[...animationQualityTools(),motionTool()];
   for(const tool of authoring)registry.add(tool);
   registry.add(designTool(scaffoldPlan));
   registry.add(makeTool(scaffoldPlan));
@@ -47,7 +47,6 @@ export function createRuntime(options:{desktop?:boolean;advanced?:boolean}={}) {
   registry.add(fxTool());
   registry.add(contextTool());
   registry.add(buildBatchTool());
-  registry.add(repairTool());
   for(const tool of visualTools(registry.definitions))registry.add(tool);
   for(const tool of animationChecks)registry.add(tool);
   for(const tool of animationOptimizationTools())registry.add(tool);

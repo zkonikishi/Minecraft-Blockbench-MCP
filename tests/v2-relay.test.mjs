@@ -66,7 +66,7 @@ async function openEditor(relay, options = {}) {
     ws.send(JSON.stringify({type: 'result', id: message.id, result: {isError, content: [{type: 'text', text}, ...extra]}}));
   };
   await once(ws, 'open');
-  ws.send(JSON.stringify({type: 'hello', token, version, protocol, editorId: id, tools, project, mode: 'desktop'}));
+  ws.send(JSON.stringify({type: 'hello', token, version, protocol, editorId: id, repairReceipts:options.repairReceipts===true, tools, project, mode: 'desktop'}));
   const ready = await withTimeout(readyP, 3000, 'editor ready');
   return {ws, state, ready, id, close: () => ws.close()};
 }
@@ -473,10 +473,46 @@ test('v2 Server helpers package live editor exports, validate hashes and classif
     const feedback = parse(await client.callTool({name: 'mc_server_feedback', arguments: {action: 'feedback', args: {receipt: {protocolObserved: true, itemDisplayCount: 1, error: 'texture missing'}}}}));
     assert.equal(feedback.ok, true); assert.equal(feedback.data.status, 'failed');
     assert(feedback.data.findings.some(item => item.area === 'texture')); assert.equal(feedback.runtimeVerified, false);
+    // A four-party check must pass through the public MCP envelope, not
+    // only the comparison helper. A failed pair reveals timings, not labels.
+    const sync = {
+      triggerTick: 6, dynamic: ['arm'], timeline: [{tick:6,points:[{particle:'end_rod',x:1,y:2,z:3}]}],
+      rounds:[1000,6000].map(offset=>({windowStart:offset,windowEnd:offset+800,
+        views:Array.from('ABCD',(slot,i)=>{
+          const id=10+i, ts=offset+20*i;
+          return {slot,parts:[{bone:'arm',id,offset:[0,0,0]}],
+            events:[{kind:'sound',name:'chime',offset:[0,0,0],ts},
+              {kind:'particle',name:'end_rod',offset:[1,2,3],ts},
+              {kind:'move',ts,id,bone:'arm',changes:[13],values:{13:[0,0,0,1]}}]};
+        })}))
+    };
+    const audit=async ()=>parse(await client.callTool({name:'mc_server_feedback',arguments:{action:'feedback',args:{sync},detail:'full'}}));
+    const paired=await audit();
+    assert(paired.ok,JSON.stringify(paired).slice(0,250));
+    assert.equal(paired.data.results.length,2);assert(paired.data.results.every(r=>r.pairs.length===6));
+    assert.equal(paired.data.worstPairP95Ms,60);assert.equal(paired.runtimeVerified,false);
+    const concise=parse(await client.callTool({name:'mc_server_feedback',arguments:{action:'feedback',args:{sync}}}));
+    assert.equal(concise.data.results[1].pairCount,6);
+    assert(!concise.data.results[0].pairs);
+    assert(JSON.stringify(concise).length<JSON.stringify(paired).length*.5);
+    const late=sync.rounds[1].views[3];late.slot='PRIVATE_TEST_VIEW';late.events.forEach(e=>{e.ts+=60});
+    const rejected=await audit();
+    assert.equal(rejected.ok,false);
+    assert.match(JSON.stringify(rejected),/SYNC_SKEW/);
+    assert(!JSON.stringify(rejected).includes('PRIVATE_TEST_VIEW'));
+    assert.equal(rejected.data.pairs.length,6);
+    assert.equal(rejected.data.pairs[2].p95Ms,120);
+    const brief=parse(await client.callTool({name:'mc_server_feedback',arguments:{action:'feedback',args:{sync}}}));
+    assert.equal(brief.data.message,'SYNC_SKEW');assert.equal(brief.data.round,2);
+    assert.deepEqual(brief.data.pairs,[{pair:3,p95Ms:120,maxMs:120}]);
+
     const packaged = parse(await client.callTool({name: 'mc_server_package', arguments: {action: 'package', args: {}}}));
     assert.equal(packaged.ok, true); assert.equal(packaged.data.manifest.schema, 1);
     assert.deepEqual(Object.keys(packaged.data.manifest.models).sort(), ['bettermodel', 'modelengine']);
     assert.equal(editor.state.calls.at(-1).name, 'mc_export_engine_variants');
+    const ignored=parse(await client.callTool({name:'mc_server_package',arguments:{action:'package',args:{profile:{usage:'mob'}}}}));
+    assert.equal(ignored.code,'EXPORT_REJECTED','cannot accept a profile silently ignored by an older editor');
+    assert.deepEqual(editor.state.calls.at(-1).arguments.profile,{usage:'mob'});
     const valid = parse(await client.callTool({name: 'mc_server_validate', arguments: {action: 'validate', args: {manifest: packaged.data.manifest, models}}}));
     assert.equal(valid.ok, true); assert.equal(valid.data.hashesMatch, true); assert.equal(valid.data.modelsValid, true);
     assert.equal(valid.runtimeVerified, false); assert.equal(valid.data.verification.serverVerified, false);
@@ -725,4 +761,49 @@ test('2.1 workflow search and unified actions are scoped to permission, provider
     assert((await call(c,'mc_workflow','pipeline',{steps:[{tool:'mc_model_create',action:'cube',args:{n:1}}]})).ok);
     assert.equal(a.state.calls.length,3);
   }finally{await c?.close();await r?.close();a?.close();b?.close();await relay.close();}
+});
+
+test('lost repair reply: reconnect without reissuing the write, identity checked and lock held',async()=>{
+  const relay=await startRelay({port:0,token:TOKEN,clients:[{id:'other',token:TOKENS.editor,permissions:['read']}]});
+  const peers=[];let client;
+  const open=async opts=>{
+    const e=await openEditor(relay,{id:'desk',repairReceipts:true,...opts});peers.push(e);return e;
+  };
+  try{
+    const editor=await open();
+    client=await connectClient(relay);
+    const req={name:'mc_model_optimize',arguments:{action:'repair',args:{commit:true,ticket:'a'.repeat(32)},detail:'full'}};
+    const pending=client.callTool(req);
+    await waitFor(()=>editor.state.calls.length);
+    const [call]=editor.state.calls;
+    editor.ws.terminate();await waitFor(()=>!relay.connected());
+    const other=await open({token:TOKENS.editor});
+    other.state.respond(call,{committed:false});
+    assert.equal(parse(await client.callTool(req)).code,'PROJECT_LOCKED');
+    assert.equal(other.state.calls.length,0);
+    other.close();await waitFor(()=>!relay.connected());
+    const reconnected=await open();
+    reconnected.state.respond(call,{committed:true});
+    const response=parse(await pending);
+    assert.equal(response.data.committed,true);
+    assert.equal(reconnected.state.calls.length,0);
+    assert.equal(relay.stats().recoveredRepairs,1);
+    assert.equal(relay.stats().pending,0);
+  }finally{await client?.close();for(const p of peers)p.close();await relay.close();}
+});
+test('missing receipt fails closed; a reconnect does not repeat a repair',async()=>{
+  const relay=await startRelay({port:0,token:TOKEN,timeouts:{edit:320,heavy:320,read:320,export:320}});
+  let client,replacement;
+  const editor=await openEditor(relay,{id:'desk',repairReceipts:true});
+  try{
+    client=await connectClient(relay);
+    const pending=client.callTool({name:'mc_model_optimize',arguments:{action:'repair',args:{commit:true,ticket:'a'.repeat(32)}}});
+    await waitFor(()=>editor.state.calls.length);
+    editor.ws.terminate();await waitFor(()=>!relay.connected());
+    replacement=await openEditor(relay,{id:'desk',repairReceipts:true});
+    const r=parse(await pending);
+    assert.equal(r.code,'EDITOR_DISCONNECTED');assert.match(r.data.message,/outcome unknown/);
+    assert.equal(replacement.state.calls.length,0);assert.equal(relay.stats().pending,0);
+    assert.equal(relay.stats().unconfirmedRepairs,1);
+  }finally{await client?.close();editor.close();replacement?.close();await relay.close();}
 });
