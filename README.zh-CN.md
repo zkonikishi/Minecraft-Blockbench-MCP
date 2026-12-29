@@ -1,12 +1,12 @@
-# Minecraft Blockbench MCP · 3.0.0-rc.1
+# Minecraft Blockbench MCP · 3.0.0
 
-[3.0 候选版 · 插件与 relay 构建配对、多人逐轮逐对同步检查、原始动作逐刻核对](docs/V3.0.md)
+[3.0 · 插件与 relay 构建配对、多人逐轮逐对同步检查、原始动作逐刻核对](docs/V3.0.md)
 
 源码执行 `npm run check` 和 `npm run verify:build`，在 `mc_status` 对照 `buildId` 与 `pluginBuild`。核原始动作时给 `sync` 另传 `--modelengine modelengine.bbmodel --animation salute`。只核端间一致性不能证明动作正确，更不能代替游戏实战。
 
 [2.9.0](docs/V2.9.md) · 一键生产、批量交付与增量输出
 
-**当前正式版：2.9.0。下文 2.0.0 为历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)
+**当前正式版：3.0.0。下文 2.0.0 为历史记录。** [English](README.md) · [日本語](README.ja.md) · [新版入口和上游记录](docs/V2.1.md)
 
 - 57 个工具，303 个默认动作；46 个旧动作名合并为 21 组。已删除旧端点和别名，请用 /mcp 的统一动作。通过 `mc_tool_catalog` 发送 `{"action":"actions","args":{"query":"创建方块","brief":true}}` 只返回一个入口。
 - Windows 运行 `Blockbench-Manager.cmd info --lang zh`；Linux 和 macOS 运行 `sh ./Blockbench-Manager.sh info --lang zh`。要求 Node 22+。用 `inspect model.bbmodel` 只读检查已保存文件，不触碰活动工程。

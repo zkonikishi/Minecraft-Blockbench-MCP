@@ -1,12 +1,12 @@
-# Minecraft Blockbench MCP · 3.0.0-rc.1
+# Minecraft Blockbench MCP · 3.0.0
 
-[3.0 release candidate · Same-build handshake, per-round observer checks and a separate source-motion check](docs/V3.0.md)
+[3.0 · Same-build handshake, per-round observer checks and a separate source-motion check](docs/V3.0.md)
 
 Build and verify the plugin and relay together (`npm run check`, `npm run verify:build`). Compare `buildId` with `pluginBuild` in `mc_status`. For a source check, supply the exported model and clip separately: `sync --trace observations.json --modelengine modelengine.bbmodel --animation salute --out NEW_DIR`. Peer agreement alone is not source fidelity or proof of gameplay.
 
 [2.9.0](docs/V2.9.md) · Produce compact, reviewed multi-model packages
 
-**Stable release 2.9.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
+**Stable release 3.0.0. The 2.0.0 notes below are historical.** [中文](README.zh-CN.md) · [日本語](README.ja.md) · [2.1 usage and upstream pins](docs/V2.1.md)
 
 - One operation per task: 57 tools, 303 public actions, 46 old action names removed; use /mcp only (or /mcp/v2). Find a cube with `mc_tool_catalog` → `{"action":"actions","args":{"query":"add cube","brief":true}}`.
 - Windows: `Blockbench-Manager.cmd info --lang en`. Linux/macOS: `sh ./Blockbench-Manager.sh info --lang en`. Requires Node 22+. Use `inspect model.bbmodel` for offline read-only checks of a saved model, not game verification.
