@@ -18,15 +18,19 @@ test('server handoff preserves exact bytes, rejects changed models and refuses t
   }finally{await rm(dir,{recursive:true,force:true})}
 });
 
-import {assessCapabilities,nativeVersion,projectSummary,serverLink} from '../relay/server-link.mjs';
+import {preflightTool,assessCapabilities,nativeVersion,projectSummary,serverLink} from '../relay/server-link.mjs';
 import {preflight} from '../scripts/server-mcp-link.mjs';
 
 test('Server link checks advertised vs enabled tools and never infers game or plugin success',()=>{
  const tools=['get-player-state','list-nearby-entities'],inventory=new Set(tools);
  const status={sessions:0,autoReconnect:false,pending:false};
- for(const [v,p] of [['26.3',777],['26.4',778]]){
+ const versions=[['26.3',777],['26.4',778],['26.4.1',779]];
+ assert.deepEqual(preflightTool.inputSchema.properties.version.enum,versions.map(([v])=>v));
+ assert.equal(nativeVersion(),'26.3');assert.throws(()=>nativeVersion('26.4.10'),/native/);
+ for(const [v,p] of versions){
   const caps={mode:'native',source:'configured',clientVersion:v,clientProtocol:p,enabled:tools};
   const r=assessCapabilities(v,inventory,caps,status);
+  if(v==='26.4.1')assert.throws(()=>assessCapabilities(v,inventory,{...caps,clientProtocol:778},status),/protocol/);
   assert.equal(r.compatible,true);assert.equal(r.gameConnected,false);
   assert.equal(r.visualVerified,false);assert.equal(r.pluginsVerified,false);
   assert.deepEqual(assessCapabilities(v,inventory,{...caps,enabled:tools.slice(0,1)},status).missing,[tools[1]]);

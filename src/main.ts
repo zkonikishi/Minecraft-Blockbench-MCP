@@ -3,8 +3,13 @@ import { type ToolRegistry, errorResult } from './registry.js';
 import { VERSION, PROTOCOL_VERSION } from './version.js';
 const G=globalThis as any;
 const ID='minecraft_blockbench_mcp';
-// A plugin loaded again from a file must release its previous bridge and actions.
-const previousDrain=G[`${ID}_cleanup`]?.();
+// Desktop may evaluate a file twice when its delayed plugin catalogue finishes
+// loading. Reuse only this exact active build; a real upgrade still drains it.
+declare const __MCP_BUILD__:string;
+const buildId=typeof __MCP_BUILD__==='string'?__MCP_BUILD__:VERSION;
+const previous=G[`${ID}_cleanup`];
+const existing=previous?.reuse?.(buildId);
+const previousDrain=existing?undefined:previous?.();
 let socket:WebSocket|null=null;
 let runtime:ToolRegistry|null=null;
 let draining:Promise<void>=Promise.resolve(previousDrain);
@@ -12,7 +17,19 @@ let generation=0;
 let loaded=false;
 let retry:ReturnType<typeof setTimeout>|null=null;
 let retryDelay=500;
+let watchdog:ReturnType<typeof setTimeout>|null=null;
+function clearWatchdog(){
+  if(watchdog!==null){clearTimeout(watchdog);watchdog=null;}
+}
+function scheduleRetry(){
+  if(!loaded||!setting('autoconnect')||retry!==null)return;
+  const delay=retryDelay;retryDelay=Math.min(retryDelay*2,4000);
+  retry=setTimeout(()=>{retry=null;void connect();},delay);
+}
 let settingsTimer:ReturnType<typeof setTimeout>|null=null;
+// A short-lived, in-memory reply only. Never retain arguments or replay edits.
+let receipt:{id:string;wire:string;expires:number;scope:()=>boolean}|null=null;
+function forgetReceipt(){receipt=null;}
 const activeCalls=new Map<string,AbortController>();
 const disposables:{delete:()=>void}[]=[];
 const EDITOR_ID=(()=>{try{return G.crypto?.randomUUID?.()??`editor-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`;}catch{return `editor-${Date.now().toString(36)}`;}})();
@@ -21,14 +38,15 @@ function projectInfo(){
   return project?{uuid:project.uuid??null,name:project.name??null,format:G.Format?.id??null}:null;
 }
 function abortActiveCalls(){for(const controller of activeCalls.values())controller.abort();activeCalls.clear();}
-function cleanup(){loaded=false;disconnect();for(const item of disposables.splice(0))item.delete();return draining;}
-G[`${ID}_cleanup`]=cleanup;
+function cleanup(){loaded=false;forgetReceipt();disconnect();for(const item of disposables.splice(0))item.delete();return draining;}
+if(!existing)G[`${ID}_cleanup`]=cleanup;
 const setting=(key:string)=>G.settings?.[`${ID}_${key}`]?.value;
 function message(text:string){G.Blockbench?.showQuickMessage?.(text,4000);}
 // Some hosts repeat the settings callback after a manual connect. Compare
 // against the active bridge, not against a previous edit or an expired socket.
 let matchesActiveSettings:(()=>boolean)|null=null;
 function disconnect(){
+  clearWatchdog();
   matchesActiveSettings=null;
   if(settingsTimer!==null){clearTimeout(settingsTimer);settingsTimer=null;}
   if(retry!==null){clearTimeout(retry);retry=null;}
@@ -47,6 +65,7 @@ function settingsChanged(){
   settingsTimer=setTimeout(()=>{settingsTimer=null;if(loaded&&setting('autoconnect'))void connect();},250);
 }
 async function connect(){
+  if(socket?.readyState===WebSocket.OPEN&&matchesActiveSettings?.())return;
   disconnect();const ticket=generation;
   await draining;
   if(!loaded||ticket!==generation)return;
@@ -63,25 +82,55 @@ async function connect(){
     const ws=new WebSocket(url);socket=ws;
     matchesActiveSettings=()=>setting('token')===token && setting('relay')===address &&
       (setting('advanced')===true)===advanced && setting('autoconnect')===auto;
-    ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,blockbenchVersion:G.Blockbench?.version,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
+    const sameScope=matchesActiveSettings;
+    // A half-open loopback connection can otherwise stay OPEN indefinitely.
+    // Only the current generation may recycle its transport. Never replay calls.
+    let silence=0;
+    const arm=(ms:number)=>{
+      clearWatchdog();
+      watchdog=setTimeout(()=>{
+        if(ticket!==generation||socket!==ws||!loaded)return;
+        disconnect();
+        message('MCP bridge stopped responding; check relay status. Pending edits are not retried.');
+        scheduleRetry();
+      },ms);
+    };
+    arm(15000);
+    ws.onopen=()=>{if(socket!==ws||ticket!==generation)return;ws.send(JSON.stringify({type:'hello',version:VERSION,buildId,protocol:PROTOCOL_VERSION,editorId:EDITOR_ID,repairReceipts:true,blockbenchVersion:G.Blockbench?.version,token,tools:current.list(),mode:G.isApp?'desktop':'web',project:projectInfo()}));};
     ws.onmessage=async event=>{
       if(ticket!==generation)return;
       let data:any;
       try{data=JSON.parse(String(event.data));}catch{return;}
       if(!data||typeof data!=='object'||Array.isArray(data))return;
       if(data.type==='ready'){
+        clearWatchdog();
         if(data.compatible===false||data.status==='version_mismatch'){
           message(`MCP version mismatch: ${data.suggestion||'Update the matching relay and Blockbench plugin.'}`);
           disconnect();return;
         }
+        if(typeof __MCP_BUILD__==='string'&&(data.buildId!==buildId||data.version!==VERSION||data.protocol!==PROTOCOL_VERSION)){
+          message('MCP build mismatch. Restart the matching relay and reload its plugin.');disconnect();return;
+        }
         if(data.compatible===undefined&&data.version&&data.version!==VERSION){
           message('MCP versions differ. Reload the matching plugin and relay.');disconnect();return;
+        }
+        if(receipt){
+          if(receipt.expires>Date.now()&&receipt.scope()&&data.repairReceipts===true&&ws.readyState===WebSocket.OPEN)
+            ws.send(receipt.wire);
+          else forgetReceipt();
+        }
+        const interval=Number(data.heartbeatIntervalMs),timeout=Number(data.pongTimeoutMs);
+        if(interval>0&&timeout>0&&Number.isFinite(interval+timeout)){
+          silence=Math.max(15000,Math.min(2400000,3*interval+2*timeout));
+          arm(silence);
         }
         retryDelay=500;message('Minecraft Blockbench MCP connected');return;}
       // Answer responsiveness probes immediately from the editor event loop.
       // A blocked main thread cannot send this pong; the relay then marks the
       // editor unresponsive instead of pretending a queued call is still live.
+      if(data.type==='repair_ack'&&data.id===receipt?.id){forgetReceipt();return;}
       if(data.type==='ping'){
+        if(silence)arm(silence);
         if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'pong',nonce:data.nonce,sentAt:data.sentAt,project:projectInfo(),busy:activeCalls.size}));
         return;
       }
@@ -97,26 +146,31 @@ async function connect(){
       activeCalls.delete(data.id);
       // Late results of a cancelled synchronous handler still clean up the
       // relay's unknown-outcome lock; the relay itself never auto-retries it.
-      if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'result',id:data.id,result}));
+      const wire=JSON.stringify({type:'result',id:data.id,result});
+      if(loaded&&ticket===generation&&data.name==='mc2_model_repair'&&data.arguments?.commit===true&&
+         !result.isError&&wire.length<=65536&&sameScope()){
+        receipt={id:data.id,wire,scope:sameScope,expires:Date.now()+6000};
+        const id=data.id;
+        setTimeout(()=>{if(receipt?.id===id)forgetReceipt();},6100);
+      }
+      if(ws.readyState===WebSocket.OPEN)ws.send(wire);
     };
     ws.onerror=()=>message('MCP connection failed. Check the relay, token and browser local-network permission.');
     ws.onclose=event=>{
       current.stop();
       if(socket!==ws||ticket!==generation)return;
-      abortActiveCalls();
+      clearWatchdog();abortActiveCalls();
       socket=null;matchesActiveSettings=null;
       const rejected=event.code===1008||event.code===4001||event.code===1013;
+      if(rejected)forgetReceipt();
       message(rejected?'MCP connection rejected. Check the token, compatibility or editor admission; saving corrected settings reconnects automatically.':'Minecraft Blockbench MCP disconnected; auto-connect will retry if enabled.');
       // Policy/authentication rejection includes another editor owning the relay.
       // Do not compete with it or retry an invalid credential indefinitely.
-      if(loaded&&setting('autoconnect')&&!rejected){
-        const delay=retryDelay;retryDelay=Math.min(retryDelay*2,4000);
-        retry=setTimeout(()=>{retry=null;void connect();},delay);
-      }
+      if(!rejected)scheduleRetry();
     };
   }catch(e){message(`MCP startup failed: ${e instanceof Error?e.message:String(e)}`);disconnect();}
 }
-G.Plugin.register(ID,{
+const definition={
   title:'Minecraft Blockbench MCP',author:'zkonikishi; Jason J. Gardner; SwagRee; sosadly',
   description:'Unified Minecraft creature authoring for BetterModel and ModelEngine. Desktop and Web.',
   icon:'smart_toy',version:VERSION,variant:'both',min_version:'5.1.0',
@@ -142,7 +196,7 @@ G.Plugin.register(ID,{
       const action=new G.Action(id,{name,icon:'smart_toy',click});disposables.push(action);G.MenuBar.addAction(action,'tools');
     };
     add(`${ID}_connect`,label('Connect Minecraft MCP','连接 Minecraft MCP','Minecraft MCP に接続'),()=>{void connect();});
-    add(`${ID}_disconnect`,label('Disconnect Minecraft MCP','断开 Minecraft MCP','Minecraft MCP を切断'),()=>{disconnect();message('Minecraft MCP stopped');});
+    add(`${ID}_disconnect`,label('Disconnect Minecraft MCP','断开 Minecraft MCP','Minecraft MCP を切断'),()=>{forgetReceipt();disconnect();message('Minecraft MCP stopped');});
     if(G.Dialog)add(ID+'_studio_log',label('Minecraft MCP · History','Minecraft MCP · 制作记录','Minecraft MCP · 制作履歴'),()=>{
       if(!runtime){message('请先连接 Minecraft MCP');return;}
       void runtime.call('mc_studio',{action:'history'}).then(result=>{
@@ -191,4 +245,7 @@ G.Plugin.register(ID,{
     if(setting('autoconnect')&&String(setting('token')||'').length>=16)void connect();
   },
   onunload(){cleanup();if(G[`${ID}_cleanup`]===cleanup)delete G[`${ID}_cleanup`];},
-});
+};
+cleanup.reuse=(key:string)=>key===buildId&&loaded&&socket?.readyState===WebSocket.OPEN&&
+  matchesActiveSettings?.()?definition:undefined;
+G.Plugin.register(ID,existing??definition);

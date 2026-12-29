@@ -1,3 +1,6 @@
+import {adaptCopy} from './engine-adapt.js';
+export {profileSchema} from './engine-profile.js';
+import {profileChecks,type EngineProfile} from './engine-profile.js';
 import { parseBehavior, behaviorGeometryIssue, MODELENGINE_CAPABILITIES } from './modelengine.js';
 export type EngineTarget = 'bettermodel' | 'modelengine' | 'both';
 export type Finding = {severity:'error'|'warning';code:string;path:string;message:string};
@@ -49,11 +52,12 @@ function validSize(n:unknown):n is number {return typeof n==='number'&&Number.is
 
 // Changing a texture's UV dimensions affects every face that uses it.
 // Plan the complete texture first: never update just the safe subset of faces.
-export function remapCubeUvs(model:Obj) {
+export function remapCubeUvs(model:Obj,allowed?:Set<Obj>) {
   const changes:{texture:number;from:number[];to:number[];faces:number}[]=[];
   const {width:w,height:h}=model.resolution??{};
   if(!validSize(w)||!validSize(h))return changes;
   const textures:Obj[]=Array.isArray(model.textures)?model.textures:[];
+  if(!textures.some(t=>t&&((t.uv_width??w)!==w||(t.uv_height??h)!==h)))return changes;
   const lookup=textureLookup(textures);
   const plans=new Map<Obj,{from:number[];updates:{face:Obj;uv:number[]}[];blocked:boolean}>();
   for(const element of model.elements??[]){
@@ -61,7 +65,7 @@ export function remapCubeUvs(model:Obj) {
     for(const face of Object.values(element.faces)){
       if(!object(face))continue;
       const texture=lookup(face.texture);
-      if(!texture)continue;
+      if(!texture||(allowed&&!allowed.has(texture)))continue;
       const u:unknown=texture.uv_width??w,v:unknown=texture.uv_height??h;
       if(!validSize(u)||!validSize(v)||(u===w&&v===h))continue;
       let plan=plans.get(texture);
@@ -90,17 +94,38 @@ export function remapCubeUvs(model:Obj) {
   return changes;
 }
 
-export function prepareEngineExport(source:Obj,target:EngineTarget,remap=true) {
-  const model=structuredClone(source);
+export function prepareEngineExport(source:Obj,target:EngineTarget,remap=true,profile?:EngineProfile) {
+  return inspectCopy(structuredClone(source),target,remap,profile);
+}
+
+// Never return this shallow copy: the unmodified geometry may alias the source.
+// Clone only the branches the requested policy can actually write.
+export function previewEngineExport(source:Obj,target:EngineTarget,remap=true,profile?:EngineProfile){
+  const model={...source},policy=profile?.adapt;
+  const {width,height}=model.resolution??{};
+  if(target!=='modelengine'&&remap&&model.textures?.some((t:Obj)=>t&&
+    ((t.uv_width??width)!==width||(t.uv_height??height)!==height))){
+    model.elements=structuredClone(model.elements);
+    model.textures=structuredClone(model.textures);
+  }
+  if(policy&&(target==='bettermodel'?policy.align_ticks:
+     policy.linearize_bezier||policy.default_override!==undefined||policy.callbacks?.length))
+    model.animations=structuredClone(model.animations);
+  return inspectCopy(model,target,remap,profile).report;
+}
+
+function inspectCopy(model:Obj,target:EngineTarget,remap:boolean,profile?:EngineProfile){
   const uvRemaps=target!=='modelengine'&&remap?remapCubeUvs(model):[];
-  return {model,report:{...auditModel(model,target),uvRemaps}};
+  const adaptation=profile?.adapt?adaptCopy(model,target,profile.adapt,profile.bettermodel==='legacy'):undefined;
+  return {model,report:{...auditModel(model,target,64,profile),uvRemaps,...(adaptation?{adaptation}:{})}};
 }
 
 /** Conservative offline authoring checks, not an emulation of either engine. */
-export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=64) {
+export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=64,profile?:EngineProfile) {
   const findings:Finding[]=[];
   const add=(severity:Finding['severity'],code:string,path:string,message:string)=>findings.push({severity,code,path,message});
   if(!object(model))throw new Error('Expected a .bbmodel JSON object');
+  const checks=profile?profileChecks(profile,target,add):undefined;
   const format=model.meta?.model_format;
   if(format!=='free')add('warning','FORMAT','meta.model_format','Use a Generic (free) .bbmodel for this shared engine workflow; no automatic format conversion was performed.');
   const name=model.model_identifier||model.name;
@@ -178,8 +203,10 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
   const special=(id:string)=>{let at=parents.get(id);for(let n=0;at&&n<129;n++,at=parents.get(at)){const name=groups.get(at)?.name;if(name==='hitbox'||name==='shadow'||(target==='bettermodel'&&/^(b_|ob_)/.test(name||'')))return true;}return false;};
   for(const e of elements.filter(object)) {
     const id=e.uuid||e.name;const type=e.type||'cube';
+    if(checks&&!special(e.uuid))checks.element(e);
     if(type==='mesh'&&object(e.faces)&&object(e.vertices)){
       for(const [faceId,face] of Object.entries(e.faces)){
+        if(checks&&object(face)&&!special(e.uuid))checks.face(lookup(face.texture));
         if(!object(face)||!Array.isArray(face.vertices)||face.vertices.some(v=>typeof v!=='string'||!Object.hasOwn(e.vertices,v)))
           add('error','MESH_FACE_VERTEX',id+'.'+faceId,'Mesh face references a missing or invalid vertex');
       }
@@ -207,6 +234,7 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
       if(face.rotation!==undefined&&(!Number.isInteger(face.rotation)||face.rotation%90!==0))
         add('warning','UV_ROTATION',id+'.'+dir,'Check non-quarter-turn cube face rotation before Minecraft export');
       const tex=lookup(face.texture);
+      checks?.face(tex);
       if(face.texture===false||face.texture===undefined||!tex)add('warning','FACE_TEXTURE',`${id}.${dir}`,'Visible face has no resolvable texture');
       const tw=tex?.uv_width??w,th=tex?.uv_height??h;
       if(target!=='modelengine' && tex && face.texture!==false && face.texture!==undefined && (tw!==w||th!==h) && !mismatchedTextures.has(tex)){
@@ -229,25 +257,35 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
     if(!(typeof a.length==='number'&&Number.isFinite(a.length)&&a.length>0))add('warning','ANIMATION_LENGTH',a.name||String(i),'Set an explicit positive animation duration');
     if(['idle','walk','idle_fly','walk_fly','jump'].includes(a.name)&&a.loop!=='loop')add('warning','ANIMATION_LOOP',a.name,'This default state normally loops');
     if(target!=='bettermodel'&&a.name==='death'&&a.loop!=='hold')add('warning','DEATH_HOLD',a.name,'ModelEngine death normally holds the final frame');
+    const animationPath='animations.'+i+'.'+String(a.name??'').slice(0,64);
+    checks?.duration(a.length,animationPath+'.length');
     let count=0;
     for(const [id,animator] of Object.entries(a.animators||{}) as [string,Obj][]) {
-      if(id==='effects'||animator.type==='effect'){
-        if(animator.keyframes?.length)add('warning','EFFECTS_PORTABILITY',a.name,'Timeline effects/scripts require engine-specific integration');
-        for(const k of animator.keyframes||[])if(typeof k.time!=='number'||!Number.isFinite(k.time)||k.time<0||k.time>a.length)add('error','KEYFRAME_TIME',a.name,'Effect keyframe time is outside animation duration');
-        continue;
+      if(!object(animator)||(animator.keyframes!=null&&!Array.isArray(animator.keyframes))){
+        add('error','ANIMATOR_INVALID',animationPath+'.'+id,'Expected an animator with an array of keyframes');continue;
       }
-      const bone=groups.get(id)||elementMap.get(id);
-      if(!bone)add('error','ANIMATOR_BONE',`${a.name}.${id}`,'Animation references a missing bone');
+      const effects=id==='effects'||animator.type==='effect';
+      const frames:Obj[]=animator.keyframes??[];
+      const bone=effects?undefined:groups.get(id)||elementMap.get(id);
+      const path=animationPath+'.'+(effects?'effects':String(bone?.name??id).slice(0,64));
+      const inspect=checks?.track(path,effects);
+      if(effects){
+        if(animator.keyframes?.length)add('warning','EFFECTS_PORTABILITY',a.name,'Timeline effects/scripts require engine-specific integration');
+      }else if(!bone)add('error','ANIMATOR_BONE',`${a.name}.${id}`,'Animation references a missing bone');
       if(target!=='bettermodel'&&bone?.name==='hitbox'&&animator.keyframes?.length)add('error','ANIMATED_HITBOX',a.name,'ModelEngine removes hitbox; animate a visual bone instead');
-      for(const k of animator.keyframes||[]) {
+      for(const [j,k] of frames.entries()) {
+        if(!object(k)){add('error','KEYFRAME_INVALID',path+'.keys.'+j,'Expected a keyframe object');continue;}
+        inspect?.(k,j);
+        if(typeof k.time!=='number'||!Number.isFinite(k.time)||k.time<0||k.time>a.length)
+          add('error','KEYFRAME_TIME',checks?path+'.keys.'+j+'@'+(Number.isFinite(k.time)?k.time:'?'):a.name,'Keyframe time is invalid or outside the duration');
+        if(effects)continue;
         count++;
-        if(typeof k.time!=='number'||!Number.isFinite(k.time)||k.time<0||k.time>a.length)add('error','KEYFRAME_TIME',a.name,'Keyframe time is invalid or outside the duration');
         if(target!=='bettermodel'&&k.interpolation==='bezier')add('warning','BEZIER_FALLBACK',a.name,'ModelEngine currently falls back from Bezier to linear interpolation');
       }
     }
     if(!count)add('warning','ANIMATION_EMPTY',a.name,'Animation slot has no bone keyframes yet');
   }
-  for(const state of ['idle','walk'])if(!animationNames.has(state))add('warning','STATE_MISSING',state,`No ${state} animation; add it or configure the engine state mapping`);
+  if(!checks||checks.needsStates)for(const state of ['idle','walk'])if(!animationNames.has(state))add('warning','STATE_MISSING',state,`No ${state} animation; add it or configure the engine state mapping`);
   for(const [id,g] of groups)if((g.name==='hitbox'||parseBehavior(g.name||'')?.behavior==='aabb')&&target!=='bettermodel') {
     if(g.name==='hitbox'&&(!vector(g.origin)||g.origin[1]<=0))add('warning','EYE_HEIGHT_NONPOSITIVE',id,'The primary hitbox pivot Y sets ModelEngine eye height; use a positive value above the ground to avoid suffocation.');
     const cubes=(childrenByBone.get(id)?.elements??[]).filter(e=>(e.type||'cube')==='cube');
@@ -258,6 +296,7 @@ export function auditModel(model:unknown,target:EngineTarget='both',boneBudget=6
       if(Math.abs(size[0]-size[2])>1e-6)add('warning','HITBOX_SQUARE',id,'ModelEngine uses a square horizontal hitbox; make X and Z equal');
     }
   }
-  return {target,ok:!findings.some(f=>f.severity==='error'),validation:'static-authoring-only',
+  const compatibility=checks?.finish(textures,names);
+  return {target,...(compatibility?{compatibility}:{}),ok:!findings.some(f=>f.severity==='error'),validation:'static-authoring-only',
     runtimeVerified:false,counts:{bones:groups.size,elements:elements.length,textures:textures.length,animations:animations.length},findings,sources:ENGINE_SOURCES};
 }

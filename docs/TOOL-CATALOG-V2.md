@@ -1,6 +1,6 @@
 # API v2 工具目录 / Public tool catalogue
 
-版本 2.9.0 · 协议 2 · 57 个公开工具 · 302 个动作 · 320 个旧工具映射
+版本 3.0.0 · 协议 2 · 57 个公开工具 · 303 个动作 · 320 个旧工具映射
 
 > 本文件由 `node scripts/generate-api-docs.mjs` 自动生成，不要手工修改。默认入口是 `/mcp`。仅支持统一动作；表中内部实现不可作为 MCP 工具调用。
 
@@ -212,7 +212,7 @@
 
 ### `mc_model_optimize`
 
-可逆的模型优化与修复：复杂度评估、倒角、重叠面/Z-fighting 修复。
+模型优化与修复。repair 的 refine 可在新标签精修圆角、自动分段绑定 rig、烘焙 cloth、整理 UV、合并重复纹理并批量修复动画穿模 repairs。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|
@@ -458,13 +458,14 @@
 
 ### `mc_animation_generate`
 
-自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。
+MoLang 动态动画生成/模拟/烘焙（molang），自动生成步态/机械运动、跟随运动和帧动画草稿；不自动宣称游戏内通过。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|
 | `animate_mechanism` | edit | `anim_animate_mechanism` |
 | `generate_animation` | edit | `anim_generate_animation` |
 | `animation_chain` | edit | `mc_animation_chain` |
+| `molang` | edit | internal → `mc2_molang` |
 
 ### `mc_animation_retarget`
 
@@ -589,7 +590,7 @@ Java 展示设置、显示模式和渲染模式。
 
 ### `mc_export_pack`
 
-CraftEngine 资源包、打包计划和引擎导出准备。
+CraftEngine 资源包、打包计划和引擎导出准备；prepare_variants 可传 jobs 批量双导出。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|
@@ -707,7 +708,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 ### `mc_server_package`
 
-从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256；不写磁盘、不登录服务器。
+从当前编辑器双引擎导出生成离线交接 manifest 与模型 SHA-256，可带 profile.adapt、fx 粒子与音效、combat、scene（多演员、Cinematics、Typewriter 原生页面）与 cast 配角交接、pack；detail:full 返回配置；不写磁盘、不登录服务器。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|
@@ -715,7 +716,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 ### `mc_server_validate`
 
-校验调用方提供的交接 manifest 与模型哈希/非空 JSON；纯离线，不代表服务端验收。
+校验调用方提供的交接 manifest 与模型哈希、fx 触发时点和预算、combat、scene 多演员时间轴、cast 配角交接或 pack.files 资源链；纯离线，不代表服务端验收。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|
@@ -723,7 +724,7 @@ CraftEngine 资源包、打包计划和引擎导出准备。
 
 ### `mc_server_feedback`
 
-解析调用方提供的隔离测试观察/错误并给出模型修复建议；不连接服务器，不升级验证层。
+解析 receipt 给出修复建议，或用 sync 比对 2–4 端的骨骼、技能坐标和时序；另传 reference:{model,animation} 核原始动作。不连接服务器。
 
 | action | permissions | private handler (not an MCP tool) |
 |---|---|---|

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist.previous-*/
+.dist-next-*/
 .test-output/
 *.log
 .env

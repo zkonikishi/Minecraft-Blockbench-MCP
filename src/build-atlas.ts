@@ -10,7 +10,7 @@ const valid=(v:any):v is number[]=>Array.isArray(v)&&v.length===4&&v.every(Numbe
 
 // Conservative skyline: gaps below an occupied face are never considered free.
 // The sliding maximum keeps each placement linear in width, not face area.
-function skyline(width:number,height:number){
+export function skyline(width:number,height:number){
   const top=new Uint16Array(width),queue=new Uint16Array(width);
   function reserve(uv:number[]){
     if(!valid(uv)||uv.some((n,i)=>n<0||n>(i%2?height:width)))

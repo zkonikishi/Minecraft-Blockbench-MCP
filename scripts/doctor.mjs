@@ -1,3 +1,5 @@
+import {resolve} from 'node:path';
+import {loadPluginBuild} from './build-info.mjs';
 import {configuredClients} from '../relay/client-config.mjs';
 import {readFileSync} from 'node:fs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
@@ -54,6 +56,14 @@ try{
   throw Error(`Editor bridge is disconnected. ${cause}`);
  }
  report.editorConnected=true;report.version=status.pluginVersion??status.editors?.[0]?.pluginVersion??null;report.mode=status.mode??status.editors?.[0]?.mode??null;report.projectOpen=!!(status.project??status.editors?.[0]?.project);
+ const localPlugin=process.env.MINECRAFT_BLOCKBENCH_PLUGIN_FILE||(process.env.BLOCKBENCH_BUILD_DIR
+  ? resolve(process.env.BLOCKBENCH_BUILD_DIR,'minecraft_blockbench_mcp.js')
+  : new URL('../dist/minecraft_blockbench_mcp.js',import.meta.url));
+ const local=await loadPluginBuild(localPlugin);
+ report.installedBuild=local.buildId;
+ report.relayBuild=status.buildId??null;
+ report.buildsMatch=status.buildId===local.buildId&&status.editors.every(e=>e.pluginBuild===local.buildId&&e.buildStatus==='OK');
+ if(!report.buildsMatch)throw Error('Build mismatch: the installed bundle, active relay and editor do not share one build. Restart the matching pair.');
  report.versionsMatch=report.installedVersion===report.relayVersion&&status.compatible&&status.editors.every(e=>e.compatible);
  if(!report.versionsMatch){
   const bad=status.editors.find(e=>!e.compatible);

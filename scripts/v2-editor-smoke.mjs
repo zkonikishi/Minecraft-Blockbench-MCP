@@ -40,6 +40,8 @@ try {
   let id = 0; const pending = new Map();
   cdpWs.on('message', bytes => {
     const message = JSON.parse(String(bytes));
+    if (['Runtime.executionContextsCleared','Inspector.targetCrashed','Inspector.detached'].includes(message.method))
+      (report.pageEvents??=[]).push(message.method);
     if (message.id) { pending.get(message.id)?.(message); pending.delete(message.id); }
     if (message.method === 'Runtime.exceptionThrown') report.messages.push({kind: 'exception', details: message.params?.exceptionDetails?.text ?? 'exception'});
     if (message.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(message.params?.type)) {
@@ -58,6 +60,16 @@ try {
     return r.result.value;
   };
   await send('Runtime.enable');
+  await send('Inspector.enable');
+  await evaluate(`(()=>{
+    const close=WebSocket.prototype.close;
+    globalThis.__bridgeTrace=[];
+    WebSocket.prototype.close=function(...args){
+      if(this.url.endsWith('/bridge'))__bridgeTrace.push({type:'local',code:args[0],stack:String(new Error().stack).split('\\n').slice(1,7).map(l=>l.split('(')[0].slice(0,80))});
+      return close.apply(this,args);
+    };
+    return true;
+  })()`);
   report.application = await evaluate('({version:Blockbench.version,isApp,platform:Blockbench.platform})');
   if (!report.application?.isApp) throw new Error('Target is not the installed Blockbench application');
   await evaluate(`globalThis.__v2SmokeMessages=[];globalThis.__v2SmokeOriginalMessage??=Blockbench.showQuickMessage;Blockbench.showQuickMessage=function(...args){globalThis.__v2SmokeMessages.push(String(args[0]));return globalThis.__v2SmokeOriginalMessage.apply(this,args)};true`);
@@ -133,6 +145,8 @@ try {
   report.sharedRelay = {readerTools:inventory.length, sameEditor:true, deniedWrite:true};
 
   // Real editor authoring through the v2 canonical tool layer.
+  report.refineOnly=process.argv.includes('--refine-only');
+  if(!report.refineOnly){
   const project = await record('mc_project_create', {action: 'create', args: {name: 'v2_editor_smoke', target: 'both', texture_size: 16}});
   report.project = project.env.data?.result?.name ?? project.env.data?.name ?? null;
   if (report.project !== 'v2_editor_smoke' || project.env.data?.format !== 'free') throw new Error('Editor did not create the disposable free project');
@@ -191,6 +205,15 @@ try {
   report.quality.uvBoundsWarnings = audit.warnings?.UV_BOUNDS ?? 0;
   report.quality.remappedFaces = quality.env.data.remappedFaces;
   {
+    const args={target:'both',brief:true,profile:{usage:'mob',molang_extension:'unknown'}};
+    const current=(await record('mc_validate_project',{action:'audit_model',args,detail:'full'})).env.data;
+    const preview=(await record('mc_export_model',{action:'export_bbmodel',args,detail:'full'})).env.data;
+    if(current?.passed!==true||current?.compatibility?.usage!=='mob'||current.warnings?.ME_HITBOX_MISSING!==1||
+       !preview?.previewOnly||preview.report?.compatibility?.usage!=='mob'||preview.report.warnings?.ME_HITBOX_MISSING!==1)
+      throw Error('Expected matching profile diagnostics on real editor and export preview');
+    report.engineProfile=current.compatibility;
+  }
+  {
     // Introduce two deterministic faults only on this disposable desktop fixture.
     const fault=await evaluate('(()=>{Modes.options.edit.select();const c=Cube.all[0],copy=new Cube(c.getSaveCopy());copy.init();copy.addTo(c.parent);copy.name=c.name;const face=Cube.all[1].faces.north;face.uv.splice(0,4,-3,1,1,4);Canvas.updateAll();return {count:Cube.all.length,id:Cube.all[1].uuid,copy:copy.uuid}})()');
     const state=()=>evaluate('(()=>{const c=Cube.all.find(c=>c.uuid==='+JSON.stringify(fault.id)+');return {count:Cube.all.length,u:c.faces.north.uv[0],copy:Cube.all.some(c=>c.uuid==='+JSON.stringify(fault.copy)+')}})()');
@@ -201,7 +224,40 @@ try {
     const plan=await repair({deduplicate:true});
     if(plan.translatedFaces!==1||plan.removedCubes!==1||!plan.ticket||JSON.stringify(before)!==JSON.stringify(await state()))
       throw Error('Invalid repair preview: '+JSON.stringify({plan,before}));
+    if(process.argv.includes('--repeat-plugin')){
+      const beforeId=relay.status().editorId;
+      await evaluate(`Promise.resolve(new Plugin().loadFromFile({path:${JSON.stringify(plugin)},name:'minecraft_blockbench_mcp.js',content:''},false)).then(()=>true)`);
+      await sleep(250);
+      if(!beforeId||beforeId!==relay.status().editorId||relay.status().lastDisconnect)
+        throw Error('Duplicate file load replaced the active bridge');
+      report.sameBridgeAfterReload=true;
+    }
+    // Isolated profile only: lose exactly one post-commit reply. Do not replay
+    // the request. A single native Undo must restore both injected faults.
+    const drop=process.argv.includes('--drop-repair-reply');
+    if(drop)await evaluate(`(()=>{
+      const send=WebSocket.prototype.send;
+      globalThis.__lostRepair=0;
+      WebSocket.prototype.send=function(frame){
+        if(this.url.endsWith('/bridge')&&typeof frame==='string'&&frame.includes('committed')){
+          const r=JSON.parse(frame);
+          if(r.type==='result'&&JSON.parse(r.result.content[0].text).committed){
+            WebSocket.prototype.send=send;
+            globalThis.__lostRepair++;
+            this.close(4010,'Disposable test');return;
+          }
+        }
+        return send.call(this,frame);
+      };
+      return true;
+    })()`);
     const done=await repair({commit:true,ticket:plan.ticket});
+    if(drop){
+      const lost=await evaluate('globalThis.__lostRepair');
+      const recovered=relay.stats().recoveredRepairs;
+      if(lost!==1||recovered!==1)throw Error('Expected one interrupted and recovered repair');
+      report.recovery={lost,recovered,disconnect:relay.status().lastDisconnect};
+    }
     const fixed=await state();
     if(!done.committed||fixed.count!==fault.count-1||fixed.copy||fixed.u!==0||done.remainingUvBounds!==0)
       throw Error('Invalid native repair: '+JSON.stringify({fixed,done}));
@@ -289,6 +345,8 @@ try {
   const ref=(await fromOperation('mc_studio_reference',{current:true,size:192},{detail:'full'})).env.data;
   if(ref.design?.colors.length!==4||ref.design?.reference?.side.length!==32)throw Error('Missing reference');
   report.reference={edge:ref.edge,swatches:ref.swatches};
+  const {refineFigure}=await import('./refine-desktop.mjs');
+  report.refinedFigure=await refineFigure({evaluate,record,fromOperation,output});
   const hull=await make({...ref.design,geometry:'hull',hullBudget:96,name:'cast'});
   if(hull.issues?.errors!==0||!hull.hull?.merged||hull.hull.merged>96||hull.check?.needsReview)throw Error('Reference hull failed');
   report.hull=hull.hull;
@@ -307,16 +365,29 @@ try {
   report.production=resultBatch.counts;
   if(resultBatch.counts.ready!==2||!resultBatch.items.every(i=>i.editorChecked&&i.total===3&&!i.files))
     throw Error('Studio production failed: '+JSON.stringify(resultBatch));
+  }
+  const {refineDesktop}=await import('./refine-desktop.mjs');
+  report.refinement=await refineDesktop({evaluate,record,fromOperation,output,client});
   report.editorVerified = true;
   report.finalMessages = await evaluate('globalThis.__v2SmokeMessages || []');
   finished = true;
 } catch (error) {
+  report.disconnect=relay.status().lastDisconnect;
   report.error = String(error?.message ?? error).slice(0, 1200);
   process.exitCode = 1;
 } finally {
   if (cdpWs?.readyState === WebSocket.OPEN) {
     try {
-      if (!finished) { /* keep the failure visible in the report; the launcher cleans up the isolated app */ }
+      if(!finished)await sleep(900);
+      const trace=await new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(null),1500);
+        const n=900000;
+        const read=raw=>{const r=JSON.parse(raw);if(r.id!==n)return;
+          clearTimeout(timer);cdpWs.off('message',read);resolve(r.result?.result?.value??null);};
+        cdpWs.on('message',read);
+        cdpWs.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression:'globalThis.__bridgeTrace',returnByValue:true}}));
+      });
+      report.bridgeTrace=trace;
       cdpWs.close();
     } catch {}
   }

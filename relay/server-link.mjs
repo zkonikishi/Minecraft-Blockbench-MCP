@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {join,resolve} from 'node:path';
 import {readFile,stat} from 'node:fs/promises';
 
-const protocols=new Map([['26.3',777],['26.4',778]]);
+const protocols=new Map([['26.3',777],['26.4',778],['26.4.1',779]]);
 const required=['get-player-state','list-nearby-entities'];
 export const preflightTool={
  name:'mc_server_preflight',
@@ -17,8 +17,10 @@ export const preflightTool={
  }}
 };
 
+export const nativeProtocol=value=>protocols.get(nativeVersion(value));
+
 export function nativeVersion(value='26.3'){
- if(!protocols.has(value))throw Error('Expected native version 26.3 or 26.4');
+ if(!protocols.has(value))throw Error(`Expected native version ${[...protocols.keys()].join(' or ')}`);
  return value;
 }
 
@@ -43,7 +45,7 @@ export function assessCapabilities(version,inventory,caps,status){
 
 // Server MCP connects immediately on startup. Reserve a private loopback
 // endpoint and discard the connection, even if a real game is running nearby.
-export async function probeServer(folder,version='26.3',signal){
+export async function probeServer(folder,version='26.3',signal,combat){
  nativeVersion(version);
  const {root,entry}=await serverEntry(folder);
  const sink=createServer(s=>s.destroy());
@@ -52,7 +54,7 @@ export async function probeServer(folder,version='26.3',signal){
  await once(sink,'listening');
  try{
   const transport=new StdioClientTransport({command:process.execPath,cwd:root,stderr:'ignore',
-   env:Object.fromEntries(['TEMP','TMP','TMPDIR'].filter(k=>process.env[k]).map(k=>[k,process.env[k]])),
+   env:{...Object.fromEntries(['TEMP','TMP','TMPDIR'].filter(k=>process.env[k]).map(k=>[k,process.env[k]])),...(combat?{MCP_BLOCKBENCH_DIR:combat.directory}:{})},
    args:[entry,'--host','127.0.0.1','--port',String(sink.address().port),'--version',version,
     '--connection-mode','native','--behavior-mode','player','--auth','offline','--username','BenchGate','--no-auto-reconnect']});
   const deadline=AbortSignal.timeout(50000);
@@ -68,14 +70,32 @@ export async function probeServer(folder,version='26.3',signal){
    for(const item of page.tools)inventory.add(item.name);
    cursor=page.nextCursor;if(!cursor)break;
   }
-  async function local(name){
+  async function local(name,args={}){
    if(!inventory.has(name))throw Error('Missing Server MCP capability tool: '+name);
-   const r=await client.callTool({name,arguments:{}},undefined,options);
+   const r=await client.callTool({name,arguments:args},undefined,options);
    if(r.isError)throw Error('Server MCP failed: '+name);
    return r.structuredContent??JSON.parse(r.content[0].text);
   }
   const caps=await local('get-capabilities'),status=await local('get-connection-status');
-  return {serverMcp:peer.version,...assessCapabilities(version,inventory,caps,status)};
+  const result={serverMcp:peer.version,...assessCapabilities(version,inventory,caps,status)};
+  if(!combat)return result;
+  const {plan,catalog,events}=combat;
+  const preview=await local('plan-dungeon',plan);
+  const check=await local('check-dungeon',{plan,...catalog});
+  for(const data of [preview,check]){
+   const items=data.blockbench?.models,bindings=data.animationBindings??[];
+   if(!data.blockbench?.bytesVerified||items?.length!==plan.blockbench.length||
+      !plan.blockbench.every(({model,manifest})=>{
+        const item=items.find(m=>m.model===model);
+        return item?.verified&&['bettermodel','modelengine'].every(k=>item.manifest?.models?.[k]===manifest.models[k]);
+      })||
+     bindings.length!==events.length||!events.every(e=>bindings.some(b=>b.model===(e.model??plan.blockbench[0].model)&&
+      ['trigger','clip','delayTicks','skill'].every(k=>b[k]===e[k]))))
+      throw Error('Server MCP returned mismatched models or skill bindings');
+  }
+  assessCapabilities(version,inventory,caps,await local('get-connection-status'));
+  return {...result,verifiedModels:plan.blockbench.map(b=>b.model),matched:check.matched===true,unresolved:check.unresolved,bytesVerified:true,
+    animationBindings:check.animationBindings,serverVerified:false,runtimeVerified:false};
  }finally{
   try{await client.close();}finally{await new Promise(done=>sink.close(done));}
  }
@@ -101,7 +121,7 @@ export function serverLink(folder){
   async call(args,preview){
    if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!['version','project'].includes(k))||
       (args.version!==undefined&&!protocols.has(args.version))||(args.project!==undefined&&typeof args.project!=='boolean'))
-    return fail('Only native version 26.3/26.4 and boolean project are accepted');
+    return fail(`Only native version ${[...protocols.keys()].join('/')} and boolean project are accepted`);
    if(busy)return fail('Server preflight already running');
    if(args.project===true&&!preview)return fail('Connect Blockbench with brief engine export support');
    busy=true;

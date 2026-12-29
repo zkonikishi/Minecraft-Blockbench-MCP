@@ -32,6 +32,7 @@ export function versionTuple(value) {
 export function assessCompatibility(pluginVersion, pluginProtocol, {
   relayVersion = RELAY_VERSION,
   relayProtocol = RELAY_PROTOCOL,
+  expectedBuild, pluginBuild,
 } = {}) {
   const relay = parseSemver(relayVersion);
   const plugin = parseSemver(pluginVersion);
@@ -46,6 +47,17 @@ export function assessCompatibility(pluginVersion, pluginProtocol, {
   });
   if (!relay) return mismatch('Relay package version is invalid; repair the installation');
   if (!plugin) return mismatch('Update the Blockbench plugin to a release matching the relay');
+  // A launcher serving a concrete bundle must never pair two iterations
+  // of a prerelease just because they advertise compatible protocol numbers.
+  if (expectedBuild !== undefined) {
+    const actual = typeof pluginBuild === 'string' && /^[0-9a-f]{64}$/.test(pluginBuild) ? pluginBuild : null;
+    base.buildId = expectedBuild;
+    base.pluginBuild = actual;
+    if (!actual || expectedBuild !== actual || pluginVersion !== relayVersion || pluginProtocol !== relayProtocol)
+      return mismatch('Build mismatch: relay ' + relayVersion + ' [' + expectedBuild.slice(0,12) +
+        '], plugin ' + pluginVersion + ' [' + (actual?.slice(0,12) ?? 'unpaired') +
+        ']. Reload the plugin served by this relay, or restart both from one verified build.', 'BUILD_MISMATCH');
+  }
   if (pluginProtocol === undefined || pluginProtocol === null) {
     if (pluginVersion === relayVersion && plugin.major === relay.major) {
       return {...base, status: 'ready', compatible: true, code: 'OK', warning: 'protocol_unadvertised'};

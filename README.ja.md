@@ -1,8 +1,12 @@
-# Minecraft Blockbench MCP · 2.9.0
+# Minecraft Blockbench MCP · 3.0.0
+
+[3.0 · ビルドの照合、ラウンド別の同期検証と元のモーションとの比較](docs/V3.0.md)
+
+`npm run check` と `npm run verify:build` を実行し、`mc_status` の `buildId` と `pluginBuild` を照合します。元の動作と比較するには `sync` に `--modelengine modelengine.bbmodel --animation salute` を追加してください。端末間の一致だけでは元の動作やゲーム内での結果は確認できません。
 
 [2.9.0](docs/V2.9.md) · 複数モデルの一括生成と差分出力
 
-正式版は 2.9.0 です。 [English](README.md) · [中文](README.zh-CN.md)
+正式版は 3.0.0 です。 [English](README.md) · [中文](README.zh-CN.md)
 
 Node.js 22 以上が必要です。ソースから利用する場合は先に `npm ci --ignore-scripts` と `npm run build` を実行します。
 

@@ -1,3 +1,4 @@
+import {profileSchema,type EngineProfile} from './engine-profile.js';
 import {character} from './character.js';
 import {auditBrief,qualityBrief,reviewBatch} from './brief-review.js';
 import {qualityPass} from './quality-pass.js';
@@ -114,13 +115,13 @@ export function creatureTools():ToolDefinition[] {
       const report=qualityPass(model??compileProject(!!options.include_model),options as Parameters<typeof qualityPass>[1]);
       return brief?qualityBrief(report):report;
     },{annotations:{readOnlyHint:true}}),
-    zodTool('mc_audit_model','Read-only static compatibility audit of the current project or supplied .bbmodel JSON; not runtime certification.',z.object({target:targetSchema,model:z.record(z.unknown()).optional(),brief:z.boolean().default(false),bone_budget:z.number().int().positive().max(1024).default(64)}).strict(),({target,model,bone_budget,brief})=>{
-      const report=auditModel(model??compileProject(false),target as EngineTarget,bone_budget as number);
+    zodTool('mc_audit_model','Read-only static compatibility audit of the current project or supplied .bbmodel JSON; not runtime certification.',z.object({target:targetSchema,model:z.record(z.unknown()).optional(),profile:profileSchema.optional(),brief:z.boolean().default(false),bone_budget:z.number().int().positive().max(1024).default(64)}).strict(),({target,model,bone_budget,brief,profile})=>{
+      const report=auditModel(model??compileProject(false),target as EngineTarget,bone_budget as number,profile as EngineProfile|undefined);
       return brief?auditBrief(report):report;
     },{annotations:{readOnlyHint:true}}),
-    zodTool('mc_export_bbmodel','Export .bbmodel with embedded PNGs. brief=true previews only (no model); download=true saves locally. For BetterModel or both, remap explicit cube UVs on the copy by default. Set remap_uv=false for original coordinates.',z.object({target:targetSchema,name:idSchema.optional(),brief:z.boolean().default(false),download:z.boolean().default(false),allow_errors:z.boolean().default(false),remap_uv:z.boolean().default(true)}).strict(),({target,name,brief,download,allow_errors,remap_uv})=>{
+    zodTool('mc_export_bbmodel','Export .bbmodel with embedded PNGs. brief=true previews only (no model); download=true saves locally. For BetterModel or both, remap explicit cube UVs on the copy by default. Set remap_uv=false for original coordinates.',z.object({target:targetSchema,name:idSchema.optional(),brief:z.boolean().default(false),download:z.boolean().default(false),allow_errors:z.boolean().default(false),profile:profileSchema.optional(),remap_uv:z.boolean().default(true)}).strict(),({target,name,brief,download,allow_errors,remap_uv,profile})=>{
       if(brief&&download)throw Error('Choose brief preview or download, not both');
-      const {model,report}=prepareEngineExport(compileProject(!brief),target as EngineTarget,remap_uv as boolean);
+      const {model,report}=prepareEngineExport(compileProject(!brief),target as EngineTarget,remap_uv as boolean,profile as EngineProfile|undefined);
       if(brief)return {previewOnly:true,report:auditBrief(report)};
       if(!report.ok&&!allow_errors)throw new Error(JSON.stringify({message:'Fix audit errors before export, or explicitly set allow_errors for a diagnostic export.',report}));
       const filename=`${name||String(model.name||'creature').replace(/[^a-z0-9_]/gi,'_')}.bbmodel`;

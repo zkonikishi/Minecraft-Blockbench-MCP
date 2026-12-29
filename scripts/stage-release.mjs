@@ -9,7 +9,7 @@ function isInside(parent,child){
  const rel=relative(parent,child);
  return rel===''||(!rel.startsWith('..')&&!isAbsolute(rel));
 }
-export async function stageRelease(output,build=resolve(root,'dist')){
+export async function stageRelease(output,build=process.env.BLOCKBENCH_BUILD_DIR || resolve(root,'dist')){
  output=resolve(output);build=resolve(build);
  // Never stage within a source subtree that this operation copies. `relative` is
  // case-insensitive on Windows and returns an absolute path across drives, so

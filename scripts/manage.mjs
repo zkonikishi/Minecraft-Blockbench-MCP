@@ -6,6 +6,7 @@ import {readFile,mkdir,lstat,writeFile,copyFile,rename,unlink,readdir} from 'nod
 import {resolve,join,dirname,relative,isAbsolute,sep} from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {verifyBuild} from './build-info.mjs';
 
 const here=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const hash=data=>createHash('sha256').update(data).digest('hex');
@@ -73,8 +74,15 @@ export async function verifyTree(root,dest=null,pin){
  const sum=String(await read('dist/SHA256SUMS')).trim();
  if(pkg.name!=='minecraft-blockbench-mcp'||pkg.version!==version||lock.version!==version||lock.packages?.['']?.version!==version||
     sum!==entries.get('dist/minecraft_blockbench_mcp.js').sha256+'  minecraft_blockbench_mcp.js')throw Error('Inconsistent release versions or bundle digest');
+ let buildId;
+ // Preserve rollback support for older distributions without a pair ID.
+ if(Number(version.split('.')[0])>=3&&!/^3\.0\.0-dev\./.test(version)){
+  if(!entries.has('dist/build-info.json'))throw Error('Incomplete release: build-info.json');
+  const pairRoot=dest??root;
+  ({buildId}=await verifyBuild(join(pairRoot,'dist'),{expectedVersion:version,pairRoot}));
+ }
  if(dest)await writeFile(join(dest,'manifest.json'),raw,exclusive);
- return {version,fingerprint,files:files.length,portable:files.some(f=>f.path.startsWith('node_modules/')),lock};
+ return {version,buildId,fingerprint,files:files.length,portable:files.some(f=>f.path.startsWith('node_modules/')),lock};
 }
 
 export async function checkDeps(root,lock){
@@ -156,10 +164,10 @@ async function readState(home,optional=false){
 }
 async function inspect(home,ref){
  const path=join(home,'versions',ref.directory);
- const {version,fingerprint,files,portable,lock}=await verifyTree(path,null,ref.fingerprint);
+ const {version,buildId,fingerprint,files,portable,lock}=await verifyTree(path,null,ref.fingerprint);
  if(version!==ref.version)throw Error('Active version mismatch');
  const dependencies=await checkDeps(path,lock);
- return {path,plugin:join(path,'dist','minecraft_blockbench_mcp.js'),version,fingerprint,files,dependencies,portable};
+ return {path,plugin:join(path,'dist','minecraft_blockbench_mcp.js'),version,buildId,fingerprint,files,dependencies,portable};
 }
 
 async function switchState(home,current,previous,old){
